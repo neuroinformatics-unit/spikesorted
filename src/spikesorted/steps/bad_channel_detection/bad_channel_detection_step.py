@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 import warnings
 from contextlib import redirect_stdout
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
@@ -15,9 +15,9 @@ import scipy.signal  # noqa: F401
 import spikeinterface.preprocessing as spre
 from spikeinterface import load
 
+from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.input_data_step import InputDataStep
-from spikesorted.utils.output_paths import get_step_output_path
-from spikesorted.utils.utils import load_pipeline_config, message_user
+from spikesorted.utils.utils import message_user
 
 from .utils import (
     get_bad_channel_ids_filepath,
@@ -26,11 +26,11 @@ from .utils import (
 )
 
 if TYPE_CHECKING:
-    from spikesorted.validation.config_validation import PipelineConfig
+    pass
 
 
 @dataclass(frozen=True)
-class BadChannelDetectionStep:
+class BadChannelDetectionStep(BasePipelineStep):
     """Detect bad channels for one session and shank.
 
     The ``run()`` method wraps SpikeInterface's ``detect_bad_channels()``.
@@ -80,25 +80,7 @@ class BadChannelDetectionStep:
     ... ).run()
     """
 
-    session_name: str
-    shank_id: str
-    config_path: str | Path
-    output_path: str | Path
-
     _step_name: ClassVar[str] = "bad_channel_detection"
-
-    _highpass_freq_min: ClassVar[float] = 300
-
-    _config: PipelineConfig = field(init=False, repr=False, compare=False)
-
-    def __post_init__(self) -> None:
-        """Load and validate the pipeline config once."""
-        object.__setattr__(self, "_config", load_pipeline_config(self.config_path))
-
-    @property
-    def config(self) -> PipelineConfig:
-        """Return the dictionary loaded at construction, without rereading disk."""
-        return self._config
 
     @classmethod
     def get_input_paths(
@@ -124,28 +106,6 @@ class BadChannelDetectionStep:
             InputDataStep.get_recording_json_path(output_path, session_name, shank_id),
             InputDataStep.get_recording_info_path(output_path, session_name, shank_id),
         ]
-
-    @classmethod
-    def get_output_path(
-        cls, output_path: str | Path, session_name: str, shank_id: str
-    ) -> Path:
-        """Return the folder this step writes for a session shank.
-
-        Parameters
-        ----------
-        output_path
-            The subject folder.
-        session_name
-            Name of the session.
-        shank_id
-            Shank ID.
-
-        Returns
-        -------
-        step_path
-            The session shank's bad-channel detection folder.
-        """
-        return get_step_output_path(output_path, cls._step_name, session_name, shank_id)
 
     def run(self, verbose: bool = True) -> None:
         """Check inputs, high-pass at 300 Hz, and run IBL bad-channel detection.
@@ -207,6 +167,8 @@ class BadChannelDetectionStep:
         - checks required bad channel detection method is passed
         - throw a warning for low-count channels
         """
+        super().perform_checks()
+
         for input_path in self.get_input_paths(
             self.output_path, self.session_name, self.shank_id
         ):

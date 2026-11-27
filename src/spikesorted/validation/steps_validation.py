@@ -8,18 +8,16 @@ from pydantic import BaseModel, ConfigDict, Field, create_model, field_validator
 from spikeinterface.preprocessing import detect_bad_channels
 from spikeinterface.qualitycontrol import raw_data_quality_metrics
 
-from spikesorted.utils.recordings_structure import RecordingInput
-
 
 class _BaseStepArguments(BaseModel):
     """Validate shared constructor arguments without inspecting recording data."""
 
     model_config = ConfigDict(strict=True, arbitrary_types_allowed=True)
 
-    recordings: RecordingInput | list[RecordingInput]
+    session_name: str
+    shank_id: str
     config_path: str | Path
     output_path: str | Path
-    overwrite: bool
 
     @field_validator("output_path")
     @classmethod

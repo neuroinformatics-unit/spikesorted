@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 from contextlib import redirect_stdout
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
@@ -20,9 +20,9 @@ from spikesorted.steps.bad_channel_detection.utils import (
     get_bad_channel_ids_filepath,
     load_and_check_bad_channel_ids,
 )
+from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.input_data_step import InputDataStep
-from spikesorted.utils.output_paths import get_step_output_path
-from spikesorted.utils.utils import load_pipeline_config, message_user
+from spikesorted.utils.utils import message_user
 
 from .utils import get_artifact_periods_filepath, save_artefact_periods
 
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True)
-class ArtifactDetectionStep:
+class ArtifactDetectionStep(BasePipelineStep):
     """Detect artifact periods for one session and shank.
 
     The ``run()`` method wraps SpikeInterface's ``detect_artifact_periods()``
@@ -81,23 +81,7 @@ class ArtifactDetectionStep:
     ... ).run()
     """
 
-    session_name: str
-    shank_id: str
-    config_path: str | Path
-    output_path: str | Path
-
     _step_name: ClassVar[str] = "artifact_detection"
-
-    _config: PipelineConfig = field(init=False, repr=False, compare=False)
-
-    def __post_init__(self) -> None:
-        """Load and validate the pipeline config once."""
-        object.__setattr__(self, "_config", load_pipeline_config(self.config_path))
-
-    @property
-    def config(self) -> PipelineConfig:
-        """Return the dictionary loaded at construction, without rereading disk."""
-        return self._config
 
     @classmethod
     def get_input_paths(
@@ -153,28 +137,6 @@ class ArtifactDetectionStep:
                     output_path, session_name, shank_id
                 ),
             ]
-
-    @classmethod
-    def get_output_path(
-        cls, output_path: str | Path, session_name: str, shank_id: str
-    ) -> Path:
-        """Return the folder this step writes for a session shank.
-
-        Parameters
-        ----------
-        output_path
-            The subject folder.
-        session_name
-            Name of the session.
-        shank_id
-            Shank ID.
-
-        Returns
-        -------
-        step_path
-            The session shank's artifact detection folder.
-        """
-        return get_step_output_path(output_path, cls._step_name, session_name, shank_id)
 
     def run(self, verbose: bool = True) -> None:
         """Detect saturation periods and save sample indices and times in seconds.
@@ -245,6 +207,8 @@ class ArtifactDetectionStep:
         - checks the ``saturation`` option is passed
         - checks the unsupported ``envelope`` option is not passed
         """
+        super().perform_checks()
+
         all_kwargs = self.config["artifact_detection"]
         saturation_kwargs = all_kwargs.get("saturation")
         if saturation_kwargs is None:

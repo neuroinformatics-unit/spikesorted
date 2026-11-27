@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 import sys
 from contextlib import redirect_stdout
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
@@ -27,16 +27,16 @@ from spikesorted.steps.bad_channel_detection.utils import (
     get_bad_channel_ids_filepath,
     load_and_check_bad_channel_ids,
 )
+from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.input_data_step import InputDataStep
-from spikesorted.utils.output_paths import get_step_output_path
-from spikesorted.utils.utils import load_pipeline_config, message_user
+from spikesorted.utils.utils import message_user
 
 if TYPE_CHECKING:
     from spikesorted.validation.config_validation import PipelineConfig
 
 
 @dataclass(frozen=True)
-class PreprocessingStep:
+class PreprocessingStep(BasePipelineStep):
     """Preprocess one session and shank using the configured step order.
 
     The ``run()`` method wraps SpikeInterface's
@@ -91,23 +91,7 @@ class PreprocessingStep:
     ... ).run()
     """
 
-    session_name: str
-    shank_id: str
-    config_path: str | Path
-    output_path: str | Path
-
     _step_name: ClassVar[str] = "preprocessing"
-
-    _config: PipelineConfig = field(init=False, repr=False, compare=False)
-
-    def __post_init__(self) -> None:
-        """Load and validate the pipeline config once."""
-        object.__setattr__(self, "_config", load_pipeline_config(self.config_path))
-
-    @property
-    def config(self) -> PipelineConfig:
-        """Return the dictionary loaded at construction, without rereading disk."""
-        return self._config
 
     @classmethod
     def get_input_paths(
@@ -182,28 +166,6 @@ class PreprocessingStep:
             )
 
         return input_paths
-
-    @classmethod
-    def get_output_path(
-        cls, output_path: str | Path, session_name: str, shank_id: str
-    ) -> Path:
-        """Return the folder this step writes for a session shank.
-
-        Parameters
-        ----------
-        output_path
-            The subject folder.
-        session_name
-            Name of the session.
-        shank_id
-            Shank ID.
-
-        Returns
-        -------
-        step_path
-            The session shank's preprocessing folder.
-        """
-        return get_step_output_path(output_path, cls._step_name, session_name, shank_id)
 
     def run(self, verbose: bool = True) -> None:
         """Preprocess the recording and save its plots, metadata and optional copy.
@@ -304,6 +266,8 @@ class PreprocessingStep:
 
     def perform_checks(self) -> None:
         """Check preprocessing inputs and operation order."""
+        super().perform_checks()
+
         # Check mutually exclusive bad channel handling steps
         if {"remove_bad_channels", "interpolate_bad_channels"} <= self.config[
             "preprocessing"
