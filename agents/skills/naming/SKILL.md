@@ -8,7 +8,7 @@ description: How to name variables, functions, classes and modules in spikesorte
 ## Names should explain themselves
 
 Choose names a reader understands without looking up where the value comes
-from. Prefer a longer, specific name to a short, generic one.
+from. Prefer a longer, specific name to a short, generic one. For example:
 
 | Avoid | Use |
 |---|---|
@@ -18,12 +18,12 @@ from. Prefer a longer, specific name to a short, generic one.
 | `ids` | `bad_channel_ids` |
 | `kwargs` (for one step's settings) | `detection_kwargs` |
 
-Keep names as short as possible while preserving their meaning. Use `idx`
-for an index rather than `i`, even in a short loop.
+For loops, keep names as short as possible while preserving their meaning. Use `idx`
+for an index rather than `i`.
 
 ## Steps, not operations
 
-Call pipeline and preprocessing steps "steps", never "operations". This
+Call pipeline and preprocessing steps "steps". Not, for example, "operations". This
 applies to variable, function and class names, comments and docstrings, for
 example `step_path`, `_check_step_order` and "Apply the configured
 preprocessing steps".

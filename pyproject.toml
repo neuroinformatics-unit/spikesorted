@@ -61,14 +61,14 @@ dev = [
 [dependency-groups]
 docs = [
   "linkify-it-py",
-  "myst-parser",
+  "myst_parser",
   "nbsphinx",
   "pydata-sphinx-theme",
   "setuptools-scm",
   "sphinx",
-  "sphinx-autodoc-typehints",
-  "sphinx-design",
-  "sphinx-sitemap",
+  "sphinx_autodoc_typehints",
+  "sphinx_design",
+  "sphinx_sitemap",
 ]
 
 [build-system]

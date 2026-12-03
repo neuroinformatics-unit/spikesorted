@@ -10,6 +10,15 @@ from spikeinterface.qualitycontrol import raw_data_quality_metrics
 
 from spikesorted.utils.recordings_structure import RecordingInput
 
+TEMPORAL_FILTERS = (
+    "filter",
+    "bandpass_filter",
+    "highpass_filter",
+    "notch_filter",
+    "gaussian_filter",
+)
+
+SPATIAL_OPERATIONS = ("common_reference", "highpass_spatial_filter")
 
 class _BaseStepArguments(BaseModel):
     """Validate shared constructor arguments without inspecting recording data."""

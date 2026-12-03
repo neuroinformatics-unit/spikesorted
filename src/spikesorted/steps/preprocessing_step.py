@@ -12,7 +12,7 @@ from typing import ClassVar
 import spikeinterface.preprocessing as spre
 
 from spikesorted.plotting.preprocessing import plot_preprocessing
-from spikesorted.step_configs import (
+from spikesorted.validation.steps_validation import (
     SPATIAL_OPERATIONS,
     TEMPORAL_FILTERS,
 )
