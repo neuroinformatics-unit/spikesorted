@@ -1,8 +1,5 @@
 """Plots of detected artefact periods."""
 
-import sys
-from contextlib import redirect_stdout
-
 import matplotlib.pyplot as plt
 import numpy as np
 import spikeinterface.widgets as sw
@@ -57,13 +54,12 @@ def plot_artifact_periods(recording, periods):
         time_range = recording.sample_index_to_time(
             np.array([first_sample, last_sample])
         )
-        with redirect_stdout(sys.stderr):
-            sw.plot_traces(
-                recording,
-                time_range=time_range,
-                backend="matplotlib",
-                ax=axis,
-            )
+        sw.plot_traces(
+            recording,
+            time_range=time_range,
+            backend="matplotlib",
+            ax=axis,
+        )
         # draw a band at the detection period
         artefact_times = recording.sample_index_to_time(
             np.array(

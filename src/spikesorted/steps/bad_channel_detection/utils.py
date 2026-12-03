@@ -1,8 +1,7 @@
 """File loading and path helpers for bad channel detection."""
 
-from pathlib import Path
-
 import pandas as pd
+import yaml
 
 from spikesorted.utils.output_paths import get_step_output_path
 from spikesorted.utils.utils import message_user
@@ -17,51 +16,60 @@ def load_and_check_bad_channel_ids(
     shank_id=None,
     required=False,
     verbose=False,
+    session_names=(),
 ):
     """Load session or union bad-channel IDs in their original dtype.
 
-    combine_sessions requires and selects the union for the shank. A union
-    without combine_sessions raises ValueError. Missing session files return
+    combine_sessions selects the union for the shank. Missing files return
     None unless required is True, in which case FileNotFoundError is raised.
+
+    Parameters
+    ----------
+    output_path
+        The subject folder containing the bad-channel outputs.
+    config
+        The pipeline configuration.
+    session_name
+        The session being processed.
+    shank_id
+        The shank being processed.
+    required
+        Whether a missing bad-channel CSV raises an error.
+    verbose
+        Whether to print the path being loaded.
+    session_names
+        All sessions expected in the union. Required when loading union
+        bad channels with ``combine_sessions`` enabled.
+
+    Returns
+    -------
+    bad_channel_ids
+        The channel IDs in their original dtype, or None for an optional
+        missing CSV.
     """
     combine_sessions = "combine_sessions" in config
-    union_path = get_bad_channel_ids_filepath(
+    union_path = (
         get_step_output_path(
             output_path,
-            config,
             "bad_channel_detection",
-            "session_unions",
+            "bad-channels-union",
             shank_id,
         )
+        / "bad_channel_ids.csv"
     )
     # TODO: move this stuff into self._check_dependecy() function for each
     # step, see https://github.com/neuroinformatics-unit/spikesorted/issues/24
     if combine_sessions:
-        if not union_path.is_file():
-            raise FileNotFoundError(
-                "The config includes 'combine_sessions' but no bad channels "
-                f"union file can be found for shank {shank_id!r} at the "
-                f"expected path: {union_path}. Please re-run bad channel "
-                "detection with 'combine_sessions' present."
-            )
         channel_ids_path = union_path
     else:
-        if union_path.is_file():
-            raise ValueError(
-                f"A bad channels union file exists for shank {shank_id!r} "
-                "but this config does not include 'combine_sessions'. "
-                "It appears the pipeline has got out of alignment. Please "
-                "re-run bad channel detection with the current config "
-                "selecting `overwrite=True`."
-            )
-        channel_ids_path = get_bad_channel_ids_filepath(
+        channel_ids_path = (
             get_step_output_path(
                 output_path,
-                config,
                 "bad_channel_detection",
                 session_name,
                 shank_id,
             )
+            / "bad_channel_ids.csv"
         )
 
     if not channel_ids_path.exists():
@@ -72,6 +80,15 @@ def load_and_check_bad_channel_ids(
                 "Run bad-channel detection for this session/shank first."
             )
         return None
+
+    if combine_sessions:
+        with (union_path.parent / "sessions.yaml").open(encoding="utf-8") as file:
+            union_sessions = yaml.safe_load(file)["sessions"]
+        if sorted(union_sessions) != sorted(session_names):
+            raise ValueError(
+                f"Bad-channel union sessions {union_sessions} do not match "
+                f"the requested sessions {list(session_names)}."
+            )
 
     message_user(
         f"Loading bad channels from: {channel_ids_path}",
@@ -89,16 +106,6 @@ def load_and_check_bad_channel_ids(
     return bad_channel_ids
 
 
-def get_bad_channel_ids_filepath(shank_path: Path) -> Path:
-    """Return the bad-channel IDs CSV path for a shank output directory."""
-    return shank_path / "bad_channel_ids.csv"
-
-
-def get_bad_channel_labels_filepath(shank_path: Path) -> Path:
-    """Return the all-channel labels CSV path for a shank output directory."""
-    return shank_path / "bad_channel_labels.csv"
-
-
 def save_bad_channel_ids(shank_path, bad_channel_ids, channel_id_dtype):
     """Save IDs with a shared dtype or a dtype per ID for a session union."""
     bad_ids_df = pd.DataFrame(
@@ -107,7 +114,7 @@ def save_bad_channel_ids(shank_path, bad_channel_ids, channel_id_dtype):
             "channel_id_dtype": channel_id_dtype,
         }
     )
-    bad_ids_df.to_csv(get_bad_channel_ids_filepath(shank_path), index=False)
+    bad_ids_df.to_csv((shank_path / "bad_channel_ids.csv"), index=False)
 
 
 def save_bad_channel_labels(shank_path, channel_ids, channel_labels, channel_id_dtype):
@@ -119,4 +126,4 @@ def save_bad_channel_labels(shank_path, channel_ids, channel_labels, channel_id_
             "channel_id_dtype": channel_id_dtype,
         }
     )
-    labels_df.to_csv(get_bad_channel_labels_filepath(shank_path), index=False)
+    labels_df.to_csv((shank_path / "bad_channel_labels.csv"), index=False)

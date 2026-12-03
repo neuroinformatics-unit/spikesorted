@@ -1,12 +1,13 @@
-"""Postprocess saved sorting results with their matching preprocessed recordings."""
+"""Postprocess one saved sorting result with its matching preprocessed recording."""
+
+from __future__ import annotations
 
 import copy
-import shutil
-import sys
-from contextlib import redirect_stdout
 from dataclasses import dataclass
-from typing import ClassVar
+from pathlib import Path
+from typing import TYPE_CHECKING, ClassVar
 
+from spikeinterface import load
 from spikeinterface.full import (
     create_sorting_analyzer,
     get_quality_metric_list,
@@ -14,71 +15,139 @@ from spikeinterface.full import (
 )
 
 from spikesorted.steps.base import BasePipelineStep
-from spikesorted.utils.output_paths import get_step_output_path
+from spikesorted.steps.sorting import SortingStep
+
+if TYPE_CHECKING:
+    from spikesorted.validation.config_validation import PipelineConfig
 
 
 @dataclass(frozen=True)
 class PostprocessingStep(BasePipelineStep):
-    """Save an analyzer and quality metrics for each session and shank."""
+    """Save an analyzer and quality metrics for one sorted recording.
+
+    The ``run()`` method pairs a sorting result with the preprocessed
+    recording it was sorted from, computes the extensions in the config's
+    ``postprocessing`` section, then the quality metrics. Without
+    ``combine_sessions`` in the config it runs on one session shank. With
+    ``combine_sessions`` it runs on one shank's combined recording.
+
+    Parameters
+    ----------
+    session_name
+        Name of the sorted session. With ``combine_sessions`` in the config,
+        pass ``CombineSessionsStep.combined_session_name``.
+
+    shank_id
+        ID of the sorted shank.
+
+    config_path
+        Path to the YAML pipeline configuration file containing the
+        ``postprocessing`` settings.
+
+    output_path
+        The subject folder. The sorting result and preprocessed recording are
+        read from it, and outputs are written beside them.
+
+    See Also
+    --------
+    spikeinterface.core.create_sorting_analyzer
+
+    Notes
+    -----
+    The following are saved for the sorted recording:
+
+    ``sorting_analyzer/``
+        The SpikeInterface sorting analyzer with the computed extensions.
+
+    ``quality_metrics.csv``
+        One row per unit, with the unit ID and its quality metrics.
+
+    Examples
+    --------
+    >>> PostprocessingStep(
+    ...     session_name="ses-001",
+    ...     shank_id="0",
+    ...     config_path="config.yaml",
+    ...     output_path="/derivatives/sub-001",
+    ... ).run()
+    """
 
     _step_name: ClassVar[str] = "postprocessing"
 
+    @classmethod
+    def get_input_paths(
+        cls,
+        output_path: str | Path,
+        config: PipelineConfig,
+        session_name: str,
+        shank_id: str,
+    ) -> list[Path]:
+        """Return the folders this step waits for, for a session shank.
+
+        Parameters
+        ----------
+        output_path
+            The subject folder.
+        config
+            The loaded pipeline config.
+        session_name
+            Name of the session.
+        shank_id
+            Shank ID.
+
+        Returns
+        -------
+        input_paths
+            The session shank's sorting folder, then the folder of the
+            preprocessed recording it was sorted from: the shank's combine
+            sessions folder when the config includes ``combine_sessions``,
+            otherwise the session shank's preprocessing folder.
+        """
+        return [
+            SortingStep.get_output_filepaths(output_path, session_name, shank_id)[0],
+            *SortingStep.get_input_paths(output_path, config, session_name, shank_id),
+        ]
+
     def run(self, verbose: bool = True) -> None:
-        """Compute configured extensions and export per-unit quality metrics."""
+        """Compute configured extensions and export per-unit quality metrics.
+
+        Parameters
+        ----------
+        verbose
+            Whether to print progress messages.
+        """
         self.perform_checks()
 
-        for (
-            session_name,
-            shank_id,
-            recording,
-            step_path,
-        ) in self._get_recordings_and_paths():
-            sorting_path = get_step_output_path(
-                self.output_path, self.config, "sorting", session_name, shank_id
-            )
+        step_path = self.get_output_filepaths(
+            self.output_path, self.session_name, self.shank_id
+        )[0]
+        sorting_path, recording_path = self.get_input_paths(
+            self.output_path, self.config, self.session_name, self.shank_id
+        )
 
-            extensions = copy.deepcopy(self.config["postprocessing"])
-            sparsity_kwargs = extensions.pop("compute_sparsity", None)
-            quality_metrics_kwargs = extensions.pop("quality_metrics")
+        extensions = copy.deepcopy(self.config["postprocessing"])
+        sparsity_kwargs = extensions.pop("compute_sparsity", None)
+        quality_metrics_kwargs = extensions.pop("quality_metrics")
 
-            if quality_metrics_kwargs.get("metric_names") == "all":
-                quality_metrics_kwargs["metric_names"] = get_quality_metric_list()
+        if quality_metrics_kwargs.get("metric_names") == "all":
+            quality_metrics_kwargs["metric_names"] = get_quality_metric_list()
 
-            with redirect_stdout(sys.stderr):
-                sorting = read_sorter_folder(sorting_path, register_recording=False)
+        recording = load(recording_path / "metadata.json")
+        sorting = read_sorter_folder(sorting_path, register_recording=False)
 
-                analyzer = create_sorting_analyzer(
-                    sorting=sorting,
-                    recording=recording,
-                    format="binary_folder",
-                    folder=step_path / "sorting_analyzer",
-                    sparsity_kwargs=sparsity_kwargs,
-                )
-                analyzer.compute(extensions, verbose=verbose)
-                analyzer.compute(
-                    "quality_metrics", verbose=verbose, **quality_metrics_kwargs
-                )
+        analyzer = create_sorting_analyzer(
+            sorting=sorting,
+            recording=recording,
+            format="binary_folder",
+            folder=step_path / "sorting_analyzer",
+            sparsity_kwargs=sparsity_kwargs,
+        )
+        analyzer.compute(extensions, verbose=verbose)
+        analyzer.compute("quality_metrics", verbose=verbose, **quality_metrics_kwargs)
 
-            analyzer.get_extension("quality_metrics").get_data().to_csv(
-                step_path / "quality_metrics.csv", index_label="unit_id"
-            )
-
-    def perform_checks(self) -> None:
-        """Check recordings and handle existing postprocessing outputs upfront."""
-        super().perform_checks()
-
-        if not self.overwrite:
-            for _, _, _, step_path in self._get_recordings_and_paths():
-                if step_path.exists():
-                    raise FileExistsError(
-                        f"Postprocessing output already exists: {step_path}. "
-                        "Set overwrite=True to replace existing outputs, "
-                        "or choose a different output_path."
-                    )
-
-        for _, _, _, step_path in self._get_recordings_and_paths():
-            if step_path.exists():
-                shutil.rmtree(step_path)
+        analyzer.get_extension("quality_metrics").get_data().to_csv(
+            step_path / "quality_metrics.csv", index_label="unit_id"
+        )
 
     def needs_gpu(self) -> bool:
         """Report whether postprocessing requires a GPU."""
