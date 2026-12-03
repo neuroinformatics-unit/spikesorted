@@ -20,15 +20,16 @@ TEMPORAL_FILTERS = (
 
 SPATIAL_OPERATIONS = ("common_reference", "highpass_spatial_filter")
 
+
 class _BaseStepArguments(BaseModel):
     """Validate shared constructor arguments without inspecting recording data."""
 
     model_config = ConfigDict(strict=True, arbitrary_types_allowed=True)
 
-    recordings: RecordingInput | list[RecordingInput]
+    session_name: str
+    shank_id: str
     config_path: str | Path
     output_path: str | Path
-    overwrite: bool
 
     @field_validator("output_path")
     @classmethod
