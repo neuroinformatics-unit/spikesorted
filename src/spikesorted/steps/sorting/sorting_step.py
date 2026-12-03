@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import sys
-from contextlib import redirect_stdout
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
@@ -91,10 +89,12 @@ class SortingStep(BasePipelineStep):
             folder.
         """
         if "combine_sessions" in config:
-            return [CombineSessionsStep.get_output_path(output_path, shank_id)]
+            return [CombineSessionsStep.get_output_filepaths(output_path, shank_id)[0]]
         else:
             return [
-                PreprocessingStep.get_output_path(output_path, session_name, shank_id)
+                PreprocessingStep.get_output_filepaths(
+                    output_path, session_name, shank_id
+                )[0]
             ]
 
     def run(self, verbose: bool = True) -> None:
@@ -107,23 +107,22 @@ class SortingStep(BasePipelineStep):
         """
         self.perform_checks()
 
-        step_path = self.get_output_path(
+        step_path = self.get_output_filepaths(
             self.output_path, self.session_name, self.shank_id
-        )
+        )[0]
         (input_path,) = self.get_input_paths(
             self.output_path, self.config, self.session_name, self.shank_id
         )
 
-        with redirect_stdout(sys.stderr):
-            recording = load(input_path / "metadata.json")
+        recording = load(input_path / "metadata.json")
 
-            run_sorter(
-                sorter_name=self.config["sorting"]["sorter"],
-                recording=recording,
-                folder=step_path,
-                verbose=verbose,
-                **self.config["sorting"].get("params", {}),
-            )
+        run_sorter(
+            sorter_name=self.config["sorting"]["sorter"],
+            recording=recording,
+            folder=step_path,
+            verbose=verbose,
+            **self.config["sorting"].get("params", {}),
+        )
 
     def perform_checks(self) -> None:
         """Check preprocessing compatibility and register MATLAB Kilosort."""

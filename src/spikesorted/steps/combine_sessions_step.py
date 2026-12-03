@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import sys
-from contextlib import redirect_stdout
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
@@ -125,13 +123,15 @@ class CombineSessionsStep:
         session_preprocessing_paths = []
         for session_name in session_names:
             session_preprocessing_paths.append(
-                PreprocessingStep.get_output_path(output_path, session_name, shank_id)
+                PreprocessingStep.get_output_filepaths(
+                    output_path, session_name, shank_id
+                )[0]
             )
         return session_preprocessing_paths
 
     @classmethod
-    def get_output_path(cls, output_path: str | Path, shank_id: str) -> Path:
-        """Return the folder a shank's combined recording is written to.
+    def get_output_filepaths(cls, output_path: str | Path, shank_id: str) -> list[Path]:
+        """Return the output paths for a shank's combined recording.
 
         Parameters
         ----------
@@ -142,12 +142,14 @@ class CombineSessionsStep:
 
         Returns
         -------
-        step_path
-            The shank's combine sessions folder.
+        output_filepaths
+            A list containing the shank's combine sessions folder.
         """
-        return get_step_output_path(
-            output_path, cls._step_name, cls.combined_session_name, shank_id
-        )
+        return [
+            get_step_output_path(
+                output_path, cls._step_name, cls.combined_session_name, shank_id
+            )
+        ]
 
     def run(self, verbose: bool = True) -> None:
         """Plot session boundaries and optionally save the combined recording.
@@ -157,7 +159,7 @@ class CombineSessionsStep:
         verbose
             Whether to print progress messages.
         """
-        step_path = self.get_output_path(self.output_path, self.shank_id)
+        step_path = self.get_output_filepaths(self.output_path, self.shank_id)[0]
 
         step_path.mkdir(parents=True, exist_ok=True)
 
@@ -168,13 +170,12 @@ class CombineSessionsStep:
             self.output_path, self.session_names, self.shank_id
         )
         sessions = []
-        with redirect_stdout(sys.stderr):
-            for session_name, session_preprocessing_path in zip(
-                self.session_names, session_preprocessing_paths, strict=True
-            ):
-                sessions.append(
-                    (session_name, load(session_preprocessing_path / "metadata.json"))
-                )
+        for session_name, session_preprocessing_path in zip(
+            self.session_names, session_preprocessing_paths, strict=True
+        ):
+            sessions.append(
+                (session_name, load(session_preprocessing_path / "metadata.json"))
+            )
 
         # For now, concatenation is the only option and it is validated on load.
         combined = si.concatenate_recordings([recording for _, recording in sessions])

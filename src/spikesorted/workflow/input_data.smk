@@ -17,22 +17,36 @@ newer than these files, and everything downstream of the shank reruns with it.
 """
 
 
+def get_input_data_targets():
+    """Return the requested input data outputs.
+
+    Returns
+    -------
+    target_paths
+        The output paths ``rule all`` requests for this step.
+    """
+    target_paths = []
+
+    for session_shank in SESSION_SHANK_NAMES:
+        for output_filepath in InputDataStep.get_output_filepaths(
+            OUTPUT_PATH, session_shank["session"], session_shank["shank"]
+        ):
+            target_paths.append(output_filepath.as_posix())
+
+    return target_paths
+
+
 rule input_data:
     input:
-        lambda wildcards: RECORDING_PATHS[wildcards.session],
+        lambda wildcards: config["sessions"][wildcards.session_name],
     output:
-        recording_json=as_pattern(
-            InputDataStep.get_recording_json_path(
-                OUTPUT_PATH, "{session}", "{shank}"
-            )
-        ),
-        recording_info=as_pattern(
-            InputDataStep.get_recording_info_path(OUTPUT_PATH, "{session}", "{shank}")
+        InputDataStep.get_output_filepaths(
+            OUTPUT_PATH, "{session_name}", "{shank_id}"
         ),
     run:
         InputDataStep(
-            recording_path=RECORDING_PATHS[wildcards.session],
-            session_name=wildcards.session,
-            shank_id=wildcards.shank,
+            recording_path=config["sessions"][wildcards.session_name],
+            session_name=wildcards.session_name,
+            shank_id=wildcards.shank_id,
             output_path=OUTPUT_PATH,
         ).run()

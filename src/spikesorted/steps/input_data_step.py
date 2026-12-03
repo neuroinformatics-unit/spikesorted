@@ -54,28 +54,10 @@ class InputDataStep:
     _step_name: ClassVar[str] = "input_data"
 
     @classmethod
-    def get_shank_ids(cls, recording_path: str | Path) -> list[str]:
-        """Return the shank IDs of a session's recording.
-
-        Parameters
-        ----------
-        recording_path
-            Path to the session's recording.
-
-        Returns
-        -------
-        shank_ids
-            One ID per ``group``, or ``["0"]`` for a recording without groups.
-        """
-        recording = load_recording(recording_path)
-
-        return list(_split_by_shank(recording))
-
-    @classmethod
-    def get_output_path(
+    def get_output_filepaths(
         cls, output_path: str | Path, session_name: str, shank_id: str
-    ) -> Path:
-        """Return the folder holding a session shank's input data files.
+    ) -> list[Path]:
+        """Return the input data files for a session shank.
 
         Parameters
         ----------
@@ -88,59 +70,16 @@ class InputDataStep:
 
         Returns
         -------
-        input_data_path
-            The session shank's input data folder.
+        output_filepaths
+            The recording JSON followed by the recording information YAML.
         """
-        return get_step_output_path(output_path, cls._step_name, session_name, shank_id)
-
-    @classmethod
-    def get_recording_json_path(
-        cls, output_path: str | Path, session_name: str, shank_id: str
-    ) -> Path:
-        """Return the ``recording.json`` path for a session shank.
-
-        Parameters
-        ----------
-        output_path
-            The subject folder.
-        session_name
-            Name of the session.
-        shank_id
-            Shank ID.
-
-        Returns
-        -------
-        recording_json_path
-            Path of the session shank's ``recording.json``.
-        """
-        return (
-            cls.get_output_path(output_path, session_name, shank_id) / "recording.json"
+        input_data_path = get_step_output_path(
+            output_path, cls._step_name, session_name, shank_id
         )
-
-    @classmethod
-    def get_recording_info_path(
-        cls, output_path: str | Path, session_name: str, shank_id: str
-    ) -> Path:
-        """Return the ``recording_info.yaml`` path for a session shank.
-
-        Parameters
-        ----------
-        output_path
-            The subject folder.
-        session_name
-            Name of the session.
-        shank_id
-            Shank ID.
-
-        Returns
-        -------
-        recording_info_path
-            Path of the session shank's ``recording_info.yaml``.
-        """
-        return (
-            cls.get_output_path(output_path, session_name, shank_id)
-            / "recording_info.yaml"
-        )
+        return [
+            input_data_path / "recording.json",
+            input_data_path / "recording_info.yaml",
+        ]
 
     def run(self) -> None:
         """Write the session shank's ``recording.json`` and ``recording_info.yaml``."""
@@ -155,21 +94,13 @@ class InputDataStep:
 
         shank_recording = _split_by_shank(recording)[self.shank_id]
 
-        input_data_path = self.get_output_path(
+        recording_json_path, recording_info_path = self.get_output_filepaths(
             self.output_path, self.session_name, self.shank_id
         )
-        input_data_path.mkdir(parents=True, exist_ok=True)
+        recording_json_path.parent.mkdir(parents=True, exist_ok=True)
 
-        shank_recording.dump_to_json(
-            self.get_recording_json_path(
-                self.output_path, self.session_name, self.shank_id
-            ),
-            include_properties=True,
-        )
+        shank_recording.dump_to_json(recording_json_path, include_properties=True)
 
-        recording_info_path = self.get_recording_info_path(
-            self.output_path, self.session_name, self.shank_id
-        )
         with recording_info_path.open("w", encoding="utf-8") as file:
             yaml.safe_dump(
                 self._get_recording_info(shank_recording), file, sort_keys=False
@@ -199,6 +130,24 @@ class InputDataStep:
             "channel_id_dtype": channel_ids.dtype.str,
             "fingerprint": _get_fingerprint(recording),
         }
+
+    @classmethod
+    def get_shank_ids(cls, recording_path: str | Path) -> list[str]:
+        """Return the shank IDs of a session's recording.
+
+        Parameters
+        ----------
+        recording_path
+            Path to the session's recording.
+
+        Returns
+        -------
+        shank_ids
+            One ID per ``group``, or ``["0"]`` for a recording without groups.
+        """
+        recording = load_recording(recording_path)
+
+        return list(_split_by_shank(recording))
 
 
 def _split_by_shank(recording: BaseRecording) -> dict[str, BaseRecording]:

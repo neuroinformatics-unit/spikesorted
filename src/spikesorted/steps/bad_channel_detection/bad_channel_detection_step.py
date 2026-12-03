@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import sys
 import warnings
-from contextlib import redirect_stdout
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
@@ -17,10 +15,10 @@ from spikeinterface import load
 
 from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.input_data_step import InputDataStep
+from spikesorted.utils.output_paths import get_step_output_path
 from spikesorted.utils.utils import message_user
 
 from .utils import (
-    get_bad_channel_ids_filepath,
     save_bad_channel_ids,
     save_bad_channel_labels,
 )
@@ -83,6 +81,34 @@ class BadChannelDetectionStep(BasePipelineStep):
     _step_name: ClassVar[str] = "bad_channel_detection"
 
     @classmethod
+    def get_output_filepaths(
+        cls, output_path: str | Path, session_name: str, shank_id: str
+    ) -> list[Path]:
+        """Return the bad-channel detection files for a session shank.
+
+        Parameters
+        ----------
+        output_path
+            The subject folder.
+        session_name
+            Name of the session.
+        shank_id
+            Shank ID.
+
+        Returns
+        -------
+        output_filepaths
+            The bad-channel IDs CSV followed by the channel labels CSV.
+        """
+        shank_path = get_step_output_path(
+            output_path, cls._step_name, session_name, shank_id
+        )
+        return [
+            shank_path / "bad_channel_ids.csv",
+            shank_path / "bad_channel_labels.csv",
+        ]
+
+    @classmethod
     def get_input_paths(
         cls, output_path: str | Path, session_name: str, shank_id: str
     ) -> list[Path]:
@@ -102,10 +128,7 @@ class BadChannelDetectionStep(BasePipelineStep):
         input_paths
             The session shank's ``recording.json`` and ``recording_info.yaml``.
         """
-        return [
-            InputDataStep.get_recording_json_path(output_path, session_name, shank_id),
-            InputDataStep.get_recording_info_path(output_path, session_name, shank_id),
-        ]
+        return InputDataStep.get_output_filepaths(output_path, session_name, shank_id)
 
     def run(self, verbose: bool = True) -> None:
         """Check inputs, high-pass at 300 Hz, and run IBL bad-channel detection.
@@ -121,9 +144,10 @@ class BadChannelDetectionStep(BasePipelineStep):
 
         detection_kwargs = self.config["bad_channel_detection"]
 
-        shank_path = self.get_output_path(
+        bad_channel_ids_path, bad_channel_labels_path = self.get_output_filepaths(
             self.output_path, self.session_name, self.shank_id
         )
+        shank_path = bad_channel_ids_path.parent
         shank_id_message = f", shank {self.shank_id}" if self.shank_id else ""
         message_user(
             f"Running bad channel detection for session {self.session_name}"
@@ -131,20 +155,21 @@ class BadChannelDetectionStep(BasePipelineStep):
             verbose,
         )
 
-        bad_channel_ids_path = get_bad_channel_ids_filepath(shank_path)
-
         shank_path.mkdir(parents=True, exist_ok=True)
 
-        with redirect_stdout(sys.stderr):
-            shank_recording = load(self._get_recording_json_path())
+        shank_recording = load(
+            InputDataStep.get_output_filepaths(
+                self.output_path, self.session_name, self.shank_id
+            )[0]
+        )
 
-            filtered_recording = spre.highpass_filter(
-                shank_recording, freq_min=self._highpass_freq_min
-            )
+        filtered_recording = spre.highpass_filter(
+            shank_recording, freq_min=self._highpass_freq_min
+        )
 
-            bad_channel_ids, channel_labels = spre.detect_bad_channels(
-                filtered_recording, **detection_kwargs
-            )
+        bad_channel_ids, channel_labels = spre.detect_bad_channels(
+            filtered_recording, **detection_kwargs
+        )
 
         channel_id_dtype = shank_recording.get_channel_ids().dtype.str
         save_bad_channel_ids(shank_path, bad_channel_ids, channel_id_dtype)
@@ -182,8 +207,11 @@ class BadChannelDetectionStep(BasePipelineStep):
         if detection_method is None:
             raise ValueError("bad_channel_detection.method must be explicitly provided")
 
-        with redirect_stdout(sys.stderr):
-            recording = load(self._get_recording_json_path())
+        recording = load(
+            InputDataStep.get_output_filepaths(
+                self.output_path, self.session_name, self.shank_id
+            )[0]
+        )
 
         num_channels = recording.get_num_channels()
         if detection_method == "coherence+psd" and num_channels <= 64:
@@ -200,15 +228,3 @@ class BadChannelDetectionStep(BasePipelineStep):
     def needs_gpu(self) -> bool:
         """Report whether the configured detection method requires a GPU."""
         return False
-
-    def _get_recording_json_path(self) -> Path:
-        """Return the input recording for this session shank.
-
-        Returns
-        -------
-        recording_json_path
-            Path of the session shank's ``recording.json``.
-        """
-        return InputDataStep.get_recording_json_path(
-            self.output_path, self.session_name, self.shank_id
-        )

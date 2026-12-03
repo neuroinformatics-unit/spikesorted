@@ -13,7 +13,7 @@ import yaml
 from spikesorted.utils.output_paths import get_step_output_path
 
 from .bad_channel_detection_step import BadChannelDetectionStep
-from .utils import get_bad_channel_ids_filepath, save_bad_channel_ids
+from .utils import save_bad_channel_ids
 
 
 @dataclass(frozen=True)
@@ -79,17 +79,15 @@ class BadChannelUnionStep:
         session_bad_channel_ids_paths = []
         for session_name in session_names:
             session_bad_channel_ids_paths.append(
-                get_bad_channel_ids_filepath(
-                    BadChannelDetectionStep.get_output_path(
-                        output_path, session_name, shank_id
-                    )
-                )
+                BadChannelDetectionStep.get_output_filepaths(
+                    output_path, session_name, shank_id
+                )[0]
             )
         return session_bad_channel_ids_paths
 
     @classmethod
-    def get_output_path(cls, output_path: str | Path, shank_id: str) -> Path:
-        """Return the folder a shank's union is written to.
+    def get_output_filepaths(cls, output_path: str | Path, shank_id: str) -> list[Path]:
+        """Return the files holding a shank's bad-channel union.
 
         Parameters
         ----------
@@ -100,12 +98,13 @@ class BadChannelUnionStep:
 
         Returns
         -------
-        union_path
-            The shank's bad-channel union folder.
+        output_filepaths
+            The bad-channel IDs CSV followed by the session metadata YAML.
         """
-        return get_step_output_path(
+        union_path = get_step_output_path(
             output_path, cls._step_name, cls._union_session_name, shank_id
         )
+        return [union_path / "bad_channel_ids.csv", union_path / "sessions.yaml"]
 
     def run(self) -> None:
         """Read each session's bad channel IDs and save their union."""
@@ -128,7 +127,10 @@ class BadChannelUnionStep:
                 )
             )
 
-        union_path = self.get_output_path(self.output_path, self.shank_id)
+        bad_channel_ids_path, sessions_path = self.get_output_filepaths(
+            self.output_path, self.shank_id
+        )
+        union_path = bad_channel_ids_path.parent
 
         union_path.mkdir(parents=True, exist_ok=True)
 
@@ -138,7 +140,7 @@ class BadChannelUnionStep:
             [channel_id for channel_id, _ in sorted_ids],
             [dtype for _, dtype in sorted_ids],
         )
-        with (union_path / "sessions.yaml").open("w", encoding="utf-8") as file:
+        with sessions_path.open("w", encoding="utf-8") as file:
             yaml.safe_dump(
                 {
                     "sessions": list(self.session_names),

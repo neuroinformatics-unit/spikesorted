@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import sys
-from contextlib import redirect_stdout
 from pathlib import Path
 
 import spikeinterface.extractors as se
@@ -25,6 +23,10 @@ def load_recording(recording_path: str | Path) -> BaseRecording:
     - Open Ephys: a folder containing a ``Record Node`` folder or a
       ``structure.oebin`` file. The AP stream is used when there are several.
 
+    Folders are searched recursively and must contain exactly one recording.
+    A saved SpikeInterface folder or an Open Ephys folder containing
+    ``structure.oebin`` is treated as one recording.
+
     Parameters
     ----------
     recording_path
@@ -41,21 +43,59 @@ def load_recording(recording_path: str | Path) -> BaseRecording:
     """
     recording_path = Path(recording_path)
 
-    with redirect_stdout(sys.stderr):
-        if _is_spikeinterface_recording(recording_path):
-            return load(recording_path)
+    if recording_path.is_dir():
+        recording_paths = _find_recording_paths(recording_path)
+        if len(recording_paths) != 1:
+            raise ValueError(
+                f"Expected exactly one recording in {recording_path}, "
+                f"but found {len(recording_paths)}: {recording_paths}"
+            )
+        recording_path = recording_paths[0]
 
-        if _is_spikeglx_recording(recording_path):
-            return _read_spikeglx(recording_path)
+    if _is_spikeinterface_recording(recording_path):
+        return load(recording_path)
 
-        if _is_openephys_recording(recording_path):
-            return _read_openephys(recording_path)
+    if _is_spikeglx_recording(recording_path):
+        return _read_spikeglx(recording_path)
+
+    if _is_openephys_recording(recording_path):
+        return _read_openephys(recording_path)
 
     raise ValueError(
         f"Cannot work out the recording format of {recording_path}. Supported "
         "formats are a SpikeInterface .json/.pkl dump or saved folder, a "
         "SpikeGLX *.imec<N>.ap.bin file or folder, and an Open Ephys folder."
     )
+
+
+def _find_recording_paths(folder_path: Path) -> list[Path]:
+    """Find recording paths without descending into saved recording folders.
+
+    Parameters
+    ----------
+    folder_path
+        The folder to search recursively.
+
+    Returns
+    -------
+    recording_paths
+        Paths to SI metadata, saved SI folders, SpikeGLX AP files, or
+        Open Ephys recording folders.
+    """
+    if (folder_path / "si_folder.json").is_file():
+        return [folder_path]
+
+    if (folder_path / "structure.oebin").is_file():
+        return [folder_path]
+
+    recording_paths = []
+    for file_path in sorted(folder_path.iterdir()):
+        if file_path.is_dir():
+            recording_paths.extend(_find_recording_paths(file_path))
+        elif _is_spikeinterface_recording(file_path) or _is_spikeglx_ap_file(file_path):
+            recording_paths.append(file_path)
+
+    return recording_paths
 
 
 def _is_spikeinterface_recording(recording_path: Path) -> bool:

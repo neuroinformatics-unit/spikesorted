@@ -3,23 +3,24 @@
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 from pathlib import Path
 
-import yaml
-
 from spikesorted.steps.sorting.sorter_installation import ensure_sorter_installed
 from spikesorted.utils.utils import load_pipeline_config
+from spikesorted.validation.config_validation import PipelineConfig
+from spikesorted.validation.pipeline_validation import PIPELINE_STEP_NAMES
 
 SNAKEFILE_PATH = Path(__file__).parent / "workflow" / "Snakefile"
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run the pipeline on one subject's sessions from the command line.
+    """Run the pipeline from the command line.
 
-    Writes the sessions and config to a run config, then runs the Snakemake
-    workflow on this machine.
+    Runs the Snakemake workflow on this machine, passing the sessions and
+    config path as command-line arguments.
 
     Parameters
     ----------
@@ -50,8 +51,8 @@ def main(argv: list[str] | None = None) -> int:
         help=(
             "Recordings to process, as NAME=PATH. PATH is a SpikeGLX or Open "
             "Ephys recording, or a SpikeInterface .json/.pkl dump or saved "
-            "folder. NAME can be omitted when exactly one folder "
-            "in PATH starts with 'ses-'; that folder name is then used."
+            "folder. NAME can be omitted when exactly one path component "
+            "starts with 'ses-'; a filename's suffix is removed."
         ),
     )
     parser.add_argument(
@@ -62,6 +63,24 @@ def main(argv: list[str] | None = None) -> int:
         required=True,
         type=Path,
         help="The subject folder to write outputs to, e.g. derivatives/sub-001.",
+    )
+    parser.add_argument(
+        "--cores",
+        type=int,
+        default=1,
+        help="Number of Snakemake cores and SpikeInterface workers (default: 1).",
+    )
+    parser.add_argument(
+        "--until",
+        nargs="+",
+        choices=PIPELINE_STEP_NAMES,
+        metavar="STEP",
+        help=(
+            "Run all enabled pipeline steps up to and including the latest "
+            "requested step, e.g. preprocessing. "
+            "With combine_sessions enabled, bad_channel_detection also runs "
+            "bad_channel_union to combine the bad-channel lists across sessions."
+        ),
     )
     parser.add_argument(
         "--dry-run",
@@ -76,32 +95,20 @@ def main(argv: list[str] | None = None) -> int:
     # Validate the config before writing anything.
     pipeline_config = load_pipeline_config(config_path)
 
+    _validate_until_steps(parser, cli_arguments.until or [], pipeline_config)
+
     # Check or install the sorter on this machine, before any job runs.
     if not cli_arguments.dry_run:
         ensure_sorter_installed(pipeline_config["sorting"]["sorter"])
 
-    session_names = []
     recording_paths = {}
     for session_argument in cli_arguments.sessions:
         session_name, recording_path = _parse_session_argument(parser, session_argument)
-        session_names.append(session_name)
+
+        if session_name in recording_paths:
+            parser.error(f"Session names must be unique: {session_name}")
+
         recording_paths[session_name] = recording_path.as_posix()
-
-    if len(recording_paths) != len(session_names):
-        parser.error(f"Session names must be unique: {session_names}")
-
-    run_config_path = output_path / ".spikesorted" / "run_config.yaml"
-    run_config_path.parent.mkdir(parents=True, exist_ok=True)
-    with run_config_path.open("w", encoding="utf-8") as file:
-        yaml.safe_dump(
-            {
-                "output_path": output_path.as_posix(),
-                "config_path": config_path.as_posix(),
-                "sessions": recording_paths,
-            },
-            file,
-            sort_keys=False,
-        )
 
     snakemake_command = [
         sys.executable,
@@ -109,12 +116,15 @@ def main(argv: list[str] | None = None) -> int:
         "snakemake",
         "--snakefile",
         str(SNAKEFILE_PATH),
-        "--configfile",
-        str(run_config_path),
+        "--config",
+        f"output_path={output_path.as_posix()}",
+        f"config_path={config_path.as_posix()}",
+        f"sessions={json.dumps(recording_paths)}",
+        f"n_jobs={cli_arguments.cores}",
         "--directory",
         str(output_path),
         "--cores",
-        "1",
+        str(cli_arguments.cores),
         # The default file backend names a metadata file after each output's
         # full path, which goes over the Windows path-length limit.
         "--persistence-backend",
@@ -122,8 +132,83 @@ def main(argv: list[str] | None = None) -> int:
     ]
     if cli_arguments.dry_run:
         snakemake_command.append("--dry-run")
+    if cli_arguments.until:
+        until_steps = _expand_until_steps(cli_arguments.until, pipeline_config)
+        snakemake_command.extend(["--until", *until_steps])
 
     return subprocess.run(snakemake_command, check=False).returncode
+
+
+def _expand_until_steps(
+    step_names: list[str], pipeline_config: PipelineConfig
+) -> list[str]:
+    """Include all enabled steps through the latest requested stopping step.
+
+    Parameters
+    ----------
+    step_names
+        Validated, nonempty list of steps requested through ``--until``.
+    pipeline_config
+        The loaded pipeline configuration.
+
+    Returns
+    -------
+    until_steps
+        Enabled steps in pipeline order, including the bad-channel union
+        when stopping after detection with combined sessions.
+    """
+    last_step_index = max(PIPELINE_STEP_NAMES.index(name) for name in step_names)
+    if (
+        PIPELINE_STEP_NAMES[last_step_index] == "bad_channel_detection"
+        and "combine_sessions" in pipeline_config
+    ):
+        last_step_index = PIPELINE_STEP_NAMES.index("bad_channel_union")
+
+    until_steps = []
+    for step_name in PIPELINE_STEP_NAMES[: last_step_index + 1]:
+        if step_name == "bad_channel_union":
+            if (
+                "bad_channel_detection" in pipeline_config
+                and "combine_sessions" in pipeline_config
+            ):
+                until_steps.append(step_name)
+        elif step_name == "input_data" or step_name in pipeline_config:
+            until_steps.append(step_name)
+
+    return until_steps
+
+
+def _validate_until_steps(
+    parser: argparse.ArgumentParser,
+    step_names: list[str],
+    pipeline_config: PipelineConfig,
+) -> None:
+    """Check that the requested stopping steps are enabled in the config.
+
+    Parameters
+    ----------
+    parser
+        The CLI parser, used to report an argument error.
+    step_names
+        Steps requested through ``--until``.
+    pipeline_config
+        The loaded pipeline configuration.
+    """
+    for step_name in step_names:
+        if step_name == "input_data":
+            continue
+
+        required_sections = [step_name]
+        if step_name == "bad_channel_union":
+            required_sections = ["bad_channel_detection", "combine_sessions"]
+
+        for section_name in required_sections:
+            if section_name not in pipeline_config:
+                parser.error(
+                    f"Cannot run until '{step_name}': this step is not enabled "
+                    f"in your config. Add a '{section_name}' section or "
+                    "choose an enabled step."
+                )
 
 
 def _parse_session_argument(
@@ -131,12 +216,18 @@ def _parse_session_argument(
 ) -> tuple[str, Path]:
     """Return the session name and recording path from one ``--sessions`` value.
 
+    Two modes are supported. Either, the session name is passed explicitly
+    e.g. my_sesion_name=C:/data/...
+
+    Otherwise, the session name is inferred from a path component with the
+    `ses-` key, in NeuroBlueprint style. A filename's suffix is removed.
+
     Parameters
     ----------
     parser
         The CLI parser, used to report an argument error.
     session_argument
-        A ``NAME=PATH`` value, or a path containing exactly one folder whose
+        A ``NAME=PATH`` value, or a path containing exactly one component whose
         name starts with ``ses-``, which is then used as the session name.
 
     Returns
@@ -150,20 +241,23 @@ def _parse_session_argument(
 
     recording_path = Path(session_argument).absolute()
 
-    session_folder_names = []
-    for folder_name in recording_path.parts:
-        if folder_name.startswith("ses-"):
-            session_folder_names.append(folder_name)
+    session_names = []
+    for name in recording_path.parts:
+        if name.startswith("ses-"):
+            if name == recording_path.name and recording_path.is_file():
+                name = recording_path.stem
 
-    if len(session_folder_names) != 1:
+            session_names.append(name)
+
+    if len(session_names) != 1:
         parser.error(
             f"Cannot find a session name for {session_argument}: its path has "
-            f"{len(session_folder_names)} folders starting with 'ses-' "
-            f"{session_folder_names}, but needs exactly one. Pass the session "
+            f"{len(session_names)} components starting with 'ses-' "
+            f"{session_names}, but needs exactly one. Pass the session "
             "explicitly as NAME=PATH."
         )
 
-    return session_folder_names[0], recording_path
+    return session_names[0], recording_path
 
 
 if __name__ == "__main__":

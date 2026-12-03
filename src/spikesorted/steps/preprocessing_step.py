@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import copy
-import sys
-from contextlib import redirect_stdout
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
@@ -13,10 +11,6 @@ import spikeinterface.preprocessing as spre
 from spikeinterface import load
 
 from spikesorted.plotting.preprocessing import plot_preprocessing
-from spikesorted.validation.steps_validation import (
-    SPATIAL_OPERATIONS,
-    TEMPORAL_FILTERS,
-)
 from spikesorted.steps.artifact_detection import ArtifactDetectionStep
 from spikesorted.steps.artifact_detection.utils import load_and_check_artefact_periods
 from spikesorted.steps.bad_channel_detection import (
@@ -24,12 +18,15 @@ from spikesorted.steps.bad_channel_detection import (
     BadChannelUnionStep,
 )
 from spikesorted.steps.bad_channel_detection.utils import (
-    get_bad_channel_ids_filepath,
     load_and_check_bad_channel_ids,
 )
 from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.input_data_step import InputDataStep
 from spikesorted.utils.utils import message_user
+from spikesorted.validation.steps_validation import (
+    SPATIAL_OPERATIONS,
+    TEMPORAL_FILTERS,
+)
 
 if TYPE_CHECKING:
     from spikesorted.validation.config_validation import PipelineConfig
@@ -58,6 +55,10 @@ class PreprocessingStep(BasePipelineStep):
     output_path
         The subject folder. The input recording is read from the session
         shank's ``input_data`` folder, and outputs are written beside it.
+
+    session_names
+        All sessions contributing to the bad-channel union. Required when
+        loading union bad channels with ``combine_sessions`` enabled.
 
     See Also
     --------
@@ -90,6 +91,8 @@ class PreprocessingStep(BasePipelineStep):
     ...     output_path="/derivatives/sub-001",
     ... ).run()
     """
+
+    session_names: tuple[str, ...] = ()
 
     _step_name: ClassVar[str] = "preprocessing"
 
@@ -134,35 +137,26 @@ class PreprocessingStep(BasePipelineStep):
             or "interpolate_bad_channels" in preprocessing_steps
         ):
             if "combine_sessions" in config:
-                union_path = BadChannelUnionStep.get_output_path(output_path, shank_id)
-                input_paths.append(get_bad_channel_ids_filepath(union_path))
-                input_paths.append(union_path / "sessions.yaml")
+                input_paths.extend(
+                    BadChannelUnionStep.get_output_filepaths(output_path, shank_id)
+                )
             else:
                 input_paths.append(
-                    get_bad_channel_ids_filepath(
-                        BadChannelDetectionStep.get_output_path(
-                            output_path, session_name, shank_id
-                        )
-                    )
+                    BadChannelDetectionStep.get_output_filepaths(
+                        output_path, session_name, shank_id
+                    )[0]
                 )
 
         if "silence_periods" in preprocessing_steps:
             input_paths.append(
-                ArtifactDetectionStep.get_output_path(
+                ArtifactDetectionStep.get_output_filepaths(
                     output_path, session_name, shank_id
-                )
+                )[0]
             )
 
         if len(input_paths) == 0:
-            input_paths.append(
-                InputDataStep.get_recording_json_path(
-                    output_path, session_name, shank_id
-                )
-            )
-            input_paths.append(
-                InputDataStep.get_recording_info_path(
-                    output_path, session_name, shank_id
-                )
+            input_paths.extend(
+                InputDataStep.get_output_filepaths(output_path, session_name, shank_id)
             )
 
         return input_paths
@@ -177,9 +171,9 @@ class PreprocessingStep(BasePipelineStep):
         """
         self.perform_checks()
 
-        step_path = self.get_output_path(
+        step_path = self.get_output_filepaths(
             self.output_path, self.session_name, self.shank_id
-        )
+        )[0]
         shank_message = f", shank {self.shank_id}" if self.shank_id else ""
         message_user(
             f"Preprocessing session {self.session_name}{shank_message}",
@@ -188,12 +182,11 @@ class PreprocessingStep(BasePipelineStep):
 
         step_path.mkdir(parents=True, exist_ok=True)
 
-        with redirect_stdout(sys.stderr):
-            recording = load(
-                InputDataStep.get_recording_json_path(
-                    self.output_path, self.session_name, self.shank_id
-                )
-            )
+        recording = load(
+            InputDataStep.get_output_filepaths(
+                self.output_path, self.session_name, self.shank_id
+            )[0]
+        )
 
         spikeinterface_kwargs = copy.deepcopy(self.config["preprocessing"])
         save_preprocessed_copy = spikeinterface_kwargs.pop(
@@ -204,10 +197,9 @@ class PreprocessingStep(BasePipelineStep):
             spikeinterface_kwargs, recording, verbose
         )
 
-        with redirect_stdout(sys.stderr):
-            preprocessed_rec = spre.apply_preprocessing_pipeline(
-                recording, pipeline, apply_precomputed_kwargs=True
-            )
+        preprocessed_rec = spre.apply_preprocessing_pipeline(
+            recording, pipeline, apply_precomputed_kwargs=True
+        )
 
         plot_preprocessing(
             recording,
@@ -236,6 +228,7 @@ class PreprocessingStep(BasePipelineStep):
                     self.config,
                     self.session_name,
                     self.shank_id,
+                    session_names=self.session_names,
                     required=True,
                     verbose=verbose,
                 )

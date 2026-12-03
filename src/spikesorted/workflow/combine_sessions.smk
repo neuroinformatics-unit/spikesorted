@@ -1,6 +1,28 @@
 """Combine each shank's preprocessed sessions."""
 
 
+def get_combine_sessions_targets():
+    """Return the requested combine sessions outputs.
+
+    Returns
+    -------
+    target_paths
+        The output paths ``rule all`` requests for this step.
+    """
+    target_paths = []
+
+    combine_sessions = "combine_sessions" in PIPELINE_CONFIG
+
+    if combine_sessions:
+        for shank_id in SHANK_IDS:
+            for output_filepath in CombineSessionsStep.get_output_filepaths(
+                OUTPUT_PATH, shank_id
+            ):
+                target_paths.append(output_filepath.as_posix())
+
+    return target_paths
+
+
 def get_combine_sessions_input_paths(wildcards):
     """Return every session's preprocessing folder for a combine sessions job.
 
@@ -16,13 +38,13 @@ def get_combine_sessions_input_paths(wildcards):
     """
     input_paths = []
     for input_path in CombineSessionsStep.get_input_paths(
-        OUTPUT_PATH, SESSION_NAMES, wildcards.shank
+        OUTPUT_PATH, SESSION_NAMES, wildcards.shank_id
     ):
-        input_paths.append(as_pattern(input_path))
+        input_paths.append(input_path.as_posix())
     return input_paths
 
 
-if COMBINE_SESSIONS:
+if "combine_sessions" in PIPELINE_CONFIG:
 
     # One job per shank, waiting for that shank in every session.
     rule combine_sessions:
@@ -30,8 +52,8 @@ if COMBINE_SESSIONS:
             get_combine_sessions_input_paths,
         output:
             directory(
-                as_pattern(
-                    CombineSessionsStep.get_output_path(OUTPUT_PATH, "{shank}")
+                CombineSessionsStep.get_output_filepaths(
+                    OUTPUT_PATH, "{shank_id}"
                 )
             ),
         params:
@@ -40,7 +62,7 @@ if COMBINE_SESSIONS:
         run:
             CombineSessionsStep(
                 session_names=SESSION_NAMES,
-                shank_id=wildcards.shank,
-                config_path=CONFIG_PATH,
+                shank_id=wildcards.shank_id,
+                config_path=config["config_path"],
                 output_path=OUTPUT_PATH,
             ).run()

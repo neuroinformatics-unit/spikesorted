@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import sys
-from contextlib import redirect_stdout
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
@@ -16,7 +14,6 @@ from spikesorted.steps.bad_channel_detection import (
     BadChannelUnionStep,
 )
 from spikesorted.steps.bad_channel_detection.utils import (
-    get_bad_channel_ids_filepath,
     load_and_check_bad_channel_ids,
 )
 from spikesorted.steps.base import BasePipelineStep
@@ -52,6 +49,10 @@ class RawDataQualityMetricsStep(BasePipelineStep):
         The subject folder. The input recording is read from the session
         shank's ``input_data`` folder, and outputs are written beside it.
 
+    session_names
+        All sessions contributing to the bad-channel union. Required when
+        loading union bad channels with ``combine_sessions`` enabled.
+
     See Also
     --------
     spikeinterface.qualitycontrol.raw_data_quality_metrics
@@ -65,6 +66,8 @@ class RawDataQualityMetricsStep(BasePipelineStep):
     ...     output_path="/derivatives/sub-001",
     ... ).run()
     """
+
+    session_names: tuple[str, ...] = ()
 
     _step_name: ClassVar[str] = "raw_data_quality_metrics"
 
@@ -100,28 +103,17 @@ class RawDataQualityMetricsStep(BasePipelineStep):
         """
         if "bad_channel_detection" in config:
             if "combine_sessions" in config:
-                union_path = BadChannelUnionStep.get_output_path(output_path, shank_id)
-                return [
-                    get_bad_channel_ids_filepath(union_path),
-                    union_path / "sessions.yaml",
-                ]
+                return BadChannelUnionStep.get_output_filepaths(output_path, shank_id)
             else:
                 return [
-                    get_bad_channel_ids_filepath(
-                        BadChannelDetectionStep.get_output_path(
-                            output_path, session_name, shank_id
-                        )
-                    )
+                    BadChannelDetectionStep.get_output_filepaths(
+                        output_path, session_name, shank_id
+                    )[0]
                 ]
         else:
-            return [
-                InputDataStep.get_recording_json_path(
-                    output_path, session_name, shank_id
-                ),
-                InputDataStep.get_recording_info_path(
-                    output_path, session_name, shank_id
-                ),
-            ]
+            return InputDataStep.get_output_filepaths(
+                output_path, session_name, shank_id
+            )
 
     def run(self, verbose: bool = True) -> None:
         """Remove bad channels and save SI's metric summaries and plots.
@@ -135,9 +127,9 @@ class RawDataQualityMetricsStep(BasePipelineStep):
 
         metrics_kwargs = self.config["raw_data_quality_metrics"]
 
-        shank_path = self.get_output_path(
+        shank_path = self.get_output_filepaths(
             self.output_path, self.session_name, self.shank_id
-        )
+        )[0]
         shank_id_message = f", shank {self.shank_id}" if self.shank_id else ""
         message_user(
             f"Running raw-data quality metrics for session {self.session_name}"
@@ -145,12 +137,11 @@ class RawDataQualityMetricsStep(BasePipelineStep):
             verbose,
         )
 
-        with redirect_stdout(sys.stderr):
-            shank_recording = load(
-                InputDataStep.get_recording_json_path(
-                    self.output_path, self.session_name, self.shank_id
-                )
-            )
+        shank_recording = load(
+            InputDataStep.get_output_filepaths(
+                self.output_path, self.session_name, self.shank_id
+            )[0]
+        )
 
         if "bad_channel_detection" in self.config:
             bad_channel_ids = load_and_check_bad_channel_ids(
@@ -158,15 +149,15 @@ class RawDataQualityMetricsStep(BasePipelineStep):
                 self.config,
                 self.session_name,
                 self.shank_id,
+                session_names=self.session_names,
                 required=True,
             )
             if len(bad_channel_ids) != 0:
                 shank_recording = shank_recording.remove_channels(bad_channel_ids)
 
-        with redirect_stdout(sys.stderr):
-            raw_data_quality_metrics(
-                shank_recording, folder=shank_path, verbose=verbose, **metrics_kwargs
-            )
+        raw_data_quality_metrics(
+            shank_recording, folder=shank_path, verbose=verbose, **metrics_kwargs
+        )
 
         message_user(
             f"Raw-data quality metrics saved to: {shank_path}",

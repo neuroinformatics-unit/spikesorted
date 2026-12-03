@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import copy
-import sys
-from contextlib import redirect_stdout
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
@@ -106,7 +104,7 @@ class PostprocessingStep(BasePipelineStep):
             otherwise the session shank's preprocessing folder.
         """
         return [
-            SortingStep.get_output_path(output_path, session_name, shank_id),
+            SortingStep.get_output_filepaths(output_path, session_name, shank_id)[0],
             *SortingStep.get_input_paths(output_path, config, session_name, shank_id),
         ]
 
@@ -120,9 +118,9 @@ class PostprocessingStep(BasePipelineStep):
         """
         self.perform_checks()
 
-        step_path = self.get_output_path(
+        step_path = self.get_output_filepaths(
             self.output_path, self.session_name, self.shank_id
-        )
+        )[0]
         sorting_path, recording_path = self.get_input_paths(
             self.output_path, self.config, self.session_name, self.shank_id
         )
@@ -134,21 +132,18 @@ class PostprocessingStep(BasePipelineStep):
         if quality_metrics_kwargs.get("metric_names") == "all":
             quality_metrics_kwargs["metric_names"] = get_quality_metric_list()
 
-        with redirect_stdout(sys.stderr):
-            recording = load(recording_path / "metadata.json")
-            sorting = read_sorter_folder(sorting_path, register_recording=False)
+        recording = load(recording_path / "metadata.json")
+        sorting = read_sorter_folder(sorting_path, register_recording=False)
 
-            analyzer = create_sorting_analyzer(
-                sorting=sorting,
-                recording=recording,
-                format="binary_folder",
-                folder=step_path / "sorting_analyzer",
-                sparsity_kwargs=sparsity_kwargs,
-            )
-            analyzer.compute(extensions, verbose=verbose)
-            analyzer.compute(
-                "quality_metrics", verbose=verbose, **quality_metrics_kwargs
-            )
+        analyzer = create_sorting_analyzer(
+            sorting=sorting,
+            recording=recording,
+            format="binary_folder",
+            folder=step_path / "sorting_analyzer",
+            sparsity_kwargs=sparsity_kwargs,
+        )
+        analyzer.compute(extensions, verbose=verbose)
+        analyzer.compute("quality_metrics", verbose=verbose, **quality_metrics_kwargs)
 
         analyzer.get_extension("quality_metrics").get_data().to_csv(
             step_path / "quality_metrics.csv", index_label="unit_id"

@@ -20,6 +20,14 @@
   inject them into step detection kwargs unless explicitly requested.
 - Do not add guards or defensive validation unless the user specifically asks.
 
+## Whitespace and readability
+
+- Follow the whitespace style used in the surrounding code and the rest of
+  the repository.
+- Use blank lines to separate concepts and logical stages, keeping related
+  statements together. Avoid large, dense blocks of code.
+- Apply the same spacing to docstring examples so each stage is easy to scan.
+
 ## Repository layout
 
 - Do not create or generate tests unless the user explicitly asks for them.

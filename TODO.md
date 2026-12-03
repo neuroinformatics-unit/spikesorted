@@ -3,3 +3,19 @@
 - TODOC: the convention is that each step will loop over all sessions and shanks provided. To parallelize, handle this at the level above.
 - TODO: for low channel count config e..g 32 don't use this bad channel detection method
 - TODO: Carry over relevant SLURM settings from SpikeWrap, keeping execution settings separate from PipelineConfig.
+- Replace folder entries in `get_output_filepaths()` with the actual output
+  files for artifact detection, raw-data quality metrics, preprocessing,
+  combine sessions, sorting, and postprocessing. Update their Snakemake
+  outputs and downstream inputs accordingly.
+- TODO: Fully specify and validate every pipeline config section, including all
+  nested options, required fields, supported values, types, ranges, and
+  incompatible combinations. Validate config-only requirements before launching
+  Snakemake; keep recording-dependent checks in the steps.
+- TODO: Improve Pydantic error messages for users. Show clear option paths and
+  plain-language messages, e.g. "'artifct_detection' is not recognised", without
+  internal error codes, input dumps, documentation links, or config-error
+  tracebacks.
+- TODO: Raw-data quality metrics should use
+  `max(num_chunks, num_available_chunks)` for the chunk count.
+- TODO: Consider renaming `bad_channel_detection` to `detect_bad_channels`
+  to match the SpikeInterface function name.

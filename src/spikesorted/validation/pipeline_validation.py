@@ -8,7 +8,9 @@ from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 from spikesorted.utils.recordings_structure import RecordingInput
 
 PIPELINE_STEP_NAMES = (
+    "input_data",
     "bad_channel_detection",
+    "bad_channel_union",
     "raw_data_quality_metrics",
     "artifact_detection",
     "preprocessing",

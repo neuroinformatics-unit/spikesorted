@@ -63,10 +63,10 @@ class BasePipelineStep:
         return self._config
 
     @classmethod
-    def get_output_path(
+    def get_output_filepaths(
         cls, output_path: str | Path, session_name: str, shank_id: str
-    ) -> Path:
-        """Return the folder this step writes for a session shank.
+    ) -> list[Path]:
+        """Return the output paths this step writes for a session shank.
 
         Parameters
         ----------
@@ -79,10 +79,12 @@ class BasePipelineStep:
 
         Returns
         -------
-        step_path
-            The session shank's folder for this step.
+        output_filepaths
+            A list containing the session shank's folder for this step.
         """
-        return get_step_output_path(output_path, cls._step_name, session_name, shank_id)
+        return [
+            get_step_output_path(output_path, cls._step_name, session_name, shank_id)
+        ]
 
     def perform_checks(self) -> None:
         """Check the step is configured."""
