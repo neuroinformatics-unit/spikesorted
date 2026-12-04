@@ -5,12 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import ClassVar
 
 import pandas as pd
 import yaml
-
-from spikesorted.utils.output_paths import get_step_output_path
 
 from .bad_channel_detection_step import BadChannelDetectionStep
 from .utils import save_bad_channel_ids
@@ -24,8 +21,8 @@ class BadChannelUnionStep:
     needs the same set of channels in every session. It reads each session's
     ``bad_channel_ids.csv`` for the shank and writes their union.
 
-    Outputs use "bad-channels-union" as the session name. A ``sessions.yaml`` beside
-    the CSV records the contributing session names and date.
+    Union of bad channel labels across sessions are saved under ``bad-channels-union/shank-<id>/``.
+    A ``sessions.yaml`` beside the CSV records the contributing session names and date.
 
     Parameters
     ----------
@@ -48,10 +45,6 @@ class BadChannelUnionStep:
     session_names: tuple[str, ...]
     shank_id: str
     output_path: str | Path
-
-    _step_name: ClassVar[str] = "bad_channel_detection"
-
-    _union_session_name: ClassVar[str] = "bad-channels-union"
 
     @classmethod
     def get_input_paths(
@@ -83,6 +76,7 @@ class BadChannelUnionStep:
                     output_path, session_name, shank_id
                 )[0]
             )
+
         return session_bad_channel_ids_paths
 
     @classmethod
@@ -101,9 +95,7 @@ class BadChannelUnionStep:
         output_filepaths
             The bad-channel IDs CSV followed by the session metadata YAML.
         """
-        union_path = get_step_output_path(
-            output_path, cls._step_name, cls._union_session_name, shank_id
-        )
+        union_path = Path(output_path) / "bad-channels-union" / f"shank-{shank_id}"
         return [union_path / "bad_channel_ids.csv", union_path / "sessions.yaml"]
 
     def run(self) -> None:

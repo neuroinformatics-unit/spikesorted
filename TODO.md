@@ -17,5 +17,11 @@
   tracebacks.
 - TODO: Raw-data quality metrics should use
   `max(num_chunks, num_available_chunks)` for the chunk count.
+- TODO: For raw-data quality metrics after preprocessing, use the user's
+  configured preprocessing instead of the default 300 Hz high-pass filter
+  and common median reference.
 - TODO: Consider renaming `bad_channel_detection` to `detect_bad_channels`
   to match the SpikeInterface function name.
+- TODO: Extract the common-referencing parent-chain check into a shared
+  preprocessing-history helper. Consider expanding it to inspect saved
+  provenance, multiple source recordings and other preprocessing transformations.

@@ -18,8 +18,6 @@ if TYPE_CHECKING:
 class BasePipelineStep:
     """The base PipelineStep that defines methods and sets up shared attributes.
 
-    A frozen dataclass is used, to ensure attributes cannot easily be mutated.
-
     Parameters
     ----------
     session_name

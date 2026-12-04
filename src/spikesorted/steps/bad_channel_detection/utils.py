@@ -1,5 +1,7 @@
 """File loading and path helpers for bad channel detection."""
 
+from pathlib import Path
+
 import pandas as pd
 import yaml
 
@@ -49,12 +51,9 @@ def load_and_check_bad_channel_ids(
     """
     combine_sessions = "combine_sessions" in config
     union_path = (
-        get_step_output_path(
-            output_path,
-            "bad_channel_detection",
-            "bad-channels-union",
-            shank_id,
-        )
+        Path(output_path)
+        / "bad-channels-union"
+        / f"shank-{shank_id}"
         / "bad_channel_ids.csv"
     )
     # TODO: move this stuff into self._check_dependecy() function for each

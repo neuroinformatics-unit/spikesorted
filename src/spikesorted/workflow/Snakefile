@@ -47,11 +47,12 @@ PIPELINE_CONFIG = load_pipeline_config(
     config["config_path"]
 )
 
-SESSION_NAMES = tuple(sorted(config["sessions"]))
+SESSION_RECORDING_PATHS = config["sessions"]
+SESSION_NAMES = tuple(sorted(SESSION_RECORDING_PATHS.keys()))
 
 SESSION_SHANK_NAMES = []
 for session_name in SESSION_NAMES:
-    recording_path = config["sessions"][session_name]
+    recording_path = SESSION_RECORDING_PATHS[session_name]
     for shank_id in InputDataStep.get_shank_ids(recording_path):
         SESSION_SHANK_NAMES.append({"session": session_name, "shank": shank_id})
 
@@ -63,6 +64,7 @@ wildcard_constraints:
 
 include: "input_data.smk"
 include: "bad_channel_detection.smk"
+include: "bad_channel_union.smk"
 include: "raw_data_quality_metrics.smk"
 include: "artifact_detection.smk"
 include: "preprocessing.smk"
@@ -75,6 +77,7 @@ rule all:
     input:
         get_input_data_targets(),
         get_bad_channel_detection_targets(),
+        get_bad_channel_union_targets(),
         get_raw_data_quality_metrics_targets(),
         get_artifact_detection_targets(),
         get_preprocessing_targets(),

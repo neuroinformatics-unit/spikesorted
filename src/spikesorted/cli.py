@@ -78,8 +78,7 @@ def main(argv: list[str] | None = None) -> int:
         help=(
             "Run all enabled pipeline steps up to and including the latest "
             "requested step, e.g. preprocessing. "
-            "With combine_sessions enabled, bad_channel_detection also runs "
-            "bad_channel_union to combine the bad-channel lists across sessions."
+            "Includes raw_data_quality_metrics when enabled and an earlier step."
         ),
     )
     parser.add_argument(
@@ -132,17 +131,20 @@ def main(argv: list[str] | None = None) -> int:
     ]
     if cli_arguments.dry_run:
         snakemake_command.append("--dry-run")
+
     if cli_arguments.until:
-        until_steps = _expand_until_steps(cli_arguments.until, pipeline_config)
+        until_steps = _include_raw_data_quality_metrics(
+            cli_arguments.until, pipeline_config
+        )
         snakemake_command.extend(["--until", *until_steps])
 
     return subprocess.run(snakemake_command, check=False).returncode
 
 
-def _expand_until_steps(
+def _include_raw_data_quality_metrics(
     step_names: list[str], pipeline_config: PipelineConfig
 ) -> list[str]:
-    """Include all enabled steps through the latest requested stopping step.
+    """Include enabled raw data quality metrics when stopping at a later step.
 
     Parameters
     ----------
@@ -154,26 +156,17 @@ def _expand_until_steps(
     Returns
     -------
     until_steps
-        Enabled steps in pipeline order, including the bad-channel union
-        when stopping after detection with combined sessions.
+        Requested steps, plus raw data quality metrics when enabled and earlier
+        than the latest requested step.
     """
+    until_steps = list(step_names)
     last_step_index = max(PIPELINE_STEP_NAMES.index(name) for name in step_names)
     if (
-        PIPELINE_STEP_NAMES[last_step_index] == "bad_channel_detection"
-        and "combine_sessions" in pipeline_config
+        "raw_data_quality_metrics" in pipeline_config
+        and "raw_data_quality_metrics" not in until_steps
+        and last_step_index > PIPELINE_STEP_NAMES.index("raw_data_quality_metrics")
     ):
-        last_step_index = PIPELINE_STEP_NAMES.index("bad_channel_union")
-
-    until_steps = []
-    for step_name in PIPELINE_STEP_NAMES[: last_step_index + 1]:
-        if step_name == "bad_channel_union":
-            if (
-                "bad_channel_detection" in pipeline_config
-                and "combine_sessions" in pipeline_config
-            ):
-                until_steps.append(step_name)
-        elif step_name == "input_data" or step_name in pipeline_config:
-            until_steps.append(step_name)
+        until_steps.append("raw_data_quality_metrics")
 
     return until_steps
 
@@ -184,6 +177,8 @@ def _validate_until_steps(
     pipeline_config: PipelineConfig,
 ) -> None:
     """Check that the requested stopping steps are enabled in the config.
+
+    Snakemake performs these checks, but the error messages are confusing.
 
     Parameters
     ----------

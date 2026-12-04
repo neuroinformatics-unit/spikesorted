@@ -59,6 +59,36 @@ def validate_config(config: object) -> PipelineConfig:
     if "postprocessing" not in validated_config:
         raise ValueError("The config must include a postprocessing section.")
 
+    preprocessing_steps = validated_config["preprocessing"]
+
+    if (
+        "silence_periods" in preprocessing_steps
+        and "artifact_detection" not in validated_config
+    ):
+        raise ValueError("preprocessing.silence_periods requires artifact_detection.")
+
+    if (
+        "artifact_detection" in validated_config
+        and "silence_periods" not in preprocessing_steps
+    ):
+        raise ValueError("artifact_detection requires preprocessing.silence_periods.")
+
+    handles_bad_channels = (
+        "remove_bad_channels" in preprocessing_steps
+        or "interpolate_bad_channels" in preprocessing_steps
+    )
+    if handles_bad_channels and "bad_channel_detection" not in validated_config:
+        raise ValueError(
+            "preprocessing.remove_bad_channels or interpolate_bad_channels "
+            "requires bad_channel_detection."
+        )
+
+    if "bad_channel_detection" in validated_config and not handles_bad_channels:
+        raise ValueError(
+            "bad_channel_detection requires preprocessing.remove_bad_channels "
+            "or interpolate_bad_channels."
+        )
+
     # combine_sessions.save_preprocessed_copy is checked by CombineSessionsConfig.
     save_preprocessed_copy = validated_config["preprocessing"].get(
         "save_preprocessed_copy", False

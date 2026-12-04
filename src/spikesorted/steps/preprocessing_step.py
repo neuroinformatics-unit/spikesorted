@@ -272,22 +272,6 @@ class PreprocessingStep(BasePipelineStep):
         # Check preprocessing steps are in a sensible order
         self._check_operation_order()
 
-        if (
-            "bad_channel_detection" in self.config
-            and "combine_sessions" in self.config
-            and not {
-                "remove_bad_channels",
-                "interpolate_bad_channels",
-            }
-            & self.config["preprocessing"].keys()
-        ):
-            raise ValueError(
-                "The config combines sessions with bad-channel detection, but "
-                "preprocessing "
-                "does not include remove_bad_channels or interpolate_bad_channels. "
-                "Add either step to handle the union bad channels."
-            )
-
     def _check_operation_order(self) -> None:
         """Check the configured order without rearranging any operations."""
         user_operations = list(self.config["preprocessing"])

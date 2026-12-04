@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, ClassVar
 import scipy.signal  # noqa: F401
 import spikeinterface.preprocessing as spre
 from spikeinterface import load
+from spikeinterface.preprocessing.common_reference import CommonReferenceRecording
 
 from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.input_data_step import InputDataStep
@@ -147,7 +148,7 @@ class BadChannelDetectionStep(BasePipelineStep):
         bad_channel_ids_path, bad_channel_labels_path = self.get_output_filepaths(
             self.output_path, self.session_name, self.shank_id
         )
-        shank_path = bad_channel_ids_path.parent
+
         shank_id_message = f", shank {self.shank_id}" if self.shank_id else ""
         message_user(
             f"Running bad channel detection for session {self.session_name}"
@@ -155,8 +156,10 @@ class BadChannelDetectionStep(BasePipelineStep):
             verbose,
         )
 
+        shank_path = bad_channel_ids_path.parent
         shank_path.mkdir(parents=True, exist_ok=True)
 
+        # Load, filter and run bad channel detection
         shank_recording = load(
             InputDataStep.get_output_filepaths(
                 self.output_path, self.session_name, self.shank_id
@@ -171,8 +174,11 @@ class BadChannelDetectionStep(BasePipelineStep):
             filtered_recording, **detection_kwargs
         )
 
+        # Save outputs
         channel_id_dtype = shank_recording.get_channel_ids().dtype.str
+
         save_bad_channel_ids(shank_path, bad_channel_ids, channel_id_dtype)
+
         save_bad_channel_labels(
             shank_path,
             shank_recording.get_channel_ids(),
@@ -190,10 +196,12 @@ class BadChannelDetectionStep(BasePipelineStep):
 
         - checks the input data files exist
         - checks required bad channel detection method is passed
+        - warns when common referencing is found in the input's parent chain
         - throw a warning for low-count channels
         """
         super().perform_checks()
 
+        # Fallback check on input data
         for input_path in self.get_input_paths(
             self.output_path, self.session_name, self.shank_id
         ):
@@ -213,6 +221,22 @@ class BadChannelDetectionStep(BasePipelineStep):
             )[0]
         )
 
+        # Check data has not been preprocessed already
+        parent_recording = recording
+        while parent_recording is not None:
+            if isinstance(parent_recording, CommonReferenceRecording):
+                warnings.warn(
+                    f"Recording for session {self.session_name}, shank "
+                    f"{self.shank_id} has already been referenced. "
+                    "Bad-channel detection should run before common referencing.",
+                    UserWarning,
+                    stacklevel=2,
+                )
+                break
+
+            parent_recording = parent_recording.get_parent()
+
+        # Check this step is appropriate for the channel count
         num_channels = recording.get_num_channels()
         if detection_method == "coherence+psd" and num_channels <= 64:
             warnings.warn(

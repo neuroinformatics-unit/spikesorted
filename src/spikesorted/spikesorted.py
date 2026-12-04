@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from spikesorted.cli import main
+from spikesorted.cli import main as cli_main
 
 
 def run_spikesorted(
@@ -43,10 +43,9 @@ def run_spikesorted(
         complete workflow.
 
         ``bad_channel_detection`` runs detection for each session and shank.
-        With ``combine_sessions`` enabled in the config, it also runs
-        ``bad_channel_union`` to combine the bad-channel lists across sessions
-        for each shank. This does not concatenate the recordings;
-        that happens in ``combine_sessions``, after preprocessing.
+        Use ``bad_channel_union`` to also combine the bad-channel lists across
+        sessions when ``combine_sessions`` is enabled. This does not concatenate
+        recordings; that happens in ``combine_sessions``, after preprocessing.
 
     dry_run
         Whether to list the jobs without executing them.
@@ -102,4 +101,4 @@ def run_spikesorted(
     if dry_run:
         arguments.append("--dry-run")
 
-    return main(arguments)
+    return cli_main(arguments)
