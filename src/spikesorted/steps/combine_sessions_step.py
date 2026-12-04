@@ -15,7 +15,7 @@ from spikesorted.utils.output_paths import get_step_output_path
 from spikesorted.utils.utils import load_pipeline_config, message_user
 
 if TYPE_CHECKING:
-    from spikesorted.validation.config_validation import PipelineConfig
+    from spikesorted.validation.config_validation import Config
 
 
 @dataclass(frozen=True)
@@ -86,14 +86,14 @@ class CombineSessionsStep:
 
     combined_session_name: ClassVar[str] = "combined-sessions"
 
-    _config: PipelineConfig = field(init=False, repr=False, compare=False)
+    _config: Config = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         """Load and validate the pipeline config once."""
         object.__setattr__(self, "_config", load_pipeline_config(self.config_path))
 
     @property
-    def config(self) -> PipelineConfig:
+    def config(self) -> Config:
         """Return the dictionary loaded at construction, without rereading disk."""
         return self._config
 

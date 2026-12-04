@@ -10,10 +10,21 @@ from pathlib import Path
 
 from spikesorted.steps.sorting.sorter_installation import ensure_sorter_installed
 from spikesorted.utils.utils import load_pipeline_config
-from spikesorted.validation.config_validation import PipelineConfig
-from spikesorted.validation.pipeline_validation import PIPELINE_STEP_NAMES
+from spikesorted.validation.config_validation import Config
 
 SNAKEFILE_PATH = Path(__file__).parent / "workflow" / "Snakefile"
+
+PIPELINE_STEP_NAMES = (
+    "input_data",
+    "bad_channel_detection",
+    "bad_channel_union",
+    "raw_data_quality_metrics",
+    "artifact_detection",
+    "preprocessing",
+    "combine_sessions",
+    "sorting",
+    "postprocessing",
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -142,7 +153,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _include_raw_data_quality_metrics(
-    step_names: list[str], pipeline_config: PipelineConfig
+    step_names: list[str], pipeline_config: Config
 ) -> list[str]:
     """Include enabled raw data quality metrics when stopping at a later step.
 
@@ -174,7 +185,7 @@ def _include_raw_data_quality_metrics(
 def _validate_until_steps(
     parser: argparse.ArgumentParser,
     step_names: list[str],
-    pipeline_config: PipelineConfig,
+    pipeline_config: Config,
 ) -> None:
     """Check that the requested stopping steps are enabled in the config.
 

@@ -18,7 +18,7 @@ from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.sorting import SortingStep
 
 if TYPE_CHECKING:
-    from spikesorted.validation.config_validation import PipelineConfig
+    from spikesorted.validation.config_validation import Config
 
 
 @dataclass(frozen=True)
@@ -78,7 +78,7 @@ class PostprocessingStep(BasePipelineStep):
     def get_input_paths(
         cls,
         output_path: str | Path,
-        config: PipelineConfig,
+        config: Config,
         session_name: str,
         shank_id: str,
     ) -> list[Path]:

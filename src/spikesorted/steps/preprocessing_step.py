@@ -13,23 +13,26 @@ from spikeinterface import load
 from spikesorted.plotting.preprocessing import plot_preprocessing
 from spikesorted.steps.artifact_detection import ArtifactDetectionStep
 from spikesorted.steps.artifact_detection.utils import load_and_check_artefact_periods
-from spikesorted.steps.bad_channel_detection import (
+from spikesorted.steps.bad_channel_detection.bad_channel_detection_step import (
     BadChannelDetectionStep,
-    BadChannelUnionStep,
 )
 from spikesorted.steps.bad_channel_detection.utils import (
-    load_and_check_bad_channel_ids,
+    load_bad_channel_ids,
+    load_bad_channel_union,
+)
+from spikesorted.steps.bad_channel_union_step import (
+    BadChannelUnionStep,
 )
 from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.input_data_step import InputDataStep
 from spikesorted.utils.utils import message_user
-from spikesorted.validation.steps_validation import (
+from spikesorted.validation.preprocessing_validation import (
     SPATIAL_OPERATIONS,
     TEMPORAL_FILTERS,
 )
 
 if TYPE_CHECKING:
-    from spikesorted.validation.config_validation import PipelineConfig
+    from spikesorted.validation.config_validation import Config
 
 
 @dataclass(frozen=True)
@@ -100,7 +103,7 @@ class PreprocessingStep(BasePipelineStep):
     def get_input_paths(
         cls,
         output_path: str | Path,
-        config: PipelineConfig,
+        config: Config,
         session_name: str,
         shank_id: str,
     ) -> list[Path]:
@@ -223,15 +226,22 @@ class PreprocessingStep(BasePipelineStep):
         pipeline = []
         for step, kwargs in spikeinterface_kwargs.items():
             if step in ("remove_bad_channels", "interpolate_bad_channels"):
-                bad_channel_ids = load_and_check_bad_channel_ids(
-                    self.output_path,
-                    self.config,
-                    self.session_name,
-                    self.shank_id,
-                    session_names=self.session_names,
-                    required=True,
-                    verbose=verbose,
-                )
+                if "combine_sessions" in self.config:
+                    channel_ids_path, sessions_path = (
+                        BadChannelUnionStep.get_output_filepaths(
+                            self.output_path, self.shank_id
+                        )
+                    )
+                    bad_channel_ids = load_bad_channel_union(
+                        channel_ids_path, sessions_path, self.session_names
+                    )
+                else:
+                    channel_ids_path = BadChannelDetectionStep.get_output_filepaths(
+                        self.output_path, self.session_name, self.shank_id
+                    )[0]
+                    bad_channel_ids = load_bad_channel_ids(channel_ids_path)
+
+                message_user(f"Loading bad channels from: {channel_ids_path}", verbose)
                 if len(bad_channel_ids) == 0:
                     continue
                 else:

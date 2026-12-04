@@ -1,98 +1,25 @@
-"""File loading and path helpers for bad channel detection."""
+"""Load and save bad-channel IDs, labels and union metadata."""
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import yaml
 
-from spikesorted.utils.output_paths import get_step_output_path
-from spikesorted.utils.utils import message_user
 
-
-# TODO: move this stuff into self._check_dependecy() function for each
-# step, see https://github.com/neuroinformatics-unit/spikesorted/issues/24
-def load_and_check_bad_channel_ids(
-    output_path,
-    config,
-    session_name,
-    shank_id=None,
-    required=False,
-    verbose=False,
-    session_names=(),
-):
-    """Load session or union bad-channel IDs in their original dtype.
-
-    combine_sessions selects the union for the shank. Missing files return
-    None unless required is True, in which case FileNotFoundError is raised.
+def load_bad_channel_ids(channel_ids_path: str | Path) -> np.ndarray:
+    """Read bad-channel IDs from CSV and restore their original dtype.
 
     Parameters
     ----------
-    output_path
-        The subject folder containing the bad-channel outputs.
-    config
-        The pipeline configuration.
-    session_name
-        The session being processed.
-    shank_id
-        The shank being processed.
-    required
-        Whether a missing bad-channel CSV raises an error.
-    verbose
-        Whether to print the path being loaded.
-    session_names
-        All sessions expected in the union. Required when loading union
-        bad channels with ``combine_sessions`` enabled.
+    channel_ids_path
+        The bad-channel IDs CSV.
 
     Returns
     -------
     bad_channel_ids
-        The channel IDs in their original dtype, or None for an optional
-        missing CSV.
+        The channel IDs in their original dtype.
     """
-    combine_sessions = "combine_sessions" in config
-    union_path = (
-        Path(output_path)
-        / "bad-channels-union"
-        / f"shank-{shank_id}"
-        / "bad_channel_ids.csv"
-    )
-    # TODO: move this stuff into self._check_dependecy() function for each
-    # step, see https://github.com/neuroinformatics-unit/spikesorted/issues/24
-    if combine_sessions:
-        channel_ids_path = union_path
-    else:
-        channel_ids_path = (
-            get_step_output_path(
-                output_path,
-                "bad_channel_detection",
-                session_name,
-                shank_id,
-            )
-            / "bad_channel_ids.csv"
-        )
-
-    if not channel_ids_path.exists():
-        if required:
-            raise FileNotFoundError(
-                f"Required bad-channel CSV missing for session {session_name!r}, "
-                f"shank {shank_id!r}: {channel_ids_path}. "
-                "Run bad-channel detection for this session/shank first."
-            )
-        return None
-
-    if combine_sessions:
-        with (union_path.parent / "sessions.yaml").open(encoding="utf-8") as file:
-            union_sessions = yaml.safe_load(file)["sessions"]
-        if sorted(union_sessions) != sorted(session_names):
-            raise ValueError(
-                f"Bad-channel union sessions {union_sessions} do not match "
-                f"the requested sessions {list(session_names)}."
-            )
-
-    message_user(
-        f"Loading bad channels from: {channel_ids_path}",
-        verbose,
-    )
     bad_channels = pd.read_csv(channel_ids_path, dtype={"channel_id": str})
 
     bad_channel_ids = bad_channels["channel_id"].to_numpy()
@@ -103,6 +30,39 @@ def load_and_check_bad_channel_ids(
         bad_channel_ids = bad_channel_ids.astype(bad_channels_type)
 
     return bad_channel_ids
+
+
+def load_bad_channel_union(
+    channel_ids_path: str | Path,
+    sessions_path: str | Path,
+    expected_session_names: tuple[str, ...],
+) -> np.ndarray:
+    """Check the union's contributing sessions and load its bad-channel IDs.
+
+    Parameters
+    ----------
+    channel_ids_path
+        The union bad-channel IDs CSV.
+    sessions_path
+        The union session metadata YAML.
+    expected_session_names
+        The sessions expected to contribute to the union.
+
+    Returns
+    -------
+    bad_channel_ids
+        The union channel IDs in their original dtype.
+    """
+    with Path(sessions_path).open(encoding="utf-8") as file:
+        union_sessions = yaml.safe_load(file)["sessions"]
+
+    if sorted(union_sessions) != sorted(expected_session_names):
+        raise ValueError(
+            f"Bad-channel union sessions {union_sessions} do not match "
+            f"the requested sessions {list(expected_session_names)}."
+        )
+
+    return load_bad_channel_ids(channel_ids_path)
 
 
 def save_bad_channel_ids(shank_path, bad_channel_ids, channel_id_dtype):

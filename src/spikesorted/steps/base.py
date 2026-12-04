@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING, ClassVar
 
 from spikesorted.utils.output_paths import get_step_output_path
 from spikesorted.utils.utils import load_pipeline_config
-from spikesorted.validation.steps_validation import _BaseStepArguments
+from spikesorted.validation.base_step_validation import _BaseStepArguments
 
 if TYPE_CHECKING:
-    from spikesorted.validation.config_validation import PipelineConfig
+    from spikesorted.validation.config_validation import Config
 
 
 @dataclass(frozen=True)
@@ -25,7 +25,7 @@ class BasePipelineStep:
     shank_id
         ID of the shank to process.
     config_path
-        The path to a YAML PipelineConfig.
+        The path to a YAML Config.
     output_path
         The subject folder. The step reads its inputs from it and writes its
         outputs for the session shank below it.
@@ -40,7 +40,7 @@ class BasePipelineStep:
 
     _highpass_freq_min: ClassVar[float] = 300
 
-    _config: PipelineConfig = field(init=False, repr=False, compare=False)
+    _config: Config = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         """Validate all attributes and store loaded / computed attributes."""
@@ -56,7 +56,7 @@ class BasePipelineStep:
         object.__setattr__(self, "_config", loaded_config)
 
     @property
-    def config(self) -> PipelineConfig:
+    def config(self) -> Config:
         """Return the dictionary loaded at construction, without rereading disk."""
         return self._config
 

@@ -22,6 +22,13 @@
   and common median reference.
 - TODO: Consider renaming `bad_channel_detection` to `detect_bad_channels`
   to match the SpikeInterface function name.
+- TODO: Revisit the Config specification's Output layout section, explaining
+  the fixed folder layout, subject-level `output_path` and session-union paths.
 - TODO: Extract the common-referencing parent-chain check into a shared
   preprocessing-history helper. Consider expanding it to inspect saved
   provenance, multiple source recordings and other preprocessing transformations.
+- TODO: Restore Config documentation for saving preprocessed recordings,
+  covering `save_preprocessed_copy`, mutually exclusive save locations and
+  dependence on raw data when no copy is saved.
+- TODO: Restore Config documentation for session combination, covering
+  concatenation order, per-shank outputs, boundary plots and saving the result.

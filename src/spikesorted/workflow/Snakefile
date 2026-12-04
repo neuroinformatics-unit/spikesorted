@@ -20,10 +20,8 @@ import matplotlib
 from spikeinterface import set_global_job_kwargs
 
 from spikesorted.steps.artifact_detection import ArtifactDetectionStep
-from spikesorted.steps.bad_channel_detection import (
-    BadChannelDetectionStep,
-    BadChannelUnionStep,
-)
+from spikesorted.steps.bad_channel_detection.bad_channel_detection_step import BadChannelDetectionStep
+from spikesorted.steps.bad_channel_union_step import BadChannelUnionStep
 from spikesorted.steps.combine_sessions_step import CombineSessionsStep
 from spikesorted.steps.input_data_step import InputDataStep
 from spikesorted.steps.postprocessing_step import PostprocessingStep

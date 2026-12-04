@@ -1,27 +1,30 @@
 """Validate pipeline configuration using SpikeInterface's declared parameters."""
 
-from typing import Annotated, Any, Literal, NotRequired
+from typing import Annotated, Any
 
 from pydantic import AfterValidator, ConfigDict, TypeAdapter, with_config
 from typing_extensions import TypedDict
 
-from spikesorted.validation.steps_validation import (
+from spikesorted.validation.bad_channel_detection_validation import (
     _validate_bad_channel_config,
+)
+from spikesorted.validation.combine_sessions_validation import CombineSessionsConfig
+from spikesorted.validation.preprocessing_validation import (
+    _validate_preprocessing_config,
+)
+from spikesorted.validation.raw_data_quality_metrics_validation import (
     _validate_raw_data_quality_metrics_config,
 )
 
 
 @with_config(ConfigDict(extra="forbid", strict=True))
-class CombineSessionsConfig(TypedDict):
-    """Concatenate sessions, optionally saving the combined recording."""
+class Config(TypedDict, total=False):
+    """Bring together the configuration validators for each step.
 
-    method: Literal["concatenate"]
-    save_preprocessed_copy: NotRequired[bool]
-
-
-@with_config(ConfigDict(extra="forbid", strict=True))
-class PipelineConfig(TypedDict, total=False):
-    """Optional pipeline sections; unimplemented sections accept any value."""
+    Each implemented step validator defines its allowed options, types and
+    value constraints. Pydantic checks the supplied configuration against
+    these definitions and raises an error when validation fails.
+    """
 
     bad_channel_detection: Annotated[
         dict[str, Any], AfterValidator(_validate_bad_channel_config)
@@ -31,22 +34,41 @@ class PipelineConfig(TypedDict, total=False):
     ]
     artifact_detection: Any
     artifact_curation: Any
-    preprocessing: Any
+    preprocessing: Annotated[Any, AfterValidator(_validate_preprocessing_config)]
     combine_sessions: CombineSessionsConfig
     sorting: Any
     postprocessing: Any
     curation: Any
 
 
-_pipeline_config_adapter: TypeAdapter[PipelineConfig] = TypeAdapter(PipelineConfig)
+_pipeline_config_adapter: TypeAdapter[Config] = TypeAdapter(Config)
 
 
-def validate_config(config: object) -> PipelineConfig:
+def validate_config(config: object) -> Config:
     """Return a validated dictionary without adding defaults or coercing values.
 
-    Other allowed sections remain unchanged until their validators are implemented.
-    Raw-data metric sampling options also require finite, valid ranges.
-    Recording-dependent constraints remain SI's responsibility.
+    Called by ``load_pipeline_config()`` after reading the YAML, including
+    during CLI setup before Snakemake starts and when steps load their config.
+
+    ``_pipeline_config_adapter.validate_python(config)`` runs Pydantic's
+    validation using ``Config`` above. Its ``AfterValidator`` entries check
+    each section's options through the corresponding step validator, where
+    implemented.
+
+    The checks below additionally ensure required sections are present
+    and check the dependencies between steps. For example, bad channel detection
+    must be accompanied by a bad channel handling step during preprocessing.
+    Recording-dependent checks run separately in the steps.
+
+    Parameters
+    ----------
+    config
+        Configuration read from YAML.
+
+    Returns
+    -------
+    validated_config
+        The validated configuration, preserving the supplied option values.
     """
     validated_config = _pipeline_config_adapter.validate_python(config)
 
@@ -89,16 +111,6 @@ def validate_config(config: object) -> PipelineConfig:
             "or interpolate_bad_channels."
         )
 
-    # combine_sessions.save_preprocessed_copy is checked by CombineSessionsConfig.
-    save_preprocessed_copy = validated_config["preprocessing"].get(
-        "save_preprocessed_copy", False
-    )
-    if not isinstance(save_preprocessed_copy, bool):
-        raise ValueError(
-            "preprocessing.save_preprocessed_copy must be true or false, "
-            f"not {save_preprocessed_copy!r}."
-        )
-
     if (
         "preprocessing" in validated_config
         and "combine_sessions" in validated_config
@@ -109,4 +121,5 @@ def validate_config(config: object) -> PipelineConfig:
             "save_preprocessed_copy cannot be true for both preprocessing and "
             "combine_sessions. Set it to true in only one of them."
         )
+
     return validated_config

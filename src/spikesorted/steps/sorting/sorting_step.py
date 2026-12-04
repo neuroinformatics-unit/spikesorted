@@ -15,7 +15,7 @@ from spikesorted.steps.preprocessing_step import PreprocessingStep
 from spikesorted.steps.sorting.sorter_installation import register_installed_kilosort
 
 if TYPE_CHECKING:
-    from spikesorted.validation.config_validation import PipelineConfig
+    from spikesorted.validation.config_validation import Config
 
 
 @dataclass(frozen=True)
@@ -64,7 +64,7 @@ class SortingStep(BasePipelineStep):
     def get_input_paths(
         cls,
         output_path: str | Path,
-        config: PipelineConfig,
+        config: Config,
         session_name: str,
         shank_id: str,
     ) -> list[Path]:

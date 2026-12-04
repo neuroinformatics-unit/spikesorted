@@ -9,8 +9,10 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-from .bad_channel_detection_step import BadChannelDetectionStep
-from .utils import save_bad_channel_ids
+from spikesorted.steps.bad_channel_detection.bad_channel_detection_step import (
+    BadChannelDetectionStep,
+)
+from spikesorted.steps.bad_channel_detection.utils import save_bad_channel_ids
 
 
 @dataclass(frozen=True)
@@ -21,8 +23,9 @@ class BadChannelUnionStep:
     needs the same set of channels in every session. It reads each session's
     ``bad_channel_ids.csv`` for the shank and writes their union.
 
-    Union of bad channel labels across sessions are saved under ``bad-channels-union/shank-<id>/``.
-    A ``sessions.yaml`` beside the CSV records the contributing session names and date.
+    Union of bad channel IDs across sessions are saved under
+    ``bad-channels-union/shank-<id>/``. A ``sessions.yaml``
+    beside the CSV records the contributing session names and date.
 
     Parameters
     ----------

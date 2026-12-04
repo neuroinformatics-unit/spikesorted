@@ -10,12 +10,15 @@ import spikeinterface.preprocessing as spre
 from spikeinterface import load
 
 from spikesorted.plotting.artifact_detection import save_artifact_plots
-from spikesorted.steps.bad_channel_detection import (
+from spikesorted.steps.bad_channel_detection.bad_channel_detection_step import (
     BadChannelDetectionStep,
-    BadChannelUnionStep,
 )
 from spikesorted.steps.bad_channel_detection.utils import (
-    load_and_check_bad_channel_ids,
+    load_bad_channel_ids,
+    load_bad_channel_union,
+)
+from spikesorted.steps.bad_channel_union_step import (
+    BadChannelUnionStep,
 )
 from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.input_data_step import InputDataStep
@@ -24,7 +27,7 @@ from spikesorted.utils.utils import message_user
 from .utils import get_artifact_periods_filepath, save_artefact_periods
 
 if TYPE_CHECKING:
-    from spikesorted.validation.config_validation import PipelineConfig
+    from spikesorted.validation.config_validation import Config
 
 
 @dataclass(frozen=True)
@@ -90,7 +93,7 @@ class ArtifactDetectionStep(BasePipelineStep):
     def get_input_paths(
         cls,
         output_path: str | Path,
-        config: PipelineConfig,
+        config: Config,
         session_name: str,
         shank_id: str,
     ) -> list[Path]:
@@ -164,14 +167,20 @@ class ArtifactDetectionStep(BasePipelineStep):
         # Remove bad channels if they exist
         # TODO: to be moved to check_requirements()
         if "bad_channel_detection" in self.config:
-            bad_channel_ids = load_and_check_bad_channel_ids(
-                self.output_path,
-                self.config,
-                self.session_name,
-                self.shank_id,
-                session_names=self.session_names,
-                required=True,
-            )
+            if "combine_sessions" in self.config:
+                channel_ids_path, sessions_path = (
+                    BadChannelUnionStep.get_output_filepaths(
+                        self.output_path, self.shank_id
+                    )
+                )
+                bad_channel_ids = load_bad_channel_union(
+                    channel_ids_path, sessions_path, self.session_names
+                )
+            else:
+                channel_ids_path = BadChannelDetectionStep.get_output_filepaths(
+                    self.output_path, self.session_name, self.shank_id
+                )[0]
+                bad_channel_ids = load_bad_channel_ids(channel_ids_path)
             if len(bad_channel_ids) != 0:
                 shank_recording = shank_recording.remove_channels(bad_channel_ids)
 
