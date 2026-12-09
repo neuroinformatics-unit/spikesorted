@@ -8,8 +8,9 @@ bad_channel_detection:
   method: 'coherence+psd'
 
 artifact_detection:
-  detect_saturation_periods:
-    saturation_threshold_uV: from_metadata  # NP2 saturation depends on probe
+  saturation:
+    # Required: replace this placeholder with a numeric threshold in microvolts.
+    saturation_threshold_uV: <USER_SUPPLIED_THRESHOLD_UV>
     diff_threshold_uV: null  # Disabled pending NP2 validation
     proportion: 0.2
 

@@ -78,10 +78,7 @@ onstart:
                 output_path = step_class.get_output_filepaths(
                     OUTPUT_PATH, session_shank["session"], session_shank["shank"]
                 )[0]
-                # Detection and metrics return files; artifact detection returns a folder.
-                if step_name in {"bad_channel_detection", "raw_data_quality_metrics"}:
-                    output_path = output_path.parent
-                disabled_output_dirs.append(output_path)
+                disabled_output_dirs.append(output_path.parent)
 
     for shank_id in SHANK_IDS:
         if "combine_sessions" not in PIPELINE_CONFIG:

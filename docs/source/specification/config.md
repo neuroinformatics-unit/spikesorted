@@ -15,7 +15,7 @@ raw_data_quality_metrics:
   quick_metrics_only: false
 
 artifact_detection:
-  detect_saturation_periods:
+  saturation:
     saturation_threshold_uV: 1200.0  # NP1 saturation voltage
     diff_threshold_uV: 300.0         # Determined by IBL
     proportion: 0.2
@@ -90,3 +90,7 @@ The key parameters are listed below. The thresholds and other settings apply to
 | `outside_channel_threshold` | `-0.75` | Flags contiguous channels at the selected probe ends where the local similarity trend falls below this threshold plus one. | Less sensitive to channels outside the brain. |
 | `n_neighbors` | `11` | Window size, in channels, for the median filter used to estimate the local similarity trend. It must be odd. A smaller window may help for lower-density probes. | — |
 | `outside_channels_location` | `top` | Specifies whether outside-brain channels can be detected at the `top`, `bottom`, or `both` ends of the probe. | — |
+
+### Raw data quality metrics
+
+### Artifact detection

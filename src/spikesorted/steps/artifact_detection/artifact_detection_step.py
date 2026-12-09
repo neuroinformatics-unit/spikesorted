@@ -6,25 +6,19 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
+import pandas as pd
 import spikeinterface as si
 import spikeinterface.preprocessing as spre
 
-from spikesorted.plotting.artifact_detection import save_artifact_plots
-from spikesorted.steps.bad_channel_detection.bad_channel_detection_step import (
-    BadChannelDetectionStep,
-)
+from spikesorted.plotting.artifact_detection import save_artifact_report
 from spikesorted.steps.bad_channel_detection.utils import (
-    load_bad_channel_ids,
-    load_bad_channel_union_ids,
-)
-from spikesorted.steps.bad_channel_union_step import (
-    BadChannelUnionStep,
+    get_bad_channel_input_paths,
+    remove_bad_channels,
 )
 from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.input_data_step import InputDataStep
+from spikesorted.utils.output_paths import get_step_output_path
 from spikesorted.utils.utils import message_user
-
-from .utils import get_artifact_periods_filepath, save_artefact_periods
 
 if TYPE_CHECKING:
     from spikesorted.validation.config_validation import Config
@@ -71,9 +65,9 @@ class ArtifactDetectionStep(BasePipelineStep):
         One row per detected artifact period, with its start and end as
         sample indices and as times in seconds, and a label.
 
-    ``artifact_detection_plots/artifact_periods.png``
-        Traces around up to six of the detected periods. Only saved when
-        artifacts are found.
+    ``artifact_detection_report.png``
+        The total artifact count and traces around up to six detected periods,
+        or a report stating that no artifacts were detected.
 
     Examples
     --------
@@ -88,6 +82,35 @@ class ArtifactDetectionStep(BasePipelineStep):
     session_names: tuple[str, ...] = ()
 
     _step_name: ClassVar[str] = "artifact_detection"
+
+    @classmethod
+    def get_output_filepaths(
+        cls, output_path: str | Path, session_name: str, shank_id: str
+    ) -> list[Path]:
+        """Return the artifact periods CSV and report PNG.
+
+        Parameters
+        ----------
+        output_path
+            The subject folder.
+        session_name
+            Name of the session.
+        shank_id
+            Shank ID.
+
+        Returns
+        -------
+        output_filepaths
+            The periods CSV followed by the report, both written even when
+            no artifacts are detected.
+        """
+        shank_path = get_step_output_path(
+            output_path, cls._step_name, session_name, shank_id
+        )
+        return [
+            shank_path / "event_periods.csv",
+            shank_path / "artifact_detection_report.png",
+        ]
 
     @classmethod
     def get_input_paths(
@@ -113,25 +136,16 @@ class ArtifactDetectionStep(BasePipelineStep):
         Returns
         -------
         input_paths
-            The CSV holding the bad channels to remove when the config
-            includes ``bad_channel_detection``: the shank's union CSV and session
-            metadata with ``combine_sessions``, otherwise the session shank's
-            bad-channel detection CSV. Without ``bad_channel_detection``, the session
-            shank's ``recording.json`` and ``recording_info.yaml``.
+            The session shank's recording JSON and metadata YAML, plus the
+            detection CSV or union CSV and session metadata when enabled.
         """
-        if "bad_channel_detection" in config:
-            if "combine_sessions" in config:
-                return BadChannelUnionStep.get_output_filepaths(output_path, shank_id)
-            else:
-                return [
-                    BadChannelDetectionStep.get_output_filepaths(
-                        output_path, session_name, shank_id
-                    )[0]
-                ]
-        else:
-            return InputDataStep.get_output_filepaths(
-                output_path, session_name, shank_id
-            )
+        input_paths = InputDataStep.get_output_filepaths(
+            output_path, session_name, shank_id
+        )
+        input_paths.extend(
+            get_bad_channel_input_paths(output_path, config, session_name, shank_id)
+        )
+        return input_paths
 
     def run(self, verbose: bool = True) -> None:
         """Detect saturation periods and save sample indices and times in seconds.
@@ -143,11 +157,12 @@ class ArtifactDetectionStep(BasePipelineStep):
         """
         self.perform_checks()
 
-        saturation_kwargs = self.config["artifact_detection"].get("saturation")
+        saturation_kwargs = self.config["artifact_detection"]["saturation"]
 
-        shank_path = self.get_output_filepaths(
+        periods_path, report_path = self.get_output_filepaths(
             self.output_path, self.session_name, self.shank_id
-        )[0]
+        )
+        shank_path = periods_path.parent
         shank_id_message = f", shank {self.shank_id}" if self.shank_id else ""
         message_user(
             f"Running artifact detection for session {self.session_name}"
@@ -155,7 +170,6 @@ class ArtifactDetectionStep(BasePipelineStep):
             verbose,
         )
 
-        periods_path = get_artifact_periods_filepath(shank_path)
         shank_path.mkdir(parents=True, exist_ok=True)
 
         shank_recording = si.load(
@@ -164,25 +178,13 @@ class ArtifactDetectionStep(BasePipelineStep):
             )[0]
         )
 
-        # Remove bad channels if they exist
-        # TODO: to be moved to check_requirements()
-        if "bad_channel_detection" in self.config:
-            if "combine_sessions" in self.config:
-                channel_ids_path, sessions_path = (
-                    BadChannelUnionStep.get_output_filepaths(
-                        self.output_path, self.shank_id
-                    )
-                )
-                bad_channel_ids = load_bad_channel_union_ids(
-                    channel_ids_path, sessions_path, self.session_names
-                )
-            else:
-                channel_ids_path = BadChannelDetectionStep.get_output_filepaths(
-                    self.output_path, self.session_name, self.shank_id
-                )[0]
-                bad_channel_ids = load_bad_channel_ids(channel_ids_path)
-            if len(bad_channel_ids) != 0:
-                shank_recording = shank_recording.remove_channels(bad_channel_ids)
+        shank_recording = remove_bad_channels(
+            shank_recording,
+            get_bad_channel_input_paths(
+                self.output_path, self.config, self.session_name, self.shank_id
+            ),
+            self.session_names,
+        )
 
         # Perform artefact detection and save the results to CSV
         periods = spre.detect_artifact_periods(
@@ -191,34 +193,34 @@ class ArtifactDetectionStep(BasePipelineStep):
             method_kwargs=saturation_kwargs,
         )
 
-        save_artefact_periods(shank_path, periods, shank_recording, "SATURATION")
+        self._save_artefact_periods(
+            periods_path, periods, shank_recording, "SATURATION"
+        )
 
-        # Create a plot of a few artefacts and save this to disk.
-        save_artifact_plots(shank_recording, periods, shank_path)
+        save_artifact_report(shank_recording, periods, report_path)
 
         message_user(
             f"Artifact periods saved to: {periods_path}",
             verbose,
         )
 
-    def perform_checks(self) -> None:
-        """Check the artifact detection settings:
-
-        - checks the ``saturation`` option is passed
-        - checks the unsupported ``envelope`` option is not passed
-        """
-        super().perform_checks()
-
-        all_kwargs = self.config["artifact_detection"]
-        saturation_kwargs = all_kwargs.get("saturation")
-        if saturation_kwargs is None:
-            raise ValueError("Must pass `saturation` option for artifact detection.")
-
-        envelope_kwargs = all_kwargs.get("envelope")
-        if envelope_kwargs:
-            raise NotImplementedError(
-                "`envelope` option for artifact detection is not currently supported."
-            )
+    @staticmethod
+    def _save_artefact_periods(periods_path, periods, recording, label):
+        """Save sample periods with corresponding recording times and labels."""
+        periods_df = pd.DataFrame(
+            {
+                "start_sample_index": periods["start_sample_index"],
+                "end_sample_index": periods["end_sample_index"],
+                "start_time": recording.sample_index_to_time(
+                    periods["start_sample_index"]
+                ),
+                "stop_time": recording.sample_index_to_time(
+                    periods["end_sample_index"]
+                ),
+                "label": label,
+            }
+        )
+        periods_df.to_csv(periods_path, index=False)
 
     def needs_gpu(self) -> bool:
         """Report whether the configured detection method requires a GPU."""

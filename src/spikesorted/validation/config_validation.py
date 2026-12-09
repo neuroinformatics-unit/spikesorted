@@ -5,6 +5,9 @@ from typing import Annotated, Any
 from pydantic import AfterValidator, ConfigDict, TypeAdapter, with_config
 from typing_extensions import TypedDict
 
+from spikesorted.validation.artifact_detection_validation import (
+    _validate_artifact_detection_config,
+)
 from spikesorted.validation.bad_channel_detection_validation import (
     _validate_bad_channel_config,
 )
@@ -32,7 +35,9 @@ class Config(TypedDict, total=False):
     raw_data_quality_metrics: Annotated[
         dict[str, Any], AfterValidator(_validate_raw_data_quality_metrics_config)
     ]
-    artifact_detection: Any
+    artifact_detection: Annotated[
+        dict[str, Any], AfterValidator(_validate_artifact_detection_config)
+    ]
     artifact_curation: Any
     preprocessing: Annotated[Any, AfterValidator(_validate_preprocessing_config)]
     combine_sessions: CombineSessionsConfig

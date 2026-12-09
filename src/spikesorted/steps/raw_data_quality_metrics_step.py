@@ -9,15 +9,9 @@ from typing import TYPE_CHECKING, ClassVar
 import spikeinterface as si
 import spikeinterface.qualitycontrol as sqc
 
-from spikesorted.steps.bad_channel_detection.bad_channel_detection_step import (
-    BadChannelDetectionStep,
-)
 from spikesorted.steps.bad_channel_detection.utils import (
-    load_bad_channel_ids,
-    load_bad_channel_union_ids,
-)
-from spikesorted.steps.bad_channel_union_step import (
-    BadChannelUnionStep,
+    get_bad_channel_input_paths,
+    remove_bad_channels,
 )
 from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.input_data_step import InputDataStep
@@ -138,18 +132,9 @@ class RawDataQualityMetricsStep(BasePipelineStep):
             output_path, session_name, shank_id
         )
 
-        if "bad_channel_detection" in config:
-            if "combine_sessions" in config:
-                input_paths.extend(
-                    BadChannelUnionStep.get_output_filepaths(output_path, shank_id)
-                )
-            else:
-                input_paths.append(
-                    BadChannelDetectionStep.get_output_filepaths(
-                        output_path, session_name, shank_id
-                    )[0]
-                )
-
+        input_paths.extend(
+            get_bad_channel_input_paths(output_path, config, session_name, shank_id)
+        )
         return input_paths
 
     def run(self, verbose: bool = True) -> None:
@@ -181,24 +166,13 @@ class RawDataQualityMetricsStep(BasePipelineStep):
             )[0]
         )
 
-        if "bad_channel_detection" in self.config:
-            if "combine_sessions" in self.config:
-                channel_ids_path, sessions_path = (
-                    BadChannelUnionStep.get_output_filepaths(
-                        self.output_path, self.shank_id
-                    )
-                )
-                bad_channel_ids = load_bad_channel_union_ids(
-                    channel_ids_path, sessions_path, self.session_names
-                )
-            else:
-                channel_ids_path = BadChannelDetectionStep.get_output_filepaths(
-                    self.output_path, self.session_name, self.shank_id
-                )[0]
-                bad_channel_ids = load_bad_channel_ids(channel_ids_path)
-
-            if len(bad_channel_ids) != 0:
-                shank_recording = shank_recording.remove_channels(bad_channel_ids)
+        shank_recording = remove_bad_channels(
+            shank_recording,
+            get_bad_channel_input_paths(
+                self.output_path, self.config, self.session_name, self.shank_id
+            ),
+            self.session_names,
+        )
 
         sqc.raw_data_quality_metrics(
             shank_recording, folder=shank_path, verbose=verbose, **metrics_kwargs

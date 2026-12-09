@@ -253,9 +253,9 @@ class PreprocessingStep(BasePipelineStep):
 
             elif step == "silence_periods":
                 kwargs["periods"] = load_and_check_artefact_periods(
-                    self.output_path,
-                    self.session_name,
-                    self.shank_id,
+                    ArtifactDetectionStep.get_output_filepaths(
+                        self.output_path, self.session_name, self.shank_id
+                    )[0],
                     recording,
                     verbose=verbose,
                 )

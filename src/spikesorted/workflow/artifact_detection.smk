@@ -32,14 +32,15 @@ def get_artifact_detection_input_paths(wildcards):
     Returns
     -------
     input_paths
-        The files holding the session shank's bad channels when the config
-        includes ``bad_channel_detection``, otherwise its input data files.
+        The session shank's input data files, plus bad-channel inputs when
+        the config includes ``bad_channel_detection``.
     """
     input_paths = []
     for input_path in ArtifactDetectionStep.get_input_paths(
         OUTPUT_PATH, PIPELINE_CONFIG, wildcards.session_name, wildcards.shank_id
     ):
         input_paths.append(input_path.as_posix())
+
     return input_paths
 
 
@@ -49,10 +50,8 @@ if "artifact_detection" in PIPELINE_CONFIG:
         input:
             get_artifact_detection_input_paths,
         output:
-            directory(
-                ArtifactDetectionStep.get_output_filepaths(
-                    OUTPUT_PATH, "{session_name}", "{shank_id}"
-                )
+            ArtifactDetectionStep.get_output_filepaths(
+                OUTPUT_PATH, "{session_name}", "{shank_id}"
             ),
         params:
             detection_kwargs=PIPELINE_CONFIG["artifact_detection"],

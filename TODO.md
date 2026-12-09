@@ -32,3 +32,7 @@
   dependence on raw data when no copy is saved.
 - TODO: Restore Config documentation for session combination, covering
   concatenation order, per-shank outputs, boundary plots and saving the result.
+- TODO: Support `artifact_detection.saturation.saturation_threshold_uV:
+  from_metadata` by resolving the threshold from recording/probe metadata before
+  calling SpikeInterface. Until implemented, users must supply a numeric
+  threshold in microvolts.
