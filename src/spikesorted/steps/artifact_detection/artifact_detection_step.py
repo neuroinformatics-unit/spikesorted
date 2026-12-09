@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
+import spikeinterface as si
 import spikeinterface.preprocessing as spre
-from spikeinterface import load
 
 from spikesorted.plotting.artifact_detection import save_artifact_plots
 from spikesorted.steps.bad_channel_detection.bad_channel_detection_step import (
@@ -158,7 +158,7 @@ class ArtifactDetectionStep(BasePipelineStep):
         periods_path = get_artifact_periods_filepath(shank_path)
         shank_path.mkdir(parents=True, exist_ok=True)
 
-        shank_recording = load(
+        shank_recording = si.load(
             InputDataStep.get_output_filepaths(
                 self.output_path, self.session_name, self.shank_id
             )[0]

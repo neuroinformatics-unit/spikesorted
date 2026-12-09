@@ -60,7 +60,7 @@ def run_spikesorted(
     Examples
     --------
     >>> from pathlib import Path
-    >>> import spikeinterface.full as si
+    >>> import spikeinterface as si
     >>> from spikesorted import run_spikesorted
 
     >>> recording_1 = si.read_spikeglx("/data/recording1", stream_id="imec0.ap")

@@ -5,14 +5,14 @@ This specification defines the structure and valid contents of the [Config file]
 An example including every step, with a subset of available arguments for each, is shown below:
 
 ```yaml
+bad_channel_detection:
+  method: 'coherence+psd'
+
 raw_data_quality_metrics:
   chunk_size_s: 1.0
   num_chunks: 30
   rolling_rms_window_size_s: 3.0
   quick_metrics_only: false
-
-bad_channel_detection:
-  method: 'coherence+psd'
 
 artifact_detection:
   detect_saturation_periods:

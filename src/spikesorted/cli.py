@@ -89,7 +89,9 @@ def main(argv: list[str] | None = None) -> int:
         help=(
             "Run all enabled pipeline steps up to and including the latest "
             "requested step, e.g. preprocessing. "
-            "Includes raw_data_quality_metrics when enabled and an earlier step."
+            "Includes raw_data_quality_metrics when enabled and an earlier step. "
+            "Stopping at bad_channel_detection includes bad_channel_union "
+            "when combine_sessions is enabled."
         ),
     )
     parser.add_argument(
@@ -147,6 +149,13 @@ def main(argv: list[str] | None = None) -> int:
         until_steps = _include_raw_data_quality_metrics(
             cli_arguments.until, pipeline_config
         )
+        if "combine_sessions" in pipeline_config:
+            until_steps = [
+                "bad_channel_union"
+                if step_name == "bad_channel_detection"
+                else step_name
+                for step_name in until_steps
+            ]
         snakemake_command.extend(["--until", *until_steps])
 
     return subprocess.run(snakemake_command, check=False).returncode

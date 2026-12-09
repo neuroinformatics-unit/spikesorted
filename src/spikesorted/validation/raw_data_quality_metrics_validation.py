@@ -3,8 +3,8 @@
 from inspect import Parameter, signature
 from typing import Any, cast
 
+import spikeinterface.qualitycontrol as sqc
 from pydantic import ConfigDict, Field, create_model
-from spikeinterface.qualitycontrol import raw_data_quality_metrics
 
 _raw_metric_constraints: dict[str, dict[str, Any]] = {
     "first_chunk_time_s": {"ge": 0, "allow_inf_nan": False},
@@ -27,7 +27,7 @@ RawDataQualityMetricsConfig = create_model(
                 ),
             )
             for name, parameter in signature(
-                raw_data_quality_metrics, eval_str=True
+                sqc.raw_data_quality_metrics, eval_str=True
             ).parameters.items()
             # The step supplies raw AP data, folder and verbosity. Separate LFP
             # input is unsupported; SI creates the default preprocessed view.

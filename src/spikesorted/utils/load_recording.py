@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import spikeinterface as si
+import spikeinterface.core as sic
 import spikeinterface.extractors as se
-from spikeinterface import load
-from spikeinterface.core import BaseRecording
 
 _SPIKEINTERFACE_SUFFIXES = (".json", ".pkl", ".pickle")
 
 
-def load_recording(recording_path: str | Path) -> BaseRecording:
+def load_recording(recording_path: str | Path) -> sic.BaseRecording:
     """Open a recording saved by SpikeInterface, SpikeGLX or Open Ephys.
 
     The format is worked out from the path:
@@ -53,7 +53,7 @@ def load_recording(recording_path: str | Path) -> BaseRecording:
         recording_path = recording_paths[0]
 
     if _is_spikeinterface_recording(recording_path):
-        return load(recording_path)
+        return si.load(recording_path)
 
     if _is_spikeglx_recording(recording_path):
         return _read_spikeglx(recording_path)
@@ -156,7 +156,7 @@ def _is_spikeglx_ap_file(file_path: Path) -> bool:
     )
 
 
-def _read_spikeglx(recording_path: Path) -> BaseRecording:
+def _read_spikeglx(recording_path: Path) -> sic.BaseRecording:
     """Read the AP stream of a SpikeGLX recording.
 
     Parameters
@@ -201,7 +201,7 @@ def _is_openephys_recording(recording_path: Path) -> bool:
     return any(recording_path.rglob("Record Node*"))
 
 
-def _read_openephys(recording_path: Path) -> BaseRecording:
+def _read_openephys(recording_path: Path) -> sic.BaseRecording:
     """Read the AP stream of an Open Ephys recording.
 
     Parameters

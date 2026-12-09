@@ -7,8 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
+import spikeinterface as si
 import spikeinterface.preprocessing as spre
-from spikeinterface import load
 
 from spikesorted.plotting.preprocessing import plot_preprocessing
 from spikesorted.steps.artifact_detection import ArtifactDetectionStep
@@ -185,7 +185,7 @@ class PreprocessingStep(BasePipelineStep):
 
         step_path.mkdir(parents=True, exist_ok=True)
 
-        recording = load(
+        recording = si.load(
             InputDataStep.get_output_filepaths(
                 self.output_path, self.session_name, self.shank_id
             )[0]

@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import ClassVar
 
 import numpy as np
+import spikeinterface.core as sic
 import yaml
-from spikeinterface.core import BaseRecording
 
 from spikesorted.utils.load_recording import load_recording
 from spikesorted.utils.output_paths import get_step_output_path
@@ -106,7 +106,7 @@ class InputDataStep:
                 self._get_recording_info(shank_recording), file, sort_keys=False
             )
 
-    def _get_recording_info(self, recording: BaseRecording) -> dict:
+    def _get_recording_info(self, recording: sic.BaseRecording) -> dict:
         """Describe a shank recording and where it was loaded from.
 
         Parameters
@@ -150,7 +150,7 @@ class InputDataStep:
         return list(_split_by_shank(recording))
 
 
-def _split_by_shank(recording: BaseRecording) -> dict[str, BaseRecording]:
+def _split_by_shank(recording: sic.BaseRecording) -> dict[str, sic.BaseRecording]:
     """Split a recording by its ``group`` property.
 
     Parameters
@@ -179,7 +179,7 @@ def _split_by_shank(recording: BaseRecording) -> dict[str, BaseRecording]:
         return shank_recordings
 
 
-def _get_fingerprint(recording: BaseRecording) -> str:
+def _get_fingerprint(recording: sic.BaseRecording) -> str:
     """Hash one second of samples from 10% into a recording.
 
     Parameters

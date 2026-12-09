@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from spikeinterface.core.base import base_period_dtype
+import spikeinterface.core.base as si_base
 
 from spikesorted.utils.output_paths import get_step_output_path
 from spikesorted.utils.utils import message_user
@@ -45,7 +45,7 @@ def load_and_check_artefact_periods(
                     f"{time_column}: {periods_path}"
                 )
 
-    si_periods = np.zeros(len(periods), dtype=base_period_dtype)
+    si_periods = np.zeros(len(periods), dtype=si_base.base_period_dtype)
     for column in ("start_sample_index", "end_sample_index"):
         si_periods[column] = periods[column].to_numpy()
     return si_periods

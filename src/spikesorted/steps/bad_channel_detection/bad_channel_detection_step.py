@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING, ClassVar
 # Preload SciPy signal so its one-time import allocations are process baseline,
 # rather than part of the first bad-channel detection chunk.
 import scipy.signal  # noqa: F401
+import spikeinterface as si
 import spikeinterface.preprocessing as spre
-from spikeinterface import load
 from spikeinterface.preprocessing.common_reference import CommonReferenceRecording
 
 from spikesorted.steps.base import BasePipelineStep
@@ -160,7 +160,7 @@ class BadChannelDetectionStep(BasePipelineStep):
         shank_path.mkdir(parents=True, exist_ok=True)
 
         # Load, filter and run bad channel detection
-        shank_recording = load(
+        shank_recording = si.load(
             InputDataStep.get_output_filepaths(
                 self.output_path, self.session_name, self.shank_id
             )[0]
@@ -195,7 +195,6 @@ class BadChannelDetectionStep(BasePipelineStep):
         """Check the bad-channel detection input:
 
         - checks the input data files exist
-        - checks required bad channel detection method is passed
         - warns when common referencing is found in the input's parent chain
         - throw a warning for low-count channels
         """
@@ -211,11 +210,9 @@ class BadChannelDetectionStep(BasePipelineStep):
                     "Run the input data step for this session first."
                 )
 
-        detection_method = self.config["bad_channel_detection"].get("method")
-        if detection_method is None:
-            raise ValueError("bad_channel_detection.method must be explicitly provided")
+        detection_method = self.config["bad_channel_detection"]["method"]
 
-        recording = load(
+        recording = si.load(
             InputDataStep.get_output_filepaths(
                 self.output_path, self.session_name, self.shank_id
             )[0]

@@ -7,12 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
-from spikeinterface import load
-from spikeinterface.full import (
-    create_sorting_analyzer,
-    get_quality_metric_list,
-    read_sorter_folder,
-)
+import spikeinterface as si
+import spikeinterface.metrics as sqm
+import spikeinterface.sorters as ss
 
 from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.sorting import SortingStep
@@ -130,12 +127,12 @@ class PostprocessingStep(BasePipelineStep):
         quality_metrics_kwargs = extensions.pop("quality_metrics")
 
         if quality_metrics_kwargs.get("metric_names") == "all":
-            quality_metrics_kwargs["metric_names"] = get_quality_metric_list()
+            quality_metrics_kwargs["metric_names"] = sqm.get_quality_metric_list()
 
-        recording = load(recording_path / "metadata.json")
-        sorting = read_sorter_folder(sorting_path, register_recording=False)
+        recording = si.load(recording_path / "metadata.json")
+        sorting = ss.read_sorter_folder(sorting_path, register_recording=False)
 
-        analyzer = create_sorting_analyzer(
+        analyzer = si.create_sorting_analyzer(
             sorting=sorting,
             recording=recording,
             format="binary_folder",

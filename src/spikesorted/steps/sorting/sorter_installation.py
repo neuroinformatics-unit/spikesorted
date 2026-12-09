@@ -9,11 +9,7 @@ from typing import Literal
 from urllib.request import urlretrieve
 from zipfile import ZipFile
 
-from spikeinterface.sorters import (
-    Kilosort2_5Sorter,
-    Kilosort3Sorter,
-    installed_sorters,
-)
+import spikeinterface.sorters as ss
 
 
 def get_sorter_installation_path(
@@ -108,7 +104,7 @@ def ensure_sorter_installed(sorter_name: str) -> None:
         ensure_kilosort_installed("kilosort2_5")
     elif sorter_name == "kilosort3":
         ensure_kilosort_installed("kilosort3")
-    elif sorter_name not in installed_sorters():
+    elif sorter_name not in ss.installed_sorters():
         raise RuntimeError(
             f"The sorter {sorter_name!r} is not installed. Install it in this "
             "environment before running the pipeline."
@@ -162,7 +158,7 @@ def _has_kilosort_mex_files(sorter_name, sorter_path) -> bool:
 def _set_kilosort_path(sorter_name, sorter_path) -> None:
     """Register the managed installation for this process and its subprocesses."""
     set_sorter_path = {
-        "kilosort2_5": Kilosort2_5Sorter.set_kilosort2_5_path,
-        "kilosort3": Kilosort3Sorter.set_kilosort3_path,
+        "kilosort2_5": ss.Kilosort2_5Sorter.set_kilosort2_5_path,
+        "kilosort3": ss.Kilosort3Sorter.set_kilosort3_path,
     }[sorter_name]
     set_sorter_path(sorter_path)

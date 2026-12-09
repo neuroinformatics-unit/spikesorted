@@ -15,9 +15,11 @@ paths the steps use.
 """
 
 import re
+import shutil
+import warnings
 
 import matplotlib
-from spikeinterface import set_global_job_kwargs
+import spikeinterface as si
 
 from spikesorted.steps.artifact_detection import ArtifactDetectionStep
 from spikesorted.steps.bad_channel_detection.bad_channel_detection_step import BadChannelDetectionStep
@@ -39,7 +41,7 @@ matplotlib.use("Agg")
 OUTPUT_PATH = config["output_path"]
 N_JOBS = int(config["n_jobs"])
 
-set_global_job_kwargs(n_jobs=N_JOBS)
+si.set_global_job_kwargs(n_jobs=N_JOBS)
 
 PIPELINE_CONFIG = load_pipeline_config(
     config["config_path"]
@@ -59,6 +61,45 @@ SHANK_IDS = sorted({session_shank["shank"] for session_shank in SESSION_SHANK_NA
 wildcard_constraints:
     session_name="|".join(re.escape(session_name) for session_name in SESSION_NAMES),
     shank_id="[^/]+",
+
+
+onstart:
+    # Remove any old, optional steps that are not included in the current run.
+    # SnakeMake will not track these outputs if not included in the config, but
+    # they could contain stale results, for different session sets.
+    disabled_output_dirs = []
+    for step_name, step_class in {
+        "bad_channel_detection": BadChannelDetectionStep,
+        "raw_data_quality_metrics": RawDataQualityMetricsStep,
+        "artifact_detection": ArtifactDetectionStep,
+    }.items():
+        if step_name not in PIPELINE_CONFIG:
+            for session_shank in SESSION_SHANK_NAMES:
+                output_path = step_class.get_output_filepaths(
+                    OUTPUT_PATH, session_shank["session"], session_shank["shank"]
+                )[0]
+                # Detection and metrics return files; artifact detection returns a folder.
+                if step_name in {"bad_channel_detection", "raw_data_quality_metrics"}:
+                    output_path = output_path.parent
+                disabled_output_dirs.append(output_path)
+
+    for shank_id in SHANK_IDS:
+        if "combine_sessions" not in PIPELINE_CONFIG:
+            disabled_output_dirs.extend(
+                CombineSessionsStep.get_output_filepaths(OUTPUT_PATH, shank_id)
+            )
+        if (
+            "bad_channel_detection" not in PIPELINE_CONFIG
+            or "combine_sessions" not in PIPELINE_CONFIG
+        ):
+            disabled_output_dirs.append(
+                BadChannelUnionStep.get_output_filepaths(OUTPUT_PATH, shank_id)[0].parent
+            )
+
+    for output_dir in disabled_output_dirs:
+        if output_dir.is_dir():
+            warnings.warn(f"Removing stale output for a disabled step: {output_dir}")
+            shutil.rmtree(output_dir)
 
 include: "input_data.smk"
 include: "bad_channel_detection.smk"

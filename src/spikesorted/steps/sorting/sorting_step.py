@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
-from spikeinterface import load
-from spikeinterface.sorters import run_sorter
+import spikeinterface as si
+import spikeinterface.sorters as ss
 
 from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.combine_sessions_step import CombineSessionsStep
@@ -114,9 +114,9 @@ class SortingStep(BasePipelineStep):
             self.output_path, self.config, self.session_name, self.shank_id
         )
 
-        recording = load(input_path / "metadata.json")
+        recording = si.load(input_path / "metadata.json")
 
-        run_sorter(
+        ss.run_sorter(
             sorter_name=self.config["sorting"]["sorter"],
             recording=recording,
             folder=step_path,

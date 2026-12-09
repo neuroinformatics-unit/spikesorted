@@ -39,6 +39,8 @@
 
 - Before starting a task, check `agents/skills/` for a matching `SKILL.md` and
   follow it (for example, `docstrings`, `comments` and `naming`).
+- Use module-qualified SpikeInterface calls; follow
+  `agents/skills/imports/SKILL.md` when adding or changing imports.
 - Repository-specific lint checks are in `agents/lint/custom_hooks.py` and run
   as the `custom-hooks` pre-commit hook
   (`pre-commit run custom-hooks --all-files`).

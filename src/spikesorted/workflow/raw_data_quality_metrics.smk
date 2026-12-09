@@ -32,14 +32,15 @@ def get_raw_data_quality_metrics_input_paths(wildcards):
     Returns
     -------
     input_paths
-        The files holding the session shank's bad channels when the config
-        includes ``bad_channel_detection``, otherwise its input data files.
+        The session shank's input data files, plus bad-channel inputs when
+        the config includes ``bad_channel_detection``.
     """
     input_paths = []
     for input_path in RawDataQualityMetricsStep.get_input_paths(
         OUTPUT_PATH, PIPELINE_CONFIG, wildcards.session_name, wildcards.shank_id
     ):
         input_paths.append(input_path.as_posix())
+
     return input_paths
 
 
@@ -49,10 +50,8 @@ if "raw_data_quality_metrics" in PIPELINE_CONFIG:
         input:
             get_raw_data_quality_metrics_input_paths,
         output:
-            directory(
-                RawDataQualityMetricsStep.get_output_filepaths(
-                    OUTPUT_PATH, "{session_name}", "{shank_id}"
-                )
+            RawDataQualityMetricsStep.get_output_filepaths(
+                OUTPUT_PATH, "{session_name}", "{shank_id}"
             ),
         params:
             metrics_kwargs=PIPELINE_CONFIG["raw_data_quality_metrics"],

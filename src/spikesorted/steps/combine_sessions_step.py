@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
 import spikeinterface as si
-from spikeinterface import load
 
 from spikesorted.plotting.combine_sessions import plot_concatenation_points
 from spikesorted.steps.preprocessing_step import PreprocessingStep
@@ -174,7 +173,7 @@ class CombineSessionsStep:
             self.session_names, session_preprocessing_paths, strict=True
         ):
             sessions.append(
-                (session_name, load(session_preprocessing_path / "metadata.json"))
+                (session_name, si.load(session_preprocessing_path / "metadata.json"))
             )
 
         # For now, concatenation is the only option and it is validated on load.
