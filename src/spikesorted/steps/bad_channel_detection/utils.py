@@ -32,7 +32,7 @@ def load_bad_channel_ids(channel_ids_path: str | Path) -> np.ndarray:
     return bad_channel_ids
 
 
-def load_bad_channel_union(
+def load_bad_channel_union_ids(
     channel_ids_path: str | Path,
     sessions_path: str | Path,
     expected_session_names: tuple[str, ...],

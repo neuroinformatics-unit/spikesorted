@@ -18,7 +18,7 @@ from spikesorted.steps.bad_channel_detection.bad_channel_detection_step import (
 )
 from spikesorted.steps.bad_channel_detection.utils import (
     load_bad_channel_ids,
-    load_bad_channel_union,
+    load_bad_channel_union_ids,
 )
 from spikesorted.steps.bad_channel_union_step import (
     BadChannelUnionStep,
@@ -232,7 +232,7 @@ class PreprocessingStep(BasePipelineStep):
                             self.output_path, self.shank_id
                         )
                     )
-                    bad_channel_ids = load_bad_channel_union(
+                    bad_channel_ids = load_bad_channel_union_ids(
                         channel_ids_path, sessions_path, self.session_names
                     )
                 else:
