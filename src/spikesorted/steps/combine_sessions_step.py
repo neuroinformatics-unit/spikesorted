@@ -10,7 +10,7 @@ import spikeinterface as si
 
 from spikesorted.plotting.combine_sessions import plot_concatenation_points
 from spikesorted.steps.preprocessing_step import PreprocessingStep
-from spikesorted.utils.output_paths import get_step_output_path
+from spikesorted.utils.output_paths import get_step_output_folder_path
 from spikesorted.utils.utils import load_pipeline_config, message_user
 
 if TYPE_CHECKING:
@@ -145,7 +145,7 @@ class CombineSessionsStep:
             A list containing the shank's combine sessions folder.
         """
         return [
-            get_step_output_path(
+            get_step_output_folder_path(
                 output_path, cls._step_name, cls.combined_session_name, shank_id
             )
         ]

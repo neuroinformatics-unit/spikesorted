@@ -8,6 +8,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+import snakemake.cli
+import yaml
+
 from spikesorted.steps.sorting.sorter_installation import ensure_sorter_installed
 from spikesorted.utils.utils import load_pipeline_config
 from spikesorted.validation.config_validation import Config
@@ -30,8 +33,8 @@ PIPELINE_STEP_NAMES = (
 def main(argv: list[str] | None = None) -> int:
     """Run the pipeline from the command line.
 
-    Runs the Snakemake workflow on this machine, passing the sessions and
-    config path as command-line arguments.
+    Runs the Snakemake workflow locally or on Slurm, passing the sessions
+    and config path as command-line arguments.
 
     Parameters
     ----------
@@ -76,10 +79,15 @@ def main(argv: list[str] | None = None) -> int:
         help="The subject folder to write outputs to, e.g. derivatives/sub-001.",
     )
     parser.add_argument(
-        "--cores",
+        "--n-jobs-local",
         type=int,
         default=1,
-        help="Number of Snakemake cores and SpikeInterface workers (default: 1).",
+        help="Number of local CPU workers (default: 1). Ignored with --slurm.",
+    )
+    parser.add_argument(
+        "--slurm",
+        metavar="CONFIG",
+        help="Slurm Snakemake profile YAML path or name, e.g. default.yaml.",
     )
     parser.add_argument(
         "--until",
@@ -122,6 +130,15 @@ def main(argv: list[str] | None = None) -> int:
 
         recording_paths[session_name] = recording_path.as_posix()
 
+    execution_config = []
+    if cli_arguments.slurm is None:
+        execution_config.append(f"n_jobs_local={cli_arguments.n_jobs_local}")
+    else:
+        _, slurm_config_path = snakemake.cli.get_profile_dir(cli_arguments.slurm)
+        with slurm_config_path.open() as file:
+            slurm_config = yaml.safe_load(file)
+        execution_config.append(f"gpu={json.dumps(slurm_config.get('gpu') or {})}")
+
     snakemake_command = [
         sys.executable,
         "-m",
@@ -132,16 +149,21 @@ def main(argv: list[str] | None = None) -> int:
         f"output_path={output_path.as_posix()}",
         f"config_path={config_path.as_posix()}",
         f"sessions={json.dumps(recording_paths)}",
-        f"n_jobs={cli_arguments.cores}",
+        *execution_config,
         "--directory",
         str(output_path),
-        "--cores",
-        str(cli_arguments.cores),
         # The default file backend names a metadata file after each output's
         # full path, which goes over the Windows path-length limit.
         "--persistence-backend",
         "db",
     ]
+    if cli_arguments.slurm is not None:
+        snakemake_command.extend(
+            ["--executor", "slurm", "--profile", cli_arguments.slurm]
+        )
+    else:
+        snakemake_command.extend(["--cores", str(cli_arguments.n_jobs_local)])
+
     if cli_arguments.dry_run:
         snakemake_command.append("--dry-run")
 

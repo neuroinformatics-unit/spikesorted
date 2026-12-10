@@ -3,7 +3,7 @@
 from pathlib import Path
 
 
-def get_step_output_path(output_path, step_name, session_name, shank_id):
+def get_step_output_folder_path(output_path, step_name, session_name, shank_id):
     """Return a step's output folder for one session and shank.
 
     Shared by the steps that write outputs and the steps that read them, so

@@ -13,6 +13,7 @@ import spikeinterface.sorters as ss
 
 from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.sorting import SortingStep
+from spikesorted.utils.output_paths import get_step_output_folder_path
 
 if TYPE_CHECKING:
     from spikesorted.validation.config_validation import Config
@@ -72,6 +73,30 @@ class PostprocessingStep(BasePipelineStep):
     _step_name: ClassVar[str] = "postprocessing"
 
     @classmethod
+    def get_output_filepaths(
+        cls, output_path: str | Path, session_name: str, shank_id: str
+    ) -> list[Path]:
+        """Return the output paths this step writes for a session shank.
+
+        Parameters
+        ----------
+        output_path
+            The subject folder.
+        session_name
+            Name of the session.
+        shank_id
+            Shank ID.
+
+        Returns
+        -------
+        output_filepaths
+            A list containing the session shank's folder for this step.
+        """
+        return [
+            get_step_output_folder_path(output_path, cls._step_name, session_name, shank_id)
+        ]
+
+    @classmethod
     def get_input_paths(
         cls,
         output_path: str | Path,
@@ -100,10 +125,14 @@ class PostprocessingStep(BasePipelineStep):
             sessions folder when the config includes ``combine_sessions``,
             otherwise the session shank's preprocessing folder.
         """
-        return [
-            SortingStep.get_output_filepaths(output_path, session_name, shank_id)[0],
-            *SortingStep.get_input_paths(output_path, config, session_name, shank_id),
-        ]
+        sorting_path = SortingStep.get_output_filepaths(
+            output_path, session_name, shank_id
+        )[0]
+        sorting_input_paths = SortingStep.get_input_paths(
+            output_path, config, session_name, shank_id
+        )
+
+        return [sorting_path, *sorting_input_paths]
 
     def run(self, verbose: bool = True) -> None:
         """Compute configured extensions and export per-unit quality metrics.

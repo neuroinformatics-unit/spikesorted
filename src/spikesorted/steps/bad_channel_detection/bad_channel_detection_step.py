@@ -16,7 +16,7 @@ from spikeinterface.preprocessing.common_reference import CommonReferenceRecordi
 
 from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.input_data_step import InputDataStep
-from spikesorted.utils.output_paths import get_step_output_path
+from spikesorted.utils.output_paths import get_step_output_folder_path
 from spikesorted.utils.utils import message_user
 
 from .utils import (
@@ -101,7 +101,7 @@ class BadChannelDetectionStep(BasePipelineStep):
         output_filepaths
             The bad-channel IDs CSV followed by the channel labels CSV.
         """
-        shank_path = get_step_output_path(
+        shank_path = get_step_output_folder_path(
             output_path, cls._step_name, session_name, shank_id
         )
         return [

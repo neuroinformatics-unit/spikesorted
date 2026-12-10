@@ -55,7 +55,12 @@ if "artifact_detection" in PIPELINE_CONFIG:
             ),
         params:
             detection_kwargs=PIPELINE_CONFIG["artifact_detection"],
+        resources:
+            **get_gpu_resources(ArtifactDetectionStep),
+        threads: int(config.get("n_jobs_local", 1))
         run:
+            si.set_global_job_kwargs(n_jobs=threads)
+
             ArtifactDetectionStep(
                 session_name=wildcards.session_name,
                 session_names=SESSION_NAMES,
