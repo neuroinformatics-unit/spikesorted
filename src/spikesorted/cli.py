@@ -13,9 +13,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from spikesorted.steps.sorting.sorter_installation import ensure_sorter_installed
-from spikesorted.utils.utils import load_pipeline_config
-
 SNAKEFILE_PATH = Path(__file__).parent / "workflow" / "Snakefile"
 
 PIPELINE_STEP_NAMES = (
@@ -109,6 +106,13 @@ def main(argv: list[str] | None = None) -> int:
         help="List the jobs that would run, without running them.",
     )
     cli_arguments = parser.parse_args(argv)
+
+    # Defer heavy imports until arguments are parsed, so basic calls like
+    # --help and --version do not take ages while scientific libs import
+    from spikesorted.steps.sorting.sorter_installation import ensure_sorter_installed
+    from spikesorted.utils.utils import load_pipeline_config
+
+    print("Running spikesorted...")
 
     config_path = cli_arguments.config.absolute()
     output_path = cli_arguments.output.absolute()
