@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from spikesorted.validation.config_validation import Config
+
 import argparse
 import json
 import subprocess
@@ -10,7 +15,6 @@ from pathlib import Path
 
 from spikesorted.steps.sorting.sorter_installation import ensure_sorter_installed
 from spikesorted.utils.utils import load_pipeline_config
-from spikesorted.validation.config_validation import Config
 
 SNAKEFILE_PATH = Path(__file__).parent / "workflow" / "Snakefile"
 

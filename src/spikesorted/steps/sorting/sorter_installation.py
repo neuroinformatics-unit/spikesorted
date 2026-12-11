@@ -9,8 +9,6 @@ from typing import Literal
 from urllib.request import urlretrieve
 from zipfile import ZipFile
 
-import spikeinterface.sorters as ss
-
 
 def get_sorter_installation_path(
     sorter_name: Literal["kilosort2_5", "kilosort3"],
@@ -100,6 +98,9 @@ def ensure_sorter_installed(sorter_name: str) -> None:
     sorter_name
         Name of the sorter in the config's ``sorting`` section.
     """
+    # Defer heavy SI import for functions called from entry points
+    import spikeinterface.sorters as ss
+
     if sorter_name == "kilosort2_5":
         ensure_kilosort_installed("kilosort2_5")
     elif sorter_name == "kilosort3":
@@ -157,6 +158,9 @@ def _has_kilosort_mex_files(sorter_name, sorter_path) -> bool:
 
 def _set_kilosort_path(sorter_name, sorter_path) -> None:
     """Register the managed installation for this process and its subprocesses."""
+    # Defer heavy SI import for functions called from entry points
+    import spikeinterface.sorters as ss
+
     set_sorter_path = {
         "kilosort2_5": ss.Kilosort2_5Sorter.set_kilosort2_5_path,
         "kilosort3": ss.Kilosort3Sorter.set_kilosort3_path,
