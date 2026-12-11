@@ -75,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
         "status": _run_status_command,
         "find-error": _run_find_error_command,
         "show-log": _run_show_log_command,
+        "print-step-names": _run_print_step_names_command,
         "setup-default-project": _run_setup_default_project_command,
     }
     if len(arguments) > 0 and arguments[0] in subcommands:
@@ -95,7 +96,9 @@ def main(argv: list[str] | None = None) -> int:
             "Show a Slurm job's log so far with: "
             "spikesorted show-log SLURM_JOB_ID --output-path OUTPUT_FOLDER. "
             "Copy the default configs into the current folder with: "
-            "spikesorted setup-default-project"
+            "spikesorted setup-default-project. "
+            "List the step names --until accepts with: "
+            "spikesorted print-step-names"
         ),
     )
     parser.add_argument(
@@ -784,6 +787,39 @@ def _find_slurm_log_from_arguments(
         )
 
     return slurm_job_id, log_path
+
+
+def _run_print_step_names_command(print_arguments: list[str]) -> int:
+    """Print the pipeline's step names, in the order the steps run.
+
+    These are the names ``--until`` accepts.
+
+    Parameters
+    ----------
+    print_arguments
+        The command-line arguments after ``print-step-names``.
+
+    Returns
+    -------
+    exit_code
+        Zero once the names are printed.
+
+    Examples
+    --------
+    .. code-block:: console
+
+        spikesorted print-step-names
+    """
+    print_parser = argparse.ArgumentParser(
+        prog="spikesorted print-step-names",
+        description="Print the pipeline's step names, in the order the steps run.",
+    )
+    print_parser.parse_args(print_arguments)
+
+    for step_name in PIPELINE_STEP_NAMES:
+        print(step_name)
+
+    return 0
 
 
 def _run_status_command(status_arguments: list[str]) -> int:

@@ -238,3 +238,24 @@ def show_log(slurm_job_id: str | int, output_path: str | Path | None = None) -> 
     from spikesorted.cli import main as cli_main
 
     return cli_main(arguments)
+
+
+def print_step_names() -> int:
+    """Print the pipeline's step names, in the order the steps run.
+
+    Use this to see the names ``until`` accepts in ``run_spikesorted``.
+
+    Returns
+    -------
+    exit_code
+        Zero once the names are printed.
+
+    Examples
+    --------
+    >>> from spikesorted import print_step_names
+
+    >>> print_step_names()
+    """
+    from spikesorted.cli import main as cli_main
+
+    return cli_main(["print-step-names"])
