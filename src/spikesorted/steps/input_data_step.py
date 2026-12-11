@@ -34,6 +34,8 @@ class InputDataStep:
         Shank to prepare.
     output_path
         The subject folder that all outputs are written below.
+    stream_name
+        Recording stream name, or None to select the AP stream automatically.
 
     Examples
     --------
@@ -50,6 +52,7 @@ class InputDataStep:
     session_name: str
     shank_id: str
     output_path: str | Path
+    stream_name: str | None = None
 
     _step_name: ClassVar[str] = "input_data"
 
@@ -83,7 +86,7 @@ class InputDataStep:
 
     def run(self) -> None:
         """Write the session shank's ``recording.json`` and ``recording_info.yaml``."""
-        recording = load_recording(self.recording_path)
+        recording = load_recording(self.recording_path, stream_name=self.stream_name)
 
         if recording.get_num_segments() != 1:
             raise ValueError(
@@ -132,20 +135,24 @@ class InputDataStep:
         }
 
     @classmethod
-    def get_shank_ids(cls, recording_path: str | Path) -> list[str]:
+    def get_shank_ids(
+        cls, recording_path: str | Path, stream_name: str | None = None
+    ) -> list[str]:
         """Return the shank IDs of a session's recording.
 
         Parameters
         ----------
         recording_path
             Path to the session's recording.
+        stream_name
+            Recording stream name, or None to select the AP stream automatically.
 
         Returns
         -------
         shank_ids
             One ID per ``group``, or ``["0"]`` for a recording without groups.
         """
-        recording = load_recording(recording_path)
+        recording = load_recording(recording_path, stream_name=stream_name)
 
         return list(_split_by_shank(recording))
 

@@ -38,6 +38,8 @@ rule input_data:
         InputDataStep.get_output_filepaths(
             OUTPUT_PATH, "{session_name}", "{shank_id}"
         ),
+    params:
+        stream_name=config.get("stream_name"),
     threads: int(config.get("n_jobs_local", 1))
     run:
         si.set_global_job_kwargs(n_jobs=resources.get("cpus_per_task", threads))
@@ -47,4 +49,5 @@ rule input_data:
             session_name=wildcards.session_name,
             shank_id=wildcards.shank_id,
             output_path=OUTPUT_PATH,
+            stream_name=params.stream_name,
         ).run()

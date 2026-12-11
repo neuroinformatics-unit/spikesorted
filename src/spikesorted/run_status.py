@@ -13,8 +13,6 @@ NOT_RECORDED_OUTCOME = "Completion not recorded"
 FAILURE_OUTCOME = "Failure recorded"
 CANCELLATION_OUTCOME = "Cancellation requested"
 
-NUM_RUNS_TO_LIST = 3
-
 
 @dataclass
 class JobStatus:
@@ -78,12 +76,11 @@ class RunStatus:
 class RunStatusReport:
     """Everything ``spikesorted status`` shows for one subject output folder.
 
-    All fields except ``runs`` describe the latest run only.
-
     Parameters
     ----------
-    runs
-        The latest runs, newest first. Empty when no run log exists.
+    latest_run
+        The most recent run. None when no run log exists, in which case
+        the other fields keep their defaults.
     lock_state
         Description of the Snakemake lock records.
     is_slurm_run
@@ -97,7 +94,7 @@ class RunStatusReport:
         job the log does not record as finished.
     """
 
-    runs: list[RunStatus]
+    latest_run: RunStatus | None
     lock_state: str = ""
     is_slurm_run: bool = False
     slurm_states: dict[str, str] = field(default_factory=dict)
@@ -421,7 +418,7 @@ def _output_state(declared_output_path: Path) -> str:
 
 
 def inspect_run_status(output_path: Path) -> RunStatusReport:
-    """Inspect the latest run logs, latest job outputs and scheduler state.
+    """Inspect the latest run's log, job outputs and scheduler state.
 
     Parameters
     ----------
@@ -431,23 +428,18 @@ def inspect_run_status(output_path: Path) -> RunStatusReport:
     Returns
     -------
     report
-        The latest runs, and the lock, scheduler and output state of the
-        most recent one.
+        The latest run, with its lock, scheduler and output state.
     """
     log_folder_path = output_path / ".snakemake" / "log"
 
     # Log names start with the run's timestamp, so they sort by date.
     log_paths = sorted(log_folder_path.glob("*.snakemake.log"), reverse=True)
 
-    runs = []
-    for log_path in log_paths[:NUM_RUNS_TO_LIST]:
-        runs.append(read_run_log(log_path))
+    if len(log_paths) == 0:
+        return RunStatusReport(latest_run=None)
 
-    report = RunStatusReport(runs)
-    if len(runs) == 0:
-        return report
-
-    latest_run = runs[0]
+    latest_run = read_run_log(log_paths[0])
+    report = RunStatusReport(latest_run)
 
     report.lock_state = read_lock_state(output_path)
 
@@ -497,18 +489,14 @@ def format_run_status(report: RunStatusReport) -> str:
     status_text
         The text ``spikesorted status`` prints.
     """
-    if len(report.runs) == 0:
+    latest_run = report.latest_run
+    if latest_run is None:
         return "No run logs found."
 
-    lines = [f"Latest runs (up to {NUM_RUNS_TO_LIST}):"]
-    for run in report.runs:
-        run_label = run.date or run.log_path.name
-        lines.append(f"  {run_label}: {run.outcome}")
-
-    latest_run = report.runs[0]
-    lines.extend(
-        ["", f"Inspecting latest run: {latest_run.log_path}", latest_run.outcome]
-    )
+    lines = [f"Latest run: {latest_run.log_path}"]
+    if latest_run.date != "":
+        lines.append(f"Started: {latest_run.date}")
+    lines.append(latest_run.outcome)
 
     if latest_run.outcome == COMPLETED_OUTCOME:
         return "\n".join(lines)

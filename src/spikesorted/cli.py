@@ -101,6 +101,14 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     parser.add_argument(
+        "--stream-name",
+        help=(
+            "Recording stream name, applied to all sessions. By default, use "
+            "the SpikeGLX AP stream or a unique Open Ephys stream ending in -AP. "
+            "Other Open Ephys streams must be selected explicitly."
+        ),
+    )
+    parser.add_argument(
         "--config",
         type=Path,
         help=(
@@ -187,6 +195,8 @@ def main(argv: list[str] | None = None) -> int:
         recording_paths[session_name] = recording_path.as_posix()
 
     execution_config = []
+    if cli_arguments.stream_name is not None:
+        execution_config.append(f"stream_name={cli_arguments.stream_name}")
     if slurm_config is None:
         execution_config.append(f"n_jobs_local={cli_arguments.n_jobs_local}")
 
