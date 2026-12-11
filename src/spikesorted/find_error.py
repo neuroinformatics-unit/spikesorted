@@ -58,18 +58,21 @@ def find_slurm_log(search_path: Path, slurm_job_id: str) -> Path | None:
         The job's log, or None when there is no log for the ID.
     """
     for folder_path, subfolder_names, _ in os.walk(search_path):
+        # Step outputs are below ``shank-<id>`` folders. They can hold many
+        # files and no Slurm logs, so they are not searched.
+        for subfolder_name in list(subfolder_names):
+            if subfolder_name.startswith("shank-"):
+                subfolder_names.remove(subfolder_name)
+
         if ".snakemake" not in subfolder_names:
             continue
 
+        subfolder_names.remove(".snakemake")
         slurm_logs_path = Path(folder_path) / ".snakemake" / "slurm_logs"
 
         log_paths = sorted(slurm_logs_path.rglob(f"{slurm_job_id}.log"))
         if len(log_paths) > 0:
             return log_paths[0]
-
-        # The rest of an output folder is step outputs, which can hold many
-        # files and are not searched.
-        subfolder_names.clear()
 
     return None
 
