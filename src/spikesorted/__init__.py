@@ -1,6 +1,11 @@
 from importlib.metadata import PackageNotFoundError, version
 
-from spikesorted.spikesorted import run_spikesorted
+from spikesorted.spikesorted import (
+    find_error,
+    run_spikesorted,
+    show_log,
+    show_status,
+)
 
 try:
     __version__ = version("spikesorted")
