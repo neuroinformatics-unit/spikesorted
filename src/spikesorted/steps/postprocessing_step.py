@@ -93,7 +93,9 @@ class PostprocessingStep(BasePipelineStep):
             A list containing the session shank's folder for this step.
         """
         return [
-            get_step_output_folder_path(output_path, cls._step_name, session_name, shank_id)
+            get_step_output_folder_path(
+                output_path, cls._step_name, session_name, shank_id
+            )
         ]
 
     @classmethod
@@ -174,7 +176,3 @@ class PostprocessingStep(BasePipelineStep):
         analyzer.get_extension("quality_metrics").get_data().to_csv(
             step_path / "quality_metrics.csv", index_label="unit_id"
         )
-
-    def needs_gpu(self) -> bool:
-        """Report whether postprocessing requires a GPU."""
-        return False

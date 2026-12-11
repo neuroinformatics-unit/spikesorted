@@ -64,11 +64,9 @@ rule postprocessing:
         session_name="|".join(re.escape(name) for name in SORTED_SESSION_NAMES),
     params:
         postprocessing_kwargs=PIPELINE_CONFIG["postprocessing"],
-    resources:
-        **get_gpu_resources(PostprocessingStep),
     threads: int(config.get("n_jobs_local", 1))
     run:
-        si.set_global_job_kwargs(n_jobs=threads)
+        si.set_global_job_kwargs(n_jobs=resources.get("cpus_per_task", threads))
 
         PostprocessingStep(
             session_name=wildcards.session_name,

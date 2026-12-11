@@ -92,7 +92,3 @@ class BasePipelineStep:
     def run(self, verbose: bool = True) -> None:
         """Perform checks and execute the step, saving its outputs."""
         raise NotImplementedError
-
-    def needs_gpu(self) -> bool:
-        """Report whether the configured step requires a GPU."""
-        raise NotImplementedError

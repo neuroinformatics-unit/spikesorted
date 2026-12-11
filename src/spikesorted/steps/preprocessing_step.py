@@ -121,7 +121,9 @@ class PreprocessingStep(BasePipelineStep):
             A list containing the session shank's folder for this step.
         """
         return [
-            get_step_output_folder_path(output_path, cls._step_name, session_name, shank_id)
+            get_step_output_folder_path(
+                output_path, cls._step_name, session_name, shank_id
+            )
         ]
 
     @classmethod
@@ -349,7 +351,3 @@ class PreprocessingStep(BasePipelineStep):
         user_operations = list(self.config["preprocessing"])
         lhs_index = user_operations.index(lhs)
         return all(lhs_index < user_operations.index(operation) for operation in rhs)
-
-    def needs_gpu(self) -> bool:
-        """Report whether preprocessing requires a GPU."""
-        return False

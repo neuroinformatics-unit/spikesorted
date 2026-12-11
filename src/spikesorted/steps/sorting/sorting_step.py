@@ -82,7 +82,9 @@ class SortingStep(BasePipelineStep):
             A list containing the session shank's folder for this step.
         """
         return [
-            get_step_output_folder_path(output_path, cls._step_name, session_name, shank_id)
+            get_step_output_folder_path(
+                output_path, cls._step_name, session_name, shank_id
+            )
         ]
 
     @classmethod
@@ -159,10 +161,6 @@ class SortingStep(BasePipelineStep):
         sorter_name = self.config["sorting"]["sorter"]
         if sorter_name in ("kilosort2_5", "kilosort3"):
             register_installed_kilosort(sorter_name)
-
-    def needs_gpu(self) -> bool:
-        """Report whether the configured sorter is Kilosort."""
-        return self.config["sorting"]["sorter"].startswith("kilosort")
 
     def _check_preprocessing_config(self) -> None:
         """Check for duplicated preprocessing between the pipeline and sorter."""

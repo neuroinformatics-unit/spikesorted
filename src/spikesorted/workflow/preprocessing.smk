@@ -55,11 +55,9 @@ rule preprocessing:
     params:
         # As a list, so reordering the steps counts as a change.
         preprocessing_kwargs=list(PIPELINE_CONFIG["preprocessing"].items()),
-    resources:
-        **get_gpu_resources(PreprocessingStep),
     threads: int(config.get("n_jobs_local", 1))
     run:
-        si.set_global_job_kwargs(n_jobs=threads)
+        si.set_global_job_kwargs(n_jobs=resources.get("cpus_per_task", threads))
 
         PreprocessingStep(
             session_name=wildcards.session_name,

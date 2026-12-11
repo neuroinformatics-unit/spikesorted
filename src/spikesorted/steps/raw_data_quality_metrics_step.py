@@ -182,7 +182,3 @@ class RawDataQualityMetricsStep(BasePipelineStep):
             f"Raw-data quality metrics saved to: {shank_path}",
             verbose,
         )
-
-    def needs_gpu(self) -> bool:
-        """Report whether raw-data quality metrics require a GPU."""
-        return False

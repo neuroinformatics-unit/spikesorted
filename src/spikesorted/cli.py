@@ -13,9 +13,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import snakemake.cli
-import yaml
-
 from spikesorted.steps.sorting.sorter_installation import ensure_sorter_installed
 from spikesorted.utils.utils import load_pipeline_config
 
@@ -91,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--slurm",
         metavar="CONFIG",
-        help="Slurm Snakemake profile YAML path or name, e.g. default.yaml.",
+        help="Native Snakemake Slurm profile, passed through unchanged.",
     )
     parser.add_argument(
         "--until",
@@ -137,11 +134,6 @@ def main(argv: list[str] | None = None) -> int:
     execution_config = []
     if cli_arguments.slurm is None:
         execution_config.append(f"n_jobs_local={cli_arguments.n_jobs_local}")
-    else:
-        _, slurm_config_path = snakemake.cli.get_profile_dir(cli_arguments.slurm)
-        with slurm_config_path.open() as file:
-            slurm_config = yaml.safe_load(file)
-        execution_config.append(f"gpu={json.dumps(slurm_config.get('gpu') or {})}")
 
     snakemake_command = [
         sys.executable,

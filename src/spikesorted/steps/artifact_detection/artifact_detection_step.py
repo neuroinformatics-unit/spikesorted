@@ -221,7 +221,3 @@ class ArtifactDetectionStep(BasePipelineStep):
             }
         )
         periods_df.to_csv(periods_path, index=False)
-
-    def needs_gpu(self) -> bool:
-        """Report whether the configured detection method requires a GPU."""
-        return False

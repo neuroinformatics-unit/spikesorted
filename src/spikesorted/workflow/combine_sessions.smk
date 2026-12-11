@@ -61,7 +61,7 @@ if "combine_sessions" in PIPELINE_CONFIG:
             combine_kwargs=PIPELINE_CONFIG["combine_sessions"],
         threads: int(config.get("n_jobs_local", 1))
         run:
-            si.set_global_job_kwargs(n_jobs=threads)
+            si.set_global_job_kwargs(n_jobs=resources.get("cpus_per_task", threads))
 
             CombineSessionsStep(
                 session_names=SESSION_NAMES,

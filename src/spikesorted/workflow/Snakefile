@@ -7,8 +7,7 @@ as command-line arguments:
 - ``config_path``: the user's pipeline config.
 - ``sessions``: session name to recording path.
 - ``n_jobs_local``: local CPU workers; omitted for Slurm runs, whose
-  per-rule thread allocations come from the execution profile.
-- ``gpu``: optional Slurm resources for steps that require a GPU.
+  CPU allocations come from the execution profile's ``cpus_per_task`` resource.
 
 Each session's shanks are found when the workflow loads, from the recording's
 ``group`` property. Rule inputs and outputs come from each step's
@@ -56,33 +55,6 @@ for session_name in SESSION_NAMES:
         SESSION_SHANK_NAMES.append({"session": session_name, "shank": shank_id})
 
 SHANK_IDS = sorted({session_shank["shank"] for session_shank in SESSION_SHANK_NAMES})
-
-
-def get_gpu_resources(step_class):
-    """Return profile GPU resources when the configured step requires them.
-
-    Parameters
-    ----------
-    step_class
-        Pipeline step class whose GPU requirement depends on the config.
-
-    Returns
-    -------
-    gpu_resources
-        Resource overrides, or an empty mapping to keep the normal resources.
-    """
-    gpu_resources = config.get("gpu") or {}
-    if not gpu_resources:
-        return {}
-
-    # GPU requirements depend on config, so wildcard values need not be resolved.
-    step = step_class(
-        session_name="{session_name}",
-        shank_id="{shank_id}",
-        config_path=config["config_path"],
-        output_path=OUTPUT_PATH,
-    )
-    return gpu_resources if step.needs_gpu() else {}
 
 
 wildcard_constraints:

@@ -40,7 +40,7 @@ rule input_data:
         ),
     threads: int(config.get("n_jobs_local", 1))
     run:
-        si.set_global_job_kwargs(n_jobs=threads)
+        si.set_global_job_kwargs(n_jobs=resources.get("cpus_per_task", threads))
 
         InputDataStep(
             recording_path=SESSION_RECORDING_PATHS[wildcards.session_name],

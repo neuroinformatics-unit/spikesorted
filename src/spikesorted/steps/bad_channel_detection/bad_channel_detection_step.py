@@ -245,7 +245,3 @@ class BadChannelDetectionStep(BasePipelineStep):
                 UserWarning,
                 stacklevel=2,
             )
-
-    def needs_gpu(self) -> bool:
-        """Report whether the configured detection method requires a GPU."""
-        return False

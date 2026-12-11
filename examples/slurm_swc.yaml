@@ -3,15 +3,14 @@ jobs: 20
 
 default-resources:
   slurm_partition: cpu
+  cpus_per_task: 8
   nodes: 1
   tasks: 1
   mem_mb: 40000
   runtime: 1440  # Minutes.
 
-# CPU workers per job.
-n_jobs: 8
-
-# Used only when the step requires a GPU. Leave blank to ignore.
-gpu:
-  slurm_partition: gpu
-  count: 1
+# Explicit GPU allocation for sorting; remove for CPU-only sorters.
+set-resources:
+  sorting:
+    slurm_partition: gpu
+    gres: "gpu:1"

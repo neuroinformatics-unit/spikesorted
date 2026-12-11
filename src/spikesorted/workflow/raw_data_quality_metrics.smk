@@ -55,11 +55,9 @@ if "raw_data_quality_metrics" in PIPELINE_CONFIG:
             ),
         params:
             metrics_kwargs=PIPELINE_CONFIG["raw_data_quality_metrics"],
-        resources:
-            **get_gpu_resources(RawDataQualityMetricsStep),
         threads: int(config.get("n_jobs_local", 1))
         run:
-            si.set_global_job_kwargs(n_jobs=threads)
+            si.set_global_job_kwargs(n_jobs=resources.get("cpus_per_task", threads))
 
             RawDataQualityMetricsStep(
                 session_name=wildcards.session_name,
