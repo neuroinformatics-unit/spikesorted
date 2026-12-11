@@ -128,3 +128,97 @@ def run_spikesorted(
         arguments.append("--dry-run")
 
     return cli_main(arguments)
+
+
+def show_status(output_path: str | Path) -> int:
+    """Print the status of the latest pipeline run in a subject output folder.
+
+    Use this to see how a run is going or how it ended: its recorded
+    outcome, the jobs that finished, failed or are unfinished, and the state
+    of its Slurm jobs. Nothing in the output folder is changed.
+
+    Parameters
+    ----------
+    output_path
+        The subject folder the pipeline was run for.
+
+    Returns
+    -------
+    exit_code
+        Zero once the status is printed.
+
+    Examples
+    --------
+    >>> from spikesorted import show_status
+
+    >>> show_status("/ceph/project/derivatives/sub-001")
+    """
+    return cli_main(["status", str(output_path)])
+
+
+def find_error(slurm_job_id: str | int, output_path: str | Path | None = None) -> int:
+    """Print the error from a failed Slurm job's log.
+
+    Use this when a run reports a failed Slurm job. The job's log is found
+    and its Python error is printed without the rest of the log.
+
+    Parameters
+    ----------
+    slurm_job_id
+        The Slurm job ID of the failed job, as shown by ``show_status`` or in
+        Snakemake's ``submitted with SLURM jobid`` message.
+    output_path
+        The subject folder the job was run for, or any folder above it.
+        None searches from the current folder.
+
+    Returns
+    -------
+    exit_code
+        Zero once the log is found and reported.
+
+    Examples
+    --------
+    >>> from spikesorted import find_error
+
+    >>> find_error(4461771, output_path="/ceph/project/derivatives/sub-001")
+    """
+    arguments = ["find-error", str(slurm_job_id)]
+
+    if output_path is not None:
+        arguments.extend(["--output", str(output_path)])
+
+    return cli_main(arguments)
+
+
+def show_log(slurm_job_id: str | int, output_path: str | Path | None = None) -> int:
+    """Print a Slurm job's log as written so far.
+
+    Use this to see what a running job has printed. The log of a job that
+    finished successfully is removed, so it can no longer be shown.
+
+    Parameters
+    ----------
+    slurm_job_id
+        The Slurm job ID, as shown by ``show_status`` or in Snakemake's
+        ``submitted with SLURM jobid`` message.
+    output_path
+        The subject folder the job was run for, or any folder above it.
+        None searches from the current folder.
+
+    Returns
+    -------
+    exit_code
+        Zero once the log is found and printed.
+
+    Examples
+    --------
+    >>> from spikesorted import show_log
+
+    >>> show_log(4461771, output_path="/ceph/project/derivatives/sub-001")
+    """
+    arguments = ["show-log", str(slurm_job_id)]
+
+    if output_path is not None:
+        arguments.extend(["--output", str(output_path)])
+
+    return cli_main(arguments)

@@ -175,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     cli_arguments = parser.parse_args(argv)
 
     if cli_arguments.sbatch:
-        return _submit_with_sbatch(arguments)
+        return _submit_with_sbatch(arguments, cli_arguments.output.absolute())
 
     # Defer heavy imports until arguments are parsed, so basic calls like
     # --help and --version do not take ages while scientific libs import
@@ -329,16 +329,20 @@ def _get_until_steps(step_names: list[str], pipeline_config: Config) -> list[str
     return until_steps
 
 
-def _submit_with_sbatch(arguments: list[str]) -> int:
+def _submit_with_sbatch(arguments: list[str], output_path: Path) -> int:
     """Submit the spikesorted command as a Slurm batch job.
 
     The job runs the same command without ``--sbatch``, using this Python
-    environment and starting in the current folder.
+    environment and starting in the current folder. Its log is written with
+    the logs of the jobs it submits, where ``show-log`` and ``find-error``
+    find it by the job's Slurm ID.
 
     Parameters
     ----------
     arguments
         The command-line arguments, including ``--sbatch``.
+    output_path
+        The subject folder, absolute.
 
     Returns
     -------
@@ -355,7 +359,19 @@ def _submit_with_sbatch(arguments: list[str]) -> int:
 
     job_command = shlex.join([sys.executable, "-m", "spikesorted.cli", *job_arguments])
 
-    return subprocess.run(["sbatch", "--wrap", job_command], check=False).returncode
+    # Slurm does not create the log's folder, and the job fails without it.
+    coordinator_logs_path = output_path / ".snakemake" / "slurm_logs" / "coordinator"
+    coordinator_logs_path.mkdir(parents=True, exist_ok=True)
+
+    sbatch_command = [
+        "sbatch",
+        "--output",
+        str(coordinator_logs_path / "%j.log"),
+        "--wrap",
+        job_command,
+    ]
+
+    return subprocess.run(sbatch_command, check=False).returncode
 
 
 def _find_configs_in_folder(
