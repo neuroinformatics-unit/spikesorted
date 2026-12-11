@@ -51,9 +51,14 @@ def main(argv: list[str] | None = None) -> int:
         spikesorted --sessions ses-001=/data/ses-001/recording \\
             --config config.yaml --output /derivatives/sub-001
     """
+    arguments = sys.argv[1:] if argv is None else argv
+    if len(arguments) > 0 and arguments[0] == "status":
+        return _run_status_command(arguments[1:])
+
     parser = argparse.ArgumentParser(
         prog="spikesorted",
         description="Run the spikesorted pipeline on one subject's sessions.",
+        epilog="Inspect existing runs with: spikesorted status OUTPUT_FOLDER",
     )
     parser.add_argument(
         "--sessions",
@@ -181,6 +186,46 @@ def main(argv: list[str] | None = None) -> int:
         snakemake_command.extend(["--until", *until_steps])
 
     return subprocess.run(snakemake_command, check=False).returncode
+
+
+def _run_status_command(status_arguments: list[str]) -> int:
+    """Print the status of the latest pipeline run in a subject output folder.
+
+    Reads the existing Snakemake logs, lock records and Slurm job states.
+    Nothing in the output folder is changed.
+
+    Parameters
+    ----------
+    status_arguments
+        The command-line arguments after ``status``.
+
+    Returns
+    -------
+    exit_code
+        Zero, as inspecting a failed run is not itself a failure.
+
+    Examples
+    --------
+    .. code-block:: console
+
+        spikesorted status /derivatives/sub-001
+    """
+    from spikesorted.run_status import format_run_status, inspect_run_status
+
+    status_parser = argparse.ArgumentParser(
+        prog="spikesorted status", description="Inspect the latest pipeline run."
+    )
+    status_parser.add_argument("output", type=Path, help="Subject output folder.")
+    parsed_status_arguments = status_parser.parse_args(status_arguments)
+
+    output_path = parsed_status_arguments.output.absolute()
+    if not output_path.is_dir():
+        status_parser.error(f"The output folder does not exist: {output_path}")
+
+    report = inspect_run_status(output_path)
+    print(format_run_status(report))
+
+    return 0
 
 
 def _include_raw_data_quality_metrics(
