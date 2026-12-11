@@ -9,6 +9,7 @@ if TYPE_CHECKING:
 
 import argparse
 import json
+import shlex
 import shutil
 import subprocess
 import sys
@@ -154,7 +155,19 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="List the jobs that would run, without running them.",
     )
+    parser.add_argument(
+        "--sbatch",
+        action="store_true",
+        help=(
+            "Submit this command as a Slurm batch job with the cluster's default "
+            "resources, so the pipeline is coordinated from a compute node "
+            "rather than the node this command is run on."
+        ),
+    )
     cli_arguments = parser.parse_args(argv)
+
+    if cli_arguments.sbatch:
+        return _submit_with_sbatch(arguments)
 
     # Defer heavy imports until arguments are parsed, so basic calls like
     # --help and --version do not take ages while scientific libs import
@@ -165,16 +178,7 @@ def main(argv: list[str] | None = None) -> int:
 
     output_path = cli_arguments.output.absolute()
 
-    if cli_arguments.config is None:
-        if cli_arguments.slurm is not None:
-            parser.error(
-                "--slurm requires --config. Omit both to find the configs in "
-                "the current folder."
-            )
-        config_path, slurm_config = _find_configs_in_folder(parser, Path.cwd())
-    else:
-        config_path = cli_arguments.config.absolute()
-        slurm_config = cli_arguments.slurm
+    config_path, slurm_config = _get_config_paths(parser, cli_arguments)
 
     # Validate the config before writing anything.
     pipeline_config = load_pipeline_config(config_path)
@@ -185,14 +189,7 @@ def main(argv: list[str] | None = None) -> int:
     if not cli_arguments.dry_run:
         ensure_sorter_installed(pipeline_config["sorting"]["sorter"])
 
-    recording_paths = {}
-    for session_argument in cli_arguments.sessions:
-        session_name, recording_path = _parse_session_argument(parser, session_argument)
-
-        if session_name in recording_paths:
-            parser.error(f"Session names must be unique: {session_name}")
-
-        recording_paths[session_name] = recording_path.as_posix()
+    recording_paths = _get_recording_paths(parser, cli_arguments.sessions)
 
     execution_config = []
     if cli_arguments.stream_name is not None:
@@ -227,19 +224,130 @@ def main(argv: list[str] | None = None) -> int:
         snakemake_command.append("--dry-run")
 
     if cli_arguments.until:
-        until_steps = _include_raw_data_quality_metrics(
-            cli_arguments.until, pipeline_config
-        )
-        if "combine_sessions" in pipeline_config:
-            until_steps = [
-                "bad_channel_union"
-                if step_name == "bad_channel_detection"
-                else step_name
-                for step_name in until_steps
-            ]
+        until_steps = _get_until_steps(cli_arguments.until, pipeline_config)
         snakemake_command.extend(["--until", *until_steps])
 
     return subprocess.run(snakemake_command, check=False).returncode
+
+
+def _get_config_paths(
+    parser: argparse.ArgumentParser, cli_arguments: argparse.Namespace
+) -> tuple[Path, str | None]:
+    """Return the pipeline and Slurm config paths, passed or found.
+
+    Parameters
+    ----------
+    parser
+        The CLI parser, used to report an argument error.
+    cli_arguments
+        The parsed command-line arguments.
+
+    Returns
+    -------
+    config_path
+        Absolute path to the pipeline config.
+    slurm_config
+        The Slurm config, or None to run locally.
+    """
+    if cli_arguments.config is None:
+        if cli_arguments.slurm is not None:
+            parser.error(
+                "--slurm requires --config. Omit both to find the configs in "
+                "the current folder."
+            )
+        config_path, slurm_config = _find_configs_in_folder(parser, Path.cwd())
+    else:
+        config_path = cli_arguments.config.absolute()
+        slurm_config = cli_arguments.slurm
+
+    return config_path, slurm_config
+
+
+def _get_recording_paths(
+    parser: argparse.ArgumentParser, session_arguments: list[str]
+) -> dict[str, str]:
+    """Return each session's recording path from the ``--sessions`` values.
+
+    Parameters
+    ----------
+    parser
+        The CLI parser, used to report an argument error.
+    session_arguments
+        The ``--sessions`` values.
+
+    Returns
+    -------
+    recording_paths
+        Session name to its absolute recording path, with forward slashes.
+    """
+    recording_paths = {}
+    for session_argument in session_arguments:
+        session_name, recording_path = _parse_session_argument(parser, session_argument)
+
+        if session_name in recording_paths:
+            parser.error(f"Session names must be unique: {session_name}")
+
+        recording_paths[session_name] = recording_path.as_posix()
+
+    return recording_paths
+
+
+def _get_until_steps(step_names: list[str], pipeline_config: Config) -> list[str]:
+    """Return the steps to pass to Snakemake's ``--until``.
+
+    Parameters
+    ----------
+    step_names
+        Validated, nonempty list of steps requested through ``--until``.
+    pipeline_config
+        The loaded pipeline configuration.
+
+    Returns
+    -------
+    until_steps
+        Requested steps, with raw data quality metrics included when enabled
+        and earlier, and bad channel detection replaced by the union when
+        sessions are combined.
+    """
+    combine_sessions = "combine_sessions" in pipeline_config
+
+    until_steps = []
+    for step_name in _include_raw_data_quality_metrics(step_names, pipeline_config):
+        if combine_sessions and step_name == "bad_channel_detection":
+            step_name = "bad_channel_union"
+
+        until_steps.append(step_name)
+
+    return until_steps
+
+
+def _submit_with_sbatch(arguments: list[str]) -> int:
+    """Submit the spikesorted command as a Slurm batch job.
+
+    The job runs the same command without ``--sbatch``, using this Python
+    environment and starting in the current folder.
+
+    Parameters
+    ----------
+    arguments
+        The command-line arguments, including ``--sbatch``.
+
+    Returns
+    -------
+    exit_code
+        The exit code of ``sbatch``.
+    """
+    job_arguments = []
+    for argument in arguments:
+        # argparse also accepts abbreviations such as --sb. One left in the
+        # job's command would make the job submit itself again.
+        is_sbatch_flag = len(argument) >= 4 and "--sbatch".startswith(argument)
+        if not is_sbatch_flag:
+            job_arguments.append(argument)
+
+    job_command = shlex.join([sys.executable, "-m", "spikesorted.cli", *job_arguments])
+
+    return subprocess.run(["sbatch", "--wrap", job_command], check=False).returncode
 
 
 def _find_configs_in_folder(
@@ -285,17 +393,9 @@ def _find_configs_in_folder(
         if not isinstance(yaml_contents, dict):
             continue
 
-        has_pipeline_section = False
-        has_slurm_option = False
-        for key in yaml_contents:
-            if key in pipeline_config_keys:
-                has_pipeline_section = True
-            if key in SLURM_CONFIG_KEYS:
-                has_slurm_option = True
-
-        if has_pipeline_section:
+        if len(yaml_contents.keys() & pipeline_config_keys) > 0:
             pipeline_config_paths.append(yaml_path)
-        elif has_slurm_option:
+        elif len(yaml_contents.keys() & SLURM_CONFIG_KEYS) > 0:
             slurm_config_paths.append(yaml_path)
 
     if len(pipeline_config_paths) != 1:
