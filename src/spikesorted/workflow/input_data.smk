@@ -40,6 +40,7 @@ rule input_data:
         ),
     params:
         stream_name=config.get("stream_name"),
+        probe_path=config.get("probe_path"),
     threads: int(config.get("n_jobs_local", 1))
     run:
         si.set_global_job_kwargs(n_jobs=resources.get("cpus_per_task", threads))
@@ -50,4 +51,5 @@ rule input_data:
             shank_id=wildcards.shank_id,
             output_path=OUTPUT_PATH,
             stream_name=params.stream_name,
+            probe_path=params.probe_path,
         ).run()

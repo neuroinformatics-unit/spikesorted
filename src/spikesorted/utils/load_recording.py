@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import probeinterface
 import spikeinterface as si
 import spikeinterface.core as sic
 import spikeinterface.extractors as se
@@ -12,7 +13,9 @@ _SPIKEINTERFACE_SUFFIXES = (".json", ".pkl", ".pickle")
 
 
 def load_recording(
-    recording_path: str | Path, stream_name: str | None = None
+    recording_path: str | Path,
+    stream_name: str | None = None,
+    probe_path: str | Path | None = None,
 ) -> sic.BaseRecording:
     """Open a recording saved by SpikeInterface, SpikeGLX or Open Ephys.
 
@@ -37,6 +40,9 @@ def load_recording(
     stream_name
         Explicit stream name, or None to select the AP stream automatically.
         Ignored for saved SpikeInterface recordings.
+    probe_path
+        A probeinterface ``.json`` or ``.prb`` file to attach to the
+        recording, or None to keep the probe the recording was loaded with.
 
     Returns
     -------
@@ -59,19 +65,49 @@ def load_recording(
         recording_path = recording_paths[0]
 
     if _is_spikeinterface_recording(recording_path):
-        return si.load(recording_path)
+        recording = si.load(recording_path)
 
-    if _is_spikeglx_recording(recording_path):
-        return _read_spikeglx(recording_path, stream_name)
+    elif _is_spikeglx_recording(recording_path):
+        recording = _read_spikeglx(recording_path, stream_name)
 
-    if _is_openephys_recording(recording_path):
-        return _read_openephys(recording_path, stream_name)
+    elif _is_openephys_recording(recording_path):
+        recording = _read_openephys(recording_path, stream_name)
 
-    raise ValueError(
-        f"Cannot work out the recording format of {recording_path}. Supported "
-        "formats are a SpikeInterface .json/.pkl dump or saved folder, a "
-        "SpikeGLX *.imec<N>.ap.bin file or folder, and an Open Ephys folder."
-    )
+    else:
+        raise ValueError(
+            f"Cannot work out the recording format of {recording_path}. Supported "
+            "formats are a SpikeInterface .json/.pkl dump or saved folder, a "
+            "SpikeGLX *.imec<N>.ap.bin file or folder, and an Open Ephys folder."
+        )
+
+    if probe_path is not None:
+        recording = _attach_probe(recording, Path(probe_path))
+
+    return recording
+
+
+def _attach_probe(recording: sic.BaseRecording, probe_path: Path) -> sic.BaseRecording:
+    """Attach the probes in a probe file to a recording.
+
+    Parameters
+    ----------
+    recording
+        The recording to attach the probes to.
+    probe_path
+        A ``.prb`` file, or otherwise a probeinterface ``.json`` file.
+
+    Returns
+    -------
+    recording
+        The recording's channels that the probes are wired to, with their
+        locations and one ``group`` per probe shank.
+    """
+    if probe_path.suffix == ".prb":
+        probegroup = probeinterface.read_prb(probe_path)
+    else:
+        probegroup = probeinterface.read_probeinterface(probe_path)
+
+    return recording.select_channels_with_probegroup(probegroup)
 
 
 def _find_recording_paths(folder_path: Path) -> list[Path]:

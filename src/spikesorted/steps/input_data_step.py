@@ -36,6 +36,9 @@ class InputDataStep:
         The subject folder that all outputs are written below.
     stream_name
         Recording stream name, or None to select the AP stream automatically.
+    probe_path
+        A probeinterface ``.json`` or ``.prb`` file to attach to the
+        recording, or None to keep the probe the recording was loaded with.
 
     Examples
     --------
@@ -53,6 +56,7 @@ class InputDataStep:
     shank_id: str
     output_path: str | Path
     stream_name: str | None = None
+    probe_path: str | Path | None = None
 
     _step_name: ClassVar[str] = "input_data"
 
@@ -86,7 +90,11 @@ class InputDataStep:
 
     def run(self) -> None:
         """Write the session shank's ``recording.json`` and ``recording_info.yaml``."""
-        recording = load_recording(self.recording_path, stream_name=self.stream_name)
+        recording = load_recording(
+            self.recording_path,
+            stream_name=self.stream_name,
+            probe_path=self.probe_path,
+        )
 
         if recording.get_num_segments() != 1:
             raise ValueError(
@@ -136,7 +144,10 @@ class InputDataStep:
 
     @classmethod
     def get_shank_ids(
-        cls, recording_path: str | Path, stream_name: str | None = None
+        cls,
+        recording_path: str | Path,
+        stream_name: str | None = None,
+        probe_path: str | Path | None = None,
     ) -> list[str]:
         """Return the shank IDs of a session's recording.
 
@@ -146,13 +157,17 @@ class InputDataStep:
             Path to the session's recording.
         stream_name
             Recording stream name, or None to select the AP stream automatically.
+        probe_path
+            A probe file to attach to the recording, or None.
 
         Returns
         -------
         shank_ids
             One ID per ``group``, or ``["0"]`` for a recording without groups.
         """
-        recording = load_recording(recording_path, stream_name=stream_name)
+        recording = load_recording(
+            recording_path, stream_name=stream_name, probe_path=probe_path
+        )
 
         return list(_split_by_shank(recording))
 
