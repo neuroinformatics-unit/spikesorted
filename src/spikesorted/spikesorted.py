@@ -11,6 +11,7 @@ def run_spikesorted(
     dry_run: bool = False,
     n_jobs_local: int = 1,
     slurm_config: str | Path | None = None,
+    stream_name: str | None = None,
 ) -> int:
     """Run the pipeline on saved recordings.
 
@@ -58,6 +59,11 @@ def run_spikesorted(
         None runs locally. The profile controls concurrent jobs, per-rule
         threads and Slurm resources. SpikeInterface uses each rule's threads
         as its worker count.
+
+    stream_name
+        Recording stream name, applied to all sessions. None selects the SpikeGLX
+        AP stream or a unique Open Ephys stream ending in ``-AP``. Other Open
+        Ephys streams require an explicit name. Ignored for saved SI recordings.
 
     Returns
     -------
@@ -108,6 +114,9 @@ def run_spikesorted(
 
     arguments.extend(["--config", str(config_path), "--output", str(output_path)])
     arguments.extend(["--n-jobs-local", str(n_jobs_local)])
+
+    if stream_name is not None:
+        arguments.extend(["--stream-name", stream_name])
 
     if slurm_config is not None:
         arguments.extend(["--slurm", str(slurm_config)])

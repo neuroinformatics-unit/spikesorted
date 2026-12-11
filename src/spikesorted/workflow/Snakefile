@@ -6,6 +6,7 @@ as command-line arguments:
 - ``output_path``: the subject folder all outputs are written below.
 - ``config_path``: the user's pipeline config.
 - ``sessions``: session name to recording path.
+- ``stream_name``: optional recording stream name, shared by all sessions.
 - ``n_jobs_local``: local CPU workers; omitted for Slurm runs, whose
   CPU allocations come from the execution profile's ``cpus_per_task`` resource.
 
@@ -51,7 +52,9 @@ SESSION_NAMES = tuple(sorted(SESSION_RECORDING_PATHS.keys()))
 SESSION_SHANK_NAMES = []
 for session_name in SESSION_NAMES:
     recording_path = SESSION_RECORDING_PATHS[session_name]
-    for shank_id in InputDataStep.get_shank_ids(recording_path):
+    for shank_id in InputDataStep.get_shank_ids(
+        recording_path, stream_name=config.get("stream_name")
+    ):
         SESSION_SHANK_NAMES.append({"session": session_name, "shank": shank_id})
 
 SHANK_IDS = sorted({session_shank["shank"] for session_shank in SESSION_SHANK_NAMES})

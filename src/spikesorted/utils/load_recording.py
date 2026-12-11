@@ -11,7 +11,9 @@ import spikeinterface.extractors as se
 _SPIKEINTERFACE_SUFFIXES = (".json", ".pkl", ".pickle")
 
 
-def load_recording(recording_path: str | Path) -> sic.BaseRecording:
+def load_recording(
+    recording_path: str | Path, stream_name: str | None = None
+) -> sic.BaseRecording:
     """Open a recording saved by SpikeInterface, SpikeGLX or Open Ephys.
 
     The format is worked out from the path:
@@ -21,7 +23,8 @@ def load_recording(recording_path: str | Path) -> sic.BaseRecording:
     - SpikeGLX: an ``*.imec<N>.ap.bin`` file, or a folder containing one. The
       AP stream is used.
     - Open Ephys: a folder containing a ``Record Node`` folder or a
-      ``structure.oebin`` file. The AP stream is used when there are several.
+      ``structure.oebin`` file. A unique stream ending in ``-AP`` is used;
+      other stream names must be supplied explicitly.
 
     Folders are searched recursively and must contain exactly one recording.
     A saved SpikeInterface folder or an Open Ephys folder containing
@@ -31,6 +34,9 @@ def load_recording(recording_path: str | Path) -> sic.BaseRecording:
     ----------
     recording_path
         Path to the recording.
+    stream_name
+        Explicit stream name, or None to select the AP stream automatically.
+        Ignored for saved SpikeInterface recordings.
 
     Returns
     -------
@@ -56,10 +62,10 @@ def load_recording(recording_path: str | Path) -> sic.BaseRecording:
         return si.load(recording_path)
 
     if _is_spikeglx_recording(recording_path):
-        return _read_spikeglx(recording_path)
+        return _read_spikeglx(recording_path, stream_name)
 
     if _is_openephys_recording(recording_path):
-        return _read_openephys(recording_path)
+        return _read_openephys(recording_path, stream_name)
 
     raise ValueError(
         f"Cannot work out the recording format of {recording_path}. Supported "
@@ -156,19 +162,32 @@ def _is_spikeglx_ap_file(file_path: Path) -> bool:
     )
 
 
-def _read_spikeglx(recording_path: Path) -> sic.BaseRecording:
-    """Read the AP stream of a SpikeGLX recording.
+def _read_spikeglx(
+    recording_path: Path, stream_name: str | None = None
+) -> sic.BaseRecording:
+    """Read the selected stream of a SpikeGLX recording.
 
     Parameters
     ----------
     recording_path
         A SpikeGLX AP file, or a folder containing the recording.
+    stream_name
+        Explicit stream name, or None to use the AP stream.
 
     Returns
     -------
     recording
-        The AP stream.
+        The selected stream.
     """
+    if stream_name is not None:
+        if recording_path.is_file():
+            recording_path = recording_path.parent
+        stream_names, _ = se.get_neo_streams("spikeglx", recording_path)
+        stream_name = _select_recording_stream(
+            recording_path, stream_names, ".ap", stream_name
+        )
+        return se.read_spikeglx(recording_path, stream_name=stream_name)
+
     if recording_path.is_file():
         # e.g. run_g0_t0.imec0.ap.bin is stream "imec0.ap" of its folder.
         name_parts = recording_path.name.split(".")
@@ -176,7 +195,7 @@ def _read_spikeglx(recording_path: Path) -> sic.BaseRecording:
         return se.read_spikeglx(recording_path.parent, stream_id=stream_id)
 
     _, stream_ids = se.get_neo_streams("spikeglx", recording_path)
-    stream_id = _get_ap_stream(recording_path, stream_ids, ".ap")
+    stream_id = _select_recording_stream(recording_path, stream_ids, ".ap")
     return se.read_spikeglx(recording_path, stream_id=stream_id)
 
 
@@ -201,31 +220,37 @@ def _is_openephys_recording(recording_path: Path) -> bool:
     return any(recording_path.rglob("Record Node*"))
 
 
-def _read_openephys(recording_path: Path) -> sic.BaseRecording:
-    """Read the AP stream of an Open Ephys recording.
+def _read_openephys(
+    recording_path: Path, stream_name: str | None = None
+) -> sic.BaseRecording:
+    """Read the selected stream of an Open Ephys recording.
 
     Parameters
     ----------
     recording_path
         The Open Ephys recording folder.
+    stream_name
+        Explicit stream name, or None to use a unique stream ending in ``-AP``.
 
     Returns
     -------
     recording
-        The only stream, or the AP stream when there are several.
+        The selected stream.
     """
     stream_names, _ = se.get_neo_streams("openephysbinary", recording_path)
-    if len(stream_names) == 1:
-        return se.read_openephys(recording_path, stream_name=stream_names[0])
-
-    stream_name = _get_ap_stream(recording_path, stream_names, "-AP")
+    stream_name = _select_recording_stream(
+        recording_path, stream_names, "-AP", stream_name
+    )
     return se.read_openephys(recording_path, stream_name=stream_name)
 
 
-def _get_ap_stream(
-    recording_path: Path, stream_names: list[str], ap_suffix: str
+def _select_recording_stream(
+    recording_path: Path,
+    stream_names: list[str],
+    ap_suffix: str,
+    stream_name: str | None = None,
 ) -> str:
-    """Return the one stream whose name ends with the AP suffix.
+    """Select an explicit stream or the unique stream with the AP suffix.
 
     Parameters
     ----------
@@ -235,17 +260,28 @@ def _get_ap_stream(
         The recording's stream names or IDs.
     ap_suffix
         The ending that marks an AP stream, e.g. ``".ap"`` or ``"-AP"``.
+    stream_name
+        Explicit stream name, or None to select by suffix.
 
     Returns
     -------
     stream_name
-        The AP stream.
+        The explicit stream when given, otherwise the AP stream.
     """
-    ap_stream_names = [name for name in stream_names if name.endswith(ap_suffix)]
-    if len(ap_stream_names) != 1:
-        raise ValueError(
-            f"Expected one AP stream in {recording_path}, but found "
-            f"{ap_stream_names} (all streams: {stream_names}). Recordings with "
-            "several probes are not supported yet."
+    if stream_name is not None:
+        if stream_name in stream_names:
+            return stream_name
+        selection_error = f"Stream {stream_name!r} was not found"
+    else:
+        ap_stream_names = [name for name in stream_names if name.endswith(ap_suffix)]
+        if len(ap_stream_names) == 1:
+            return ap_stream_names[0]
+        selection_error = (
+            f"Expected one AP stream ending in {ap_suffix!r}, found {ap_stream_names}"
         )
-    return ap_stream_names[0]
+
+    raise ValueError(
+        f"{selection_error} in {recording_path}. Available streams: {stream_names}. "
+        'Select a recording stream with --stream-name "NAME" '
+        '(or stream_name="NAME" in run_spikesorted()).'
+    )
