@@ -509,6 +509,40 @@ def format_run_status(report: RunStatusReport) -> str:
     lines.append(f"Execution: {execution_name}")
     lines.append(f"Lock: {report.lock_state}")
 
+    lines.extend(_format_job_lines(report, latest_run))
+
+    lines.extend(report.slurm_messages)
+
+    if report.is_slurm_run:
+        lines.append(
+            "Scheduler states describe submitted jobs, not coordinator liveness."
+        )
+    elif latest_run.outcome == NOT_RECORDED_OUTCOME:
+        lines.append("May still be running or interrupted, processes were not checked.")
+
+    lines.append("Files and locks alone do not establish completion or cancellation.")
+
+    return "\n".join(lines)
+
+
+def _format_job_lines(report: RunStatusReport, latest_run: RunStatus) -> list[str]:
+    """Format the latest run's completed, unfinished and submitted jobs.
+
+    Parameters
+    ----------
+    report
+        The report from ``inspect_run_status``.
+    latest_run
+        The report's latest run.
+
+    Returns
+    -------
+    lines
+        One line per job or Slurm submission, with output paths indented
+        below their job.
+    """
+    lines = []
+
     if latest_run.last_completed is not None:
         last_completed_job = latest_run.jobs[latest_run.last_completed]
         lines.append(f"Last completed job: {_job_label(last_completed_job)}")
@@ -533,18 +567,7 @@ def format_run_status(report: RunStatusReport) -> str:
             slurm_state = report.slurm_states.get(slurm_id, "Unknown")
             lines.append(f"Slurm {slurm_id} ({job.rule}): {slurm_state}")
 
-    lines.extend(report.slurm_messages)
-
-    if report.is_slurm_run:
-        lines.append(
-            "Scheduler states describe submitted jobs, not coordinator liveness."
-        )
-    elif latest_run.outcome == NOT_RECORDED_OUTCOME:
-        lines.append("May still be running or interrupted, processes were not checked.")
-
-    lines.append("Files and locks alone do not establish completion or cancellation.")
-
-    return "\n".join(lines)
+    return lines
 
 
 def _job_label(job: JobStatus) -> str:

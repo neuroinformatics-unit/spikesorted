@@ -276,9 +276,7 @@ def _select_recording_stream(
         ap_stream_names = [name for name in stream_names if name.endswith(ap_suffix)]
         if len(ap_stream_names) == 1:
             return ap_stream_names[0]
-        selection_error = (
-            f"Expected one AP stream ending in {ap_suffix!r}, found {ap_stream_names}"
-        )
+        selection_error = "Could not automatically select the AP stream"
 
     raise ValueError(
         f"{selection_error} in {recording_path}. Available streams: {stream_names}. "
