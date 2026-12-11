@@ -89,7 +89,7 @@ def main(argv: list[str] | None = None) -> int:
             "runs the pipeline on Slurm. "
             "Inspect existing runs with: spikesorted status OUTPUT_FOLDER. "
             "Report a failed Slurm job's error with: "
-            "spikesorted find-error OUTPUT_FOLDER SLURM_JOB_ID. "
+            "spikesorted find-error SLURM_JOB_ID. "
             "Copy the default configs into the current folder with: "
             "spikesorted setup-default-project"
         ),
@@ -482,8 +482,9 @@ def _run_find_error_command(find_error_arguments: list[str]) -> int:
     """Print the error from a failed Slurm job's log.
 
     Use the Slurm job ID from Snakemake's ``submitted with SLURM jobid`` or
-    ``Error in rule`` messages. The job's log is found below the output
-    folder, and its Python error is printed without the rest of the log.
+    ``Error in rule`` messages. The job's log is found in the output folders
+    at or below the current folder, and its Python error is printed without
+    the rest of the log.
 
     Parameters
     ----------
@@ -499,7 +500,7 @@ def _run_find_error_command(find_error_arguments: list[str]) -> int:
     --------
     .. code-block:: console
 
-        spikesorted find-error /derivatives/sub-001 4461771
+        spikesorted find-error 4461771
     """
     from spikesorted.find_error import (
         find_slurm_log,
@@ -509,9 +510,11 @@ def _run_find_error_command(find_error_arguments: list[str]) -> int:
 
     find_error_parser = argparse.ArgumentParser(
         prog="spikesorted find-error",
-        description="Report the error from a failed Slurm job's log.",
+        description=(
+            "Report the error from a failed Slurm job's log. Run from the "
+            "output folder, or any folder above it."
+        ),
     )
-    find_error_parser.add_argument("output", type=Path, help="Subject output folder.")
     find_error_parser.add_argument(
         "slurm_job_id",
         metavar="SLURM_JOB_ID",
@@ -519,14 +522,15 @@ def _run_find_error_command(find_error_arguments: list[str]) -> int:
     )
     parsed_arguments = find_error_parser.parse_args(find_error_arguments)
 
-    output_path = parsed_arguments.output.absolute()
+    search_path = Path.cwd()
     slurm_job_id = parsed_arguments.slurm_job_id
 
-    log_path = find_slurm_log(output_path, slurm_job_id)
+    log_path = find_slurm_log(search_path, slurm_job_id)
     if log_path is None:
         find_error_parser.error(
-            f"No log for Slurm job {slurm_job_id} below {output_path}. Logs of "
-            "successful jobs are removed when they finish."
+            f"No log for Slurm job {slurm_job_id} in the output folders at or "
+            f"below {search_path}. Logs of successful jobs are removed when "
+            "they finish."
         )
 
     job_error = read_job_error(log_path)

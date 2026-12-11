@@ -1,5 +1,6 @@
 """Find and report the error in a failed Slurm job's Snakemake log."""
 
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -36,16 +37,18 @@ class JobError:
     last_log_lines: list[str] = field(default_factory=list)
 
 
-def find_slurm_log(output_path: Path, slurm_job_id: str) -> Path | None:
-    """Find a Slurm job's log below a subject output folder.
+def find_slurm_log(search_path: Path, slurm_job_id: str) -> Path | None:
+    """Find a Slurm job's log in the output folders at or below a folder.
 
-    The Slurm executor writes each job's log to
+    An output folder is one holding a ``.snakemake`` folder. The Slurm
+    executor writes each job's log there, to
     ``.snakemake/slurm_logs/rule_<rule>/<wildcards>/<Slurm job ID>.log``.
 
     Parameters
     ----------
-    output_path
-        The subject folder.
+    search_path
+        The folder to search. It can be an output folder or any folder
+        above one.
     slurm_job_id
         The Slurm job ID, as in ``submitted with SLURM jobid 4461771``.
 
@@ -54,13 +57,21 @@ def find_slurm_log(output_path: Path, slurm_job_id: str) -> Path | None:
     log_path
         The job's log, or None when there is no log for the ID.
     """
-    slurm_logs_path = output_path / ".snakemake" / "slurm_logs"
+    for folder_path, subfolder_names, _ in os.walk(search_path):
+        if ".snakemake" not in subfolder_names:
+            continue
 
-    log_paths = sorted(slurm_logs_path.rglob(f"{slurm_job_id}.log"))
-    if len(log_paths) == 0:
-        return None
+        slurm_logs_path = Path(folder_path) / ".snakemake" / "slurm_logs"
 
-    return log_paths[0]
+        log_paths = sorted(slurm_logs_path.rglob(f"{slurm_job_id}.log"))
+        if len(log_paths) > 0:
+            return log_paths[0]
+
+        # The rest of an output folder is step outputs, which can hold many
+        # files and are not searched.
+        subfolder_names.clear()
+
+    return None
 
 
 def read_job_error(log_path: Path) -> JobError:
