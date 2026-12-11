@@ -208,8 +208,7 @@ def find_error(slurm_job_id: str | int, output_path: str | Path | None = None) -
 def show_log(slurm_job_id: str | int, output_path: str | Path | None = None) -> int:
     """Print a Slurm job's log as written so far.
 
-    Use this to see what a running job has printed. The log of a job that
-    finished successfully is removed, so it can no longer be shown.
+    Use this to see what a running or finished job has printed.
 
     Parameters
     ----------

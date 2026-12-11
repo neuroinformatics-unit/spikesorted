@@ -241,6 +241,8 @@ def main(argv: list[str] | None = None) -> int:
     ]
     if slurm_path is not None:
         snakemake_command.extend(["--executor", "slurm", "--profile", slurm_path])
+        # Keep the logs of jobs that succeed, so show-log can still read them.
+        snakemake_command.append("--slurm-keep-successful-logs")
     else:
         snakemake_command.extend(["--cores", str(cli_arguments.n_jobs_local)])
 
@@ -250,6 +252,58 @@ def main(argv: list[str] | None = None) -> int:
     if cli_arguments.until:
         until_steps = _get_until_steps(cli_arguments.until, pipeline_config)
         snakemake_command.extend(["--until", *until_steps])
+
+    return _run_snakemake(snakemake_command, output_path)
+
+
+def _run_snakemake(snakemake_command: list[str], output_path: Path) -> int:
+    """Run Snakemake, removing a leftover lock and retrying when one blocks it.
+
+    A run that is killed leaves the output folder locked, and Snakemake then
+    refuses to start. When the run's log records this, the folder is unlocked
+    and the command is run once more. A lock held by a run that is still
+    active is removed too, so users must not start two runs on one output
+    folder.
+
+    Parameters
+    ----------
+    snakemake_command
+        The Snakemake command and its arguments.
+    output_path
+        The subject folder, absolute.
+
+    Returns
+    -------
+    exit_code
+        Snakemake's exit code, from the second run when the command was
+        retried.
+    """
+    log_folder_path = output_path / ".snakemake" / "log"
+    previous_log_paths = set(log_folder_path.glob("*.snakemake.log"))
+
+    exit_code = subprocess.run(snakemake_command, check=False).returncode
+    if exit_code == 0:
+        return exit_code
+
+    current_log_paths = set(log_folder_path.glob("*.snakemake.log"))
+    new_log_paths = sorted(current_log_paths - previous_log_paths)
+    if len(new_log_paths) == 0:
+        return exit_code
+
+    log_text = new_log_paths[-1].read_text(encoding="utf-8", errors="replace")
+    if "LockException:" not in log_text:
+        return exit_code
+
+    print(
+        f"The output folder is locked: {output_path}. Assuming the lock was "
+        "left by a cancelled or killed run, unlocking it and running again.",
+        file=sys.stderr,
+        flush=True,
+    )
+    unlock_command = [*snakemake_command, "--unlock"]
+    unlock_exit_code = subprocess.run(unlock_command, check=False).returncode
+    if unlock_exit_code != 0:
+        return exit_code
 
     return subprocess.run(snakemake_command, check=False).returncode
 
@@ -726,8 +780,7 @@ def _find_slurm_log_from_arguments(
         command_parser.error(
             f"No log for Slurm job {slurm_job_id} in the output folders at or "
             f"below {search_path}. Pass the output folder with --output-path. A "
-            "job waiting in the queue has no log yet, and logs of successful "
-            "jobs are removed when they finish."
+            "job waiting in the queue has no log yet."
         )
 
     return slurm_job_id, log_path
