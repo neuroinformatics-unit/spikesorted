@@ -9,11 +9,13 @@ if TYPE_CHECKING:
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 SNAKEFILE_PATH = Path(__file__).parent / "workflow" / "Snakefile"
+DEFAULT_CONFIGS_PATH = Path(__file__).parent / "configs" / "defaults"
 
 # Top-level options of a Snakemake profile, used to recognise a Slurm config.
 SLURM_CONFIG_KEYS = (
@@ -71,6 +73,9 @@ def main(argv: list[str] | None = None) -> int:
     if len(arguments) > 0 and arguments[0] == "status":
         return _run_status_command(arguments[1:])
 
+    if len(arguments) > 0 and arguments[0] == "setup-default-project":
+        return _run_setup_default_project_command(arguments[1:])
+
     parser = argparse.ArgumentParser(
         prog="spikesorted",
         description="Run the spikesorted pipeline on one subject's sessions.",
@@ -78,7 +83,9 @@ def main(argv: list[str] | None = None) -> int:
             "Without --config, the current folder must hold exactly one "
             "pipeline YAML config. It may hold one Slurm YAML config, which "
             "runs the pipeline on Slurm. "
-            "Inspect existing runs with: spikesorted status OUTPUT_FOLDER"
+            "Inspect existing runs with: spikesorted status OUTPUT_FOLDER. "
+            "Copy the default configs into the current folder with: "
+            "spikesorted setup-default-project"
         ),
     )
     parser.add_argument(
@@ -302,6 +309,58 @@ def _find_configs_in_folder(
         slurm_config = str(slurm_config_paths[0])
 
     return pipeline_config_paths[0], slurm_config
+
+
+def _run_setup_default_project_command(setup_arguments: list[str]) -> int:
+    """Copy the default pipeline and Slurm configs into the current folder.
+
+    The pipeline can then be run from that folder without ``--config``. An
+    existing file with the same name as a default config is never overwritten.
+
+    Parameters
+    ----------
+    setup_arguments
+        The command-line arguments after ``setup-default-project``.
+
+    Returns
+    -------
+    exit_code
+        Zero once the configs are copied.
+
+    Examples
+    --------
+    .. code-block:: console
+
+        spikesorted setup-default-project
+    """
+    setup_parser = argparse.ArgumentParser(
+        prog="spikesorted setup-default-project",
+        description=(
+            "Copy the default Kilosort4 pipeline config and Slurm config "
+            "into the current folder."
+        ),
+    )
+    setup_parser.parse_args(setup_arguments)
+
+    project_path = Path.cwd()
+    default_config_paths = sorted(DEFAULT_CONFIGS_PATH.glob("*.yaml"))
+
+    existing_config_names = []
+    for default_config_path in default_config_paths:
+        if (project_path / default_config_path.name).exists():
+            existing_config_names.append(default_config_path.name)
+
+    if len(existing_config_names) > 0:
+        setup_parser.error(
+            f"{project_path} already contains {existing_config_names}. "
+            "Move or rename them before copying the defaults."
+        )
+
+    for default_config_path in default_config_paths:
+        shutil.copyfile(default_config_path, project_path / default_config_path.name)
+        print(f"Copied {default_config_path.name} to {project_path}")
+
+    return 0
 
 
 def _run_status_command(status_arguments: list[str]) -> int:
