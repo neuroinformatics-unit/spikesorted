@@ -77,12 +77,6 @@ def main(argv: list[str] | None = None) -> int:
         help="The subject folder to write outputs to, e.g. derivatives/sub-001.",
     )
     parser.add_argument(
-        "--n-jobs-local",
-        type=int,
-        default=1,
-        help="Number of local CPU workers (default: 1). Ignored with --slurm.",
-    )
-    parser.add_argument(
         "--slurm",
         metavar="CONFIG",
         help="Native Snakemake Slurm profile, passed through unchanged.",
@@ -99,6 +93,12 @@ def main(argv: list[str] | None = None) -> int:
             "Stopping at bad_channel_detection includes bad_channel_union "
             "when combine_sessions is enabled."
         ),
+    )
+    parser.add_argument(
+        "--n-jobs-local",
+        type=int,
+        default=1,
+        help="Number of local CPU workers (default: 1). Ignored with --slurm.",
     )
     parser.add_argument(
         "--dry-run",
