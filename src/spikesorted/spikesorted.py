@@ -1,7 +1,5 @@
 from pathlib import Path
 
-from spikesorted.cli import main as cli_main
-
 
 def run_spikesorted(
     recordings: list[tuple[str | Path, str] | Path | str] | Path | str,
@@ -10,8 +8,9 @@ def run_spikesorted(
     until: str | None = None,
     dry_run: bool = False,
     n_jobs_local: int = 1,
-    slurm_config: str | Path | None = None,
+    slurm_path: str | Path | None = None,
     stream_name: str | None = None,
+    probe_path: str | Path | None = None,
 ) -> int:
     """Run the pipeline on saved recordings.
 
@@ -53,8 +52,8 @@ def run_spikesorted(
         Whether to list the jobs without executing them.
     n_jobs_local
         Number of local CPU workers. Defaults to 1. Ignored when
-        ``slurm_config`` is supplied.
-    slurm_config
+        ``slurm_path`` is supplied.
+    slurm_path
         Slurm Snakemake profile YAML path or name, e.g. ``"default.yaml"``.
         None runs locally. The profile controls concurrent jobs, per-rule
         threads and Slurm resources. SpikeInterface uses each rule's threads
@@ -64,6 +63,12 @@ def run_spikesorted(
         Recording stream name, applied to all sessions. None selects the SpikeGLX
         AP stream or a unique Open Ephys stream ending in ``-AP``. Other Open
         Ephys streams require an explicit name. Ignored for saved SI recordings.
+
+    probe_path
+        A probeinterface ``.json`` or ``.prb`` file to attach to all sessions'
+        recordings. Use when the recordings have no probe, for example Open
+        Ephys recordings that are not Neuropixels. None keeps the probe each
+        recording was loaded with.
 
     Returns
     -------
@@ -96,7 +101,7 @@ def run_spikesorted(
     ...     recordings=[("/ceph/project/rawdata/ses-001", "ses-001")],
     ...     config_path="config.yaml",
     ...     output_path="/ceph/project/derivatives/sub-001",
-    ...     slurm_config="examples/slurm_swc.yaml",
+    ...     slurm_path="examples/slurm_swc.yaml",
     ... )
     """
     if not isinstance(recordings, list):
@@ -112,20 +117,26 @@ def run_spikesorted(
 
     arguments = ["--sessions", *session_arguments]
 
-    arguments.extend(["--config", str(config_path), "--output", str(output_path)])
+    arguments.extend(["--config-path", str(config_path)])
+    arguments.extend(["--output-path", str(output_path)])
     arguments.extend(["--n-jobs-local", str(n_jobs_local)])
 
     if stream_name is not None:
         arguments.extend(["--stream-name", stream_name])
 
-    if slurm_config is not None:
-        arguments.extend(["--slurm", str(slurm_config)])
+    if probe_path is not None:
+        arguments.extend(["--probe-path", str(probe_path)])
+
+    if slurm_path is not None:
+        arguments.extend(["--slurm-path", str(slurm_path)])
 
     if until:
         arguments.extend(["--until", until])
 
     if dry_run:
         arguments.append("--dry-run")
+
+    from spikesorted.cli import main as cli_main
 
     return cli_main(arguments)
 
@@ -153,7 +164,9 @@ def show_status(output_path: str | Path) -> int:
 
     >>> show_status("/ceph/project/derivatives/sub-001")
     """
-    return cli_main(["status", str(output_path)])
+    from spikesorted.cli import main as cli_main
+
+    return cli_main(["status", "--output-path", str(output_path)])
 
 
 def find_error(slurm_job_id: str | int, output_path: str | Path | None = None) -> int:
@@ -185,7 +198,9 @@ def find_error(slurm_job_id: str | int, output_path: str | Path | None = None) -
     arguments = ["find-error", str(slurm_job_id)]
 
     if output_path is not None:
-        arguments.extend(["--output", str(output_path)])
+        arguments.extend(["--output-path", str(output_path)])
+
+    from spikesorted.cli import main as cli_main
 
     return cli_main(arguments)
 
@@ -219,6 +234,8 @@ def show_log(slurm_job_id: str | int, output_path: str | Path | None = None) -> 
     arguments = ["show-log", str(slurm_job_id)]
 
     if output_path is not None:
-        arguments.extend(["--output", str(output_path)])
+        arguments.extend(["--output-path", str(output_path)])
+
+    from spikesorted.cli import main as cli_main
 
     return cli_main(arguments)

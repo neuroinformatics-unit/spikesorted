@@ -61,14 +61,14 @@ def main(argv: list[str] | None = None) -> int:
     .. code-block:: console
 
         spikesorted --sessions ses-001=/data/ses-001/recording \\
-            --config config.yaml --output /derivatives/sub-001
+            --config-path config.yaml --output-path /derivatives/sub-001
 
-    Without ``--config``, the configs are found in the current folder:
+    Without ``--config-path``, the configs are found in the current folder:
 
     .. code-block:: console
 
         spikesorted --sessions ses-001=/data/ses-001/recording \\
-            --output /derivatives/sub-001
+            --output-path /derivatives/sub-001
     """
     arguments = sys.argv[1:] if argv is None else argv
     subcommands = {
@@ -85,14 +85,15 @@ def main(argv: list[str] | None = None) -> int:
         prog="spikesorted",
         description="Run the spikesorted pipeline on one subject's sessions.",
         epilog=(
-            "Without --config, the current folder must hold exactly one "
+            "Without --config-path, the current folder must hold exactly one "
             "pipeline YAML config. It may hold one Slurm YAML config, which "
             "runs the pipeline on Slurm. "
-            "Inspect existing runs with: spikesorted status OUTPUT_FOLDER. "
+            "Inspect existing runs with: "
+            "spikesorted status --output-path OUTPUT_FOLDER. "
             "Report a failed Slurm job's error with: "
-            "spikesorted find-error SLURM_JOB_ID --output OUTPUT_FOLDER. "
+            "spikesorted find-error SLURM_JOB_ID --output-path OUTPUT_FOLDER. "
             "Show a Slurm job's log so far with: "
-            "spikesorted show-log SLURM_JOB_ID --output OUTPUT_FOLDER. "
+            "spikesorted show-log SLURM_JOB_ID --output-path OUTPUT_FOLDER. "
             "Copy the default configs into the current folder with: "
             "spikesorted setup-default-project"
         ),
@@ -118,7 +119,16 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     parser.add_argument(
-        "--config",
+        "--probe-path",
+        type=Path,
+        help=(
+            "Probe file to attach to all sessions' recordings: a probeinterface "
+            ".json or a .prb file. Use when the recording has no probe, e.g. "
+            "Open Ephys recordings that are not Neuropixels."
+        ),
+    )
+    parser.add_argument(
+        "--config-path",
         type=Path,
         help=(
             "Path to the pipeline YAML config. When omitted, the pipeline and "
@@ -126,17 +136,16 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     parser.add_argument(
-        "--output",
+        "--output-path",
         required=True,
         type=Path,
         help="The subject folder to write outputs to, e.g. derivatives/sub-001.",
     )
     parser.add_argument(
-        "--slurm",
-        metavar="CONFIG",
+        "--slurm-path",
         help=(
             "Native Snakemake Slurm profile, passed through unchanged. "
-            "Requires --config."
+            "Requires --config-path."
         ),
     )
     parser.add_argument(
@@ -156,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
         "--n-jobs-local",
         type=int,
         default=1,
-        help="Number of local CPU workers (default: 1). Ignored with --slurm.",
+        help="Number of local CPU workers (default: 1). Ignored with --slurm-path.",
     )
     parser.add_argument(
         "--dry-run",
@@ -176,16 +185,16 @@ def main(argv: list[str] | None = None) -> int:
     cli_arguments = parser.parse_args(argv)
 
     if cli_arguments.sbatch:
-        _, slurm_config = _get_config_paths(parser, cli_arguments)
+        _, slurm_path = _get_config_paths(parser, cli_arguments)
 
-        if slurm_config is None:
+        if slurm_path is None:
             parser.error(
-                "--sbatch requires a Slurm config. Pass one with --slurm, or "
-                "keep one in the current folder when omitting --config."
+                "--sbatch requires a Slurm config. Pass one with --slurm-path, or "
+                "keep one in the current folder when omitting --config-path."
             )
 
         return _submit_with_sbatch(
-            arguments, cli_arguments.output.absolute(), slurm_config
+            arguments, cli_arguments.output_path.absolute(), slurm_path
         )
 
     # Defer heavy imports until arguments are parsed, so basic calls like
@@ -193,28 +202,24 @@ def main(argv: list[str] | None = None) -> int:
     from spikesorted.steps.sorting.sorter_installation import ensure_sorter_installed
     from spikesorted.utils.utils import load_pipeline_config
 
-    print("Running spikesorted...")
+    output_path = cli_arguments.output_path.absolute()
 
-    output_path = cli_arguments.output.absolute()
-
-    config_path, slurm_config = _get_config_paths(parser, cli_arguments)
+    config_path, slurm_path = _get_config_paths(parser, cli_arguments)
 
     # Validate the config before writing anything.
     pipeline_config = load_pipeline_config(config_path)
 
     _validate_until_steps(parser, cli_arguments.until or [], pipeline_config)
 
-    # Check or install the sorter on this machine, before any job runs.
     if not cli_arguments.dry_run:
+        print("Running spikesorted...")
+
+        # Check or install the sorter on this machine, before any job runs.
         ensure_sorter_installed(pipeline_config["sorting"]["sorter"])
 
     recording_paths = _get_recording_paths(parser, cli_arguments.sessions)
 
-    execution_config = []
-    if cli_arguments.stream_name is not None:
-        execution_config.append(f"stream_name={cli_arguments.stream_name}")
-    if slurm_config is None:
-        execution_config.append(f"n_jobs_local={cli_arguments.n_jobs_local}")
+    execution_config = _get_execution_config(cli_arguments, slurm_path)
 
     snakemake_command = [
         sys.executable,
@@ -234,8 +239,8 @@ def main(argv: list[str] | None = None) -> int:
         "--persistence-backend",
         "db",
     ]
-    if slurm_config is not None:
-        snakemake_command.extend(["--executor", "slurm", "--profile", slurm_config])
+    if slurm_path is not None:
+        snakemake_command.extend(["--executor", "slurm", "--profile", slurm_path])
     else:
         snakemake_command.extend(["--cores", str(cli_arguments.n_jobs_local)])
 
@@ -265,21 +270,58 @@ def _get_config_paths(
     -------
     config_path
         Absolute path to the pipeline config.
-    slurm_config
+    slurm_path
         The Slurm config, or None to run locally.
     """
-    if cli_arguments.config is None:
-        if cli_arguments.slurm is not None:
+    if cli_arguments.config_path is None:
+        if cli_arguments.slurm_path is not None:
             parser.error(
-                "--slurm requires --config. Omit both to find the configs in "
+                "--slurm-path requires --config-path. Omit both to find the configs in "
                 "the current folder."
             )
-        config_path, slurm_config = _find_configs_in_folder(parser, Path.cwd())
+        config_path, slurm_path = _find_configs_in_folder(parser, Path.cwd())
     else:
-        config_path = cli_arguments.config.absolute()
-        slurm_config = cli_arguments.slurm
+        config_path = cli_arguments.config_path.absolute()
+        slurm_path = cli_arguments.slurm_path
 
-    return config_path, slurm_config
+    return config_path, slurm_path
+
+
+def _get_execution_config(
+    cli_arguments: argparse.Namespace, slurm_path: str | None
+) -> list[str]:
+    """Return the optional ``NAME=VALUE`` entries of the workflow's config.
+
+    Parameters
+    ----------
+    cli_arguments
+        The parsed command-line arguments.
+    slurm_path
+        The Slurm config, or None to run locally.
+
+    Returns
+    -------
+    execution_config
+        The stream name and probe file when given, the local worker count
+        for local runs, and the latest ``--until`` step, which limits the
+        recording checks to the steps that will run.
+    """
+    execution_config = []
+    if cli_arguments.stream_name is not None:
+        execution_config.append(f"stream_name={cli_arguments.stream_name}")
+    if cli_arguments.probe_path is not None:
+        probe_path = cli_arguments.probe_path.absolute()
+        execution_config.append(f"probe_path={probe_path.as_posix()}")
+    if slurm_path is None:
+        execution_config.append(f"n_jobs_local={cli_arguments.n_jobs_local}")
+
+    if cli_arguments.until:
+        last_step_index = max(
+            PIPELINE_STEP_NAMES.index(name) for name in cli_arguments.until
+        )
+        execution_config.append(f"last_step={PIPELINE_STEP_NAMES[last_step_index]}")
+
+    return execution_config
 
 
 def _get_recording_paths(
@@ -341,7 +383,7 @@ def _get_until_steps(step_names: list[str], pipeline_config: Config) -> list[str
 
 
 def _submit_with_sbatch(
-    arguments: list[str], output_path: Path, slurm_config: str
+    arguments: list[str], output_path: Path, slurm_path: str
 ) -> int:
     """Submit the spikesorted command as a Slurm batch job.
 
@@ -356,7 +398,7 @@ def _submit_with_sbatch(
         The command-line arguments, including ``--sbatch``.
     output_path
         The subject folder, absolute.
-    slurm_config
+    slurm_path
         The Slurm config, whose default partition and runtime the job
         requests.
 
@@ -383,7 +425,7 @@ def _submit_with_sbatch(
         "sbatch",
         "--output",
         str(coordinator_logs_path / "%j.log"),
-        *_get_coordinator_sbatch_options(slurm_config),
+        *_get_coordinator_sbatch_options(slurm_path),
         "--wrap",
         job_command,
     ]
@@ -391,7 +433,7 @@ def _submit_with_sbatch(
     return subprocess.run(sbatch_command, check=False).returncode
 
 
-def _get_coordinator_sbatch_options(slurm_config: str) -> list[str]:
+def _get_coordinator_sbatch_options(slurm_path: str) -> list[str]:
     """Return the ``sbatch`` options for the coordinator job from a Slurm config.
 
     The coordinator only submits and watches jobs, so it takes the partition
@@ -400,7 +442,7 @@ def _get_coordinator_sbatch_options(slurm_config: str) -> list[str]:
 
     Parameters
     ----------
-    slurm_config
+    slurm_path
         The Slurm config. Only a YAML file with a ``default-resources``
         mapping is read, a profile given by name gives no options.
 
@@ -412,10 +454,10 @@ def _get_coordinator_sbatch_options(slurm_config: str) -> list[str]:
     """
     import yaml
 
-    if not Path(slurm_config).is_file():
+    if not Path(slurm_path).is_file():
         return []
 
-    with Path(slurm_config).open(encoding="utf-8") as file:
+    with Path(slurm_path).open(encoding="utf-8") as file:
         default_resources = yaml.safe_load(file).get("default-resources", {})
 
     if not isinstance(default_resources, dict):
@@ -456,7 +498,7 @@ def _find_configs_in_folder(
     -------
     config_path
         Path to the single pipeline config.
-    slurm_config
+    slurm_path
         Path to the single Slurm config, or None when the folder has none,
         in which case the pipeline runs locally.
     """
@@ -488,7 +530,7 @@ def _find_configs_in_folder(
         parser.error(
             f"Expected exactly one pipeline config in {folder_path}, but found "
             f"{len(pipeline_config_paths)} {pipeline_config_names}. "
-            "Keep one there, or pass --config."
+            "Keep one there, or pass --config-path."
         )
 
     if len(slurm_config_paths) > 1:
@@ -496,20 +538,20 @@ def _find_configs_in_folder(
         parser.error(
             f"Expected at most one Slurm config in {folder_path}, but found "
             f"{len(slurm_config_paths)} {slurm_config_names}. "
-            "Keep one there, or pass --config and --slurm."
+            "Keep one there, or pass --config-path and --slurm-path."
         )
 
-    slurm_config = None
+    slurm_path = None
     if len(slurm_config_paths) == 1:
-        slurm_config = str(slurm_config_paths[0])
+        slurm_path = str(slurm_config_paths[0])
 
-    return pipeline_config_paths[0], slurm_config
+    return pipeline_config_paths[0], slurm_path
 
 
 def _run_setup_default_project_command(setup_arguments: list[str]) -> int:
     """Copy the default pipeline and Slurm configs into the current folder.
 
-    The pipeline can then be run from that folder without ``--config``. An
+    The pipeline can then be run from that folder without ``--config-path``. An
     existing file with the same name as a default config is never overwritten.
 
     Parameters
@@ -563,7 +605,7 @@ def _run_find_error_command(find_error_arguments: list[str]) -> int:
 
     Use the Slurm job ID from Snakemake's ``submitted with SLURM jobid`` or
     ``Error in rule`` messages. The job's log is found in the output folders
-    at or below ``--output``, or the current folder when it is omitted, and
+    at or below ``--output-path``, or the current folder when it is omitted, and
     its Python error is printed without the rest of the log.
 
     Parameters
@@ -580,7 +622,7 @@ def _run_find_error_command(find_error_arguments: list[str]) -> int:
     --------
     .. code-block:: console
 
-        spikesorted find-error 4461771 --output /derivatives/sub-001
+        spikesorted find-error 4461771 --output-path /derivatives/sub-001
     """
     from spikesorted.find_error import format_job_error, read_job_error
 
@@ -617,7 +659,7 @@ def _run_show_log_command(show_log_arguments: list[str]) -> int:
     --------
     .. code-block:: console
 
-        spikesorted show-log 4461771 --output /derivatives/sub-001
+        spikesorted show-log 4461771 --output-path /derivatives/sub-001
     """
     _, log_path = _find_slurm_log_from_arguments(
         show_log_arguments,
@@ -635,7 +677,7 @@ def _run_show_log_command(show_log_arguments: list[str]) -> int:
 def _find_slurm_log_from_arguments(
     command_arguments: list[str], command_name: str, description: str
 ) -> tuple[str, Path]:
-    """Parse a Slurm job ID and ``--output``, and find the job's log.
+    """Parse a Slurm job ID and ``--output-path``, and find the job's log.
 
     Shared by the commands that read one Slurm job's log.
 
@@ -666,7 +708,7 @@ def _find_slurm_log_from_arguments(
         help="Slurm job ID of the job, e.g. 4461771.",
     )
     command_parser.add_argument(
-        "--output",
+        "--output-path",
         type=Path,
         default=Path.cwd(),
         help=(
@@ -676,14 +718,14 @@ def _find_slurm_log_from_arguments(
     )
     parsed_arguments = command_parser.parse_args(command_arguments)
 
-    search_path = parsed_arguments.output.absolute()
+    search_path = parsed_arguments.output_path.absolute()
     slurm_job_id = parsed_arguments.slurm_job_id
 
     log_path = find_slurm_log(search_path, slurm_job_id)
     if log_path is None:
         command_parser.error(
             f"No log for Slurm job {slurm_job_id} in the output folders at or "
-            f"below {search_path}. Pass the output folder with --output. A "
+            f"below {search_path}. Pass the output folder with --output-path. A "
             "job waiting in the queue has no log yet, and logs of successful "
             "jobs are removed when they finish."
         )
@@ -711,17 +753,19 @@ def _run_status_command(status_arguments: list[str]) -> int:
     --------
     .. code-block:: console
 
-        spikesorted status /derivatives/sub-001
+        spikesorted status --output-path /derivatives/sub-001
     """
     from spikesorted.run_status import format_run_status, inspect_run_status
 
     status_parser = argparse.ArgumentParser(
         prog="spikesorted status", description="Inspect the latest pipeline run."
     )
-    status_parser.add_argument("output", type=Path, help="Subject output folder.")
+    status_parser.add_argument(
+        "--output-path", required=True, type=Path, help="Subject output folder."
+    )
     parsed_status_arguments = status_parser.parse_args(status_arguments)
 
-    output_path = parsed_status_arguments.output.absolute()
+    output_path = parsed_status_arguments.output_path.absolute()
     if not output_path.is_dir():
         status_parser.error(f"The output folder does not exist: {output_path}")
 
