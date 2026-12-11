@@ -1,0 +1,13 @@
+jobs: 20
+
+default-resources:
+  slurm_partition: gpu
+  gres: "gpu:1"
+  cpus_per_task: 8
+  mem_mb: 40000
+  runtime: 1440
+
+set-resources:
+  sorting:
+    slurm_partition: gpu
+    gres: "gpu:1"
