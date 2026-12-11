@@ -15,6 +15,15 @@ from pathlib import Path
 
 SNAKEFILE_PATH = Path(__file__).parent / "workflow" / "Snakefile"
 
+# Top-level options of a Snakemake profile, used to recognise a Slurm config.
+SLURM_CONFIG_KEYS = (
+    "executor",
+    "jobs",
+    "default-resources",
+    "set-resources",
+    "set-threads",
+)
+
 PIPELINE_STEP_NAMES = (
     "input_data",
     "bad_channel_detection",
@@ -50,6 +59,13 @@ def main(argv: list[str] | None = None) -> int:
 
         spikesorted --sessions ses-001=/data/ses-001/recording \\
             --config config.yaml --output /derivatives/sub-001
+
+    Without ``--config``, the configs are found in the current folder:
+
+    .. code-block:: console
+
+        spikesorted --sessions ses-001=/data/ses-001/recording \\
+            --output /derivatives/sub-001
     """
     arguments = sys.argv[1:] if argv is None else argv
     if len(arguments) > 0 and arguments[0] == "status":
@@ -58,7 +74,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="spikesorted",
         description="Run the spikesorted pipeline on one subject's sessions.",
-        epilog="Inspect existing runs with: spikesorted status OUTPUT_FOLDER",
+        epilog=(
+            "Without --config, the current folder must hold exactly one "
+            "pipeline YAML config. It may hold one Slurm YAML config, which "
+            "runs the pipeline on Slurm. "
+            "Inspect existing runs with: spikesorted status OUTPUT_FOLDER"
+        ),
     )
     parser.add_argument(
         "--sessions",
@@ -73,7 +94,12 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     parser.add_argument(
-        "--config", required=True, type=Path, help="Path to the pipeline YAML config."
+        "--config",
+        type=Path,
+        help=(
+            "Path to the pipeline YAML config. When omitted, the pipeline and "
+            "Slurm configs are found in the current folder."
+        ),
     )
     parser.add_argument(
         "--output",
@@ -84,7 +110,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--slurm",
         metavar="CONFIG",
-        help="Native Snakemake Slurm profile, passed through unchanged.",
+        help=(
+            "Native Snakemake Slurm profile, passed through unchanged. "
+            "Requires --config."
+        ),
     )
     parser.add_argument(
         "--until",
@@ -119,8 +148,18 @@ def main(argv: list[str] | None = None) -> int:
 
     print("Running spikesorted...")
 
-    config_path = cli_arguments.config.absolute()
     output_path = cli_arguments.output.absolute()
+
+    if cli_arguments.config is None:
+        if cli_arguments.slurm is not None:
+            parser.error(
+                "--slurm requires --config. Omit both to find the configs in "
+                "the current folder."
+            )
+        config_path, slurm_config = _find_configs_in_folder(parser, Path.cwd())
+    else:
+        config_path = cli_arguments.config.absolute()
+        slurm_config = cli_arguments.slurm
 
     # Validate the config before writing anything.
     pipeline_config = load_pipeline_config(config_path)
@@ -141,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
         recording_paths[session_name] = recording_path.as_posix()
 
     execution_config = []
-    if cli_arguments.slurm is None:
+    if slurm_config is None:
         execution_config.append(f"n_jobs_local={cli_arguments.n_jobs_local}")
 
     snakemake_command = [
@@ -162,10 +201,8 @@ def main(argv: list[str] | None = None) -> int:
         "--persistence-backend",
         "db",
     ]
-    if cli_arguments.slurm is not None:
-        snakemake_command.extend(
-            ["--executor", "slurm", "--profile", cli_arguments.slurm]
-        )
+    if slurm_config is not None:
+        snakemake_command.extend(["--executor", "slurm", "--profile", slurm_config])
     else:
         snakemake_command.extend(["--cores", str(cli_arguments.n_jobs_local)])
 
@@ -186,6 +223,85 @@ def main(argv: list[str] | None = None) -> int:
         snakemake_command.extend(["--until", *until_steps])
 
     return subprocess.run(snakemake_command, check=False).returncode
+
+
+def _find_configs_in_folder(
+    parser: argparse.ArgumentParser, folder_path: Path
+) -> tuple[Path, str | None]:
+    """Find the pipeline config and optional Slurm config among a folder's YAML files.
+
+    Each ``.yaml`` or ``.yml`` file directly in the folder is read. A file with
+    a pipeline step section, such as ``preprocessing``, is a pipeline config.
+    A file with a Snakemake profile option, such as ``executor``, is a Slurm
+    config. Other YAML files are ignored.
+
+    Parameters
+    ----------
+    parser
+        The CLI parser, used to report an argument error.
+    folder_path
+        The folder to search, absolute.
+
+    Returns
+    -------
+    config_path
+        Path to the single pipeline config.
+    slurm_config
+        Path to the single Slurm config, or None when the folder has none,
+        in which case the pipeline runs locally.
+    """
+    import yaml
+
+    from spikesorted.validation.config_validation import Config
+
+    pipeline_config_keys = Config.__annotations__.keys()
+
+    yaml_paths = sorted([*folder_path.glob("*.yaml"), *folder_path.glob("*.yml")])
+
+    pipeline_config_paths = []
+    slurm_config_paths = []
+
+    for yaml_path in yaml_paths:
+        with yaml_path.open(encoding="utf-8") as file:
+            yaml_contents = yaml.safe_load(file)
+
+        if not isinstance(yaml_contents, dict):
+            continue
+
+        has_pipeline_section = False
+        has_slurm_option = False
+        for key in yaml_contents:
+            if key in pipeline_config_keys:
+                has_pipeline_section = True
+            if key in SLURM_CONFIG_KEYS:
+                has_slurm_option = True
+
+        if has_pipeline_section:
+            pipeline_config_paths.append(yaml_path)
+        elif has_slurm_option:
+            slurm_config_paths.append(yaml_path)
+
+    if len(pipeline_config_paths) != 1:
+        pipeline_config_names = [path.name for path in pipeline_config_paths]
+        parser.error(
+            f"Expected exactly one pipeline config in {folder_path}, but found "
+            f"{len(pipeline_config_paths)} {pipeline_config_names}. "
+            "Keep one there, or pass --config."
+        )
+
+    if len(slurm_config_paths) > 1:
+        slurm_config_names = [path.name for path in slurm_config_paths]
+        parser.error(
+            f"Expected at most one Slurm config in {folder_path}, but found "
+            f"{len(slurm_config_paths)} {slurm_config_names}. "
+            "Keep one there, or pass --config and --slurm."
+        )
+
+    slurm_config = None
+    if len(slurm_config_paths) == 1:
+        slurm_config = str(slurm_config_paths[0])
+
+    return pipeline_config_paths[0], slurm_config
 
 
 def _run_status_command(status_arguments: list[str]) -> int:
