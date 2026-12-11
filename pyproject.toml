@@ -16,6 +16,8 @@ dependencies = [
     "pandas",
     "matplotlib",
     "submitit",
+    # Support individual YAML files as execution profiles.
+    "snakemake>=9.27.2",
     # SpykingCircus2 and Lupin are implemented in SpikeInterface.
     "numba",
     "hdbscan",
@@ -40,9 +42,11 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 
-
+[project.scripts]
+spikesorted = "spikesorted.cli:main"
 
 [project.optional-dependencies]
+slurm = ["snakemake-executor-plugin-slurm"]
 dev = [
   "pytest",
   "pytest-cov",
@@ -59,14 +63,14 @@ dev = [
 [dependency-groups]
 docs = [
   "linkify-it-py",
-  "myst-parser",
+  "myst_parser",
   "nbsphinx",
   "pydata-sphinx-theme",
   "setuptools-scm",
   "sphinx",
-  "sphinx-autodoc-typehints",
-  "sphinx-design",
-  "sphinx-sitemap",
+  "sphinx_autodoc_typehints",
+  "sphinx_design",
+  "sphinx_sitemap",
 ]
 
 [build-system]
@@ -104,6 +108,8 @@ ignore = [
   "tests/test_integration/",
   "docs/",
   "docs/source/",
+  "agents/",
+  "agents/**",
 ]
 
 
@@ -146,8 +152,8 @@ per-file-ignores = { "**/tests/**" = [
 docstring-code-format = true # Also format code in docstrings
 
 [[tool.mypy.overrides]]
-# SpikeInterface does not ship a py.typed marker.
-module = ["spikeinterface", "spikeinterface.*"]
+# SpikeInterface and Snakemake do not ship py.typed markers.
+module = ["spikeinterface", "spikeinterface.*", "snakemake", "snakemake.*"]
 ignore_missing_imports = true
 
 [tool.tox]

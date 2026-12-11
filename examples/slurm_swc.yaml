@@ -1,0 +1,16 @@
+# Maximum number of simultaneous Slurm jobs.
+jobs: 20
+
+default-resources:
+  slurm_partition: cpu
+  cpus_per_task: 8
+  nodes: 1
+  tasks: 1
+  mem_mb: 40000
+  runtime: 1440  # Minutes.
+
+# Explicit GPU allocation for sorting; remove for CPU-only sorters.
+set-resources:
+  sorting:
+    slurm_partition: gpu
+    gres: "gpu:1"

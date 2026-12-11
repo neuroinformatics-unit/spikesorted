@@ -1,65 +1,173 @@
-"""Spike sorting step."""
+"""Spike sorting step for one session shank, or one shank's combined sessions."""
 
-import shutil
-import sys
-from contextlib import redirect_stdout
+from __future__ import annotations
+
 from dataclasses import dataclass
-from typing import ClassVar
+from pathlib import Path
+from typing import TYPE_CHECKING, ClassVar
 
-from spikeinterface.sorters import run_sorter
+import spikeinterface as si
+import spikeinterface.sorters as ss
 
 from spikesorted.steps.base import BasePipelineStep
-from spikesorted.steps.sorting.sorter_installation import ensure_kilosort_installed
+from spikesorted.steps.combine_sessions_step import CombineSessionsStep
+from spikesorted.steps.preprocessing_step import PreprocessingStep
+from spikesorted.steps.sorting.sorter_installation import register_installed_kilosort
+from spikesorted.utils.output_paths import get_step_output_folder_path
+
+if TYPE_CHECKING:
+    from spikesorted.validation.config_validation import Config
 
 
 @dataclass(frozen=True)
 class SortingStep(BasePipelineStep):
-    """Sort preprocessed recordings supplied as recording objects or saved paths."""
+    """Sort one preprocessed recording with the configured sorter.
+
+    The ``run()`` method wraps SpikeInterface's ``run_sorter()``. Without
+    ``combine_sessions`` in the config it sorts one session shank's
+    preprocessed recording. With ``combine_sessions`` it sorts one shank's
+    combined recording.
+
+    Parameters
+    ----------
+    session_name
+        Name of the session to sort. With ``combine_sessions`` in the config,
+        pass ``CombineSessionsStep.combined_session_name``.
+
+    shank_id
+        ID of the shank to sort.
+
+    config_path
+        Path to the YAML pipeline configuration file containing the
+        ``sorting`` settings.
+
+    output_path
+        The subject folder. The preprocessed recording is read from it, and
+        the sorting output is written beside it.
+
+    See Also
+    --------
+    spikeinterface.sorters.run_sorter
+
+    Examples
+    --------
+    >>> SortingStep(
+    ...     session_name="ses-001",
+    ...     shank_id="0",
+    ...     config_path="config.yaml",
+    ...     output_path="/derivatives/sub-001",
+    ... ).run()
+    """
 
     _step_name: ClassVar[str] = "sorting"
 
+    @classmethod
+    def get_output_filepaths(
+        cls, output_path: str | Path, session_name: str, shank_id: str
+    ) -> list[Path]:
+        """Return the output paths this step writes for a session shank.
+
+        Parameters
+        ----------
+        output_path
+            The subject folder.
+        session_name
+            Name of the session.
+        shank_id
+            Shank ID.
+
+        Returns
+        -------
+        output_filepaths
+            A list containing the session shank's folder for this step.
+        """
+        return [
+            get_step_output_folder_path(
+                output_path, cls._step_name, session_name, shank_id
+            )
+        ]
+
+    @classmethod
+    def get_input_paths(
+        cls,
+        output_path: str | Path,
+        config: Config,
+        session_name: str,
+        shank_id: str,
+    ) -> list[Path]:
+        """Return the folder this step waits for, for a session shank.
+
+        Parameters
+        ----------
+        output_path
+            The subject folder.
+        config
+            The loaded pipeline config.
+        session_name
+            Name of the session.
+        shank_id
+            Shank ID.
+
+        Returns
+        -------
+        input_paths
+            The shank's combine sessions folder when the config includes
+            ``combine_sessions``, otherwise the session shank's preprocessing
+            folder.
+        """
+        if "combine_sessions" in config:
+            return [CombineSessionsStep.get_output_filepaths(output_path, shank_id)[0]]
+        else:
+            return [
+                PreprocessingStep.get_output_filepaths(
+                    output_path, session_name, shank_id
+                )[0]
+            ]
+
     def run(self, verbose: bool = True) -> None:
-        """Run the configured sorter and retain SpikeInterface's output files."""
+        """Run the configured sorter and retain SpikeInterface's output files.
+
+        Parameters
+        ----------
+        verbose
+            Whether to print progress messages.
+        """
         self.perform_checks()
 
-        for _, _, recording, step_path in self._get_recordings_and_paths():
-            with redirect_stdout(sys.stderr):
-                run_sorter(
-                    sorter_name=self.config["sorting"]["sorter"],
-                    recording=recording,
-                    folder=step_path,
-                    verbose=verbose,
-                    **self.config["sorting"].get("params", {}),
-                )
+        step_path = self.get_output_filepaths(
+            self.output_path, self.session_name, self.shank_id
+        )[0]
+
+        (input_path,) = self.get_input_paths(
+            self.output_path, self.config, self.session_name, self.shank_id
+        )
+
+        recording = si.load(input_path / "metadata.json")
+
+        ss.run_sorter(
+            sorter_name=self.config["sorting"]["sorter"],
+            recording=recording,
+            folder=step_path,
+            verbose=verbose,
+            **self.config["sorting"].get("params", {}),
+        )
 
     def perform_checks(self) -> None:
-        """Check recordings, preprocessing compatibility, and existing outputs."""
+        """Check preprocessing compatibility and register MATLAB Kilosort."""
         super().perform_checks()
-        self._check_preprocessing_config()
 
-        if not self.overwrite:
-            for _, _, _, step_path in self._get_recordings_and_paths():
-                if step_path.exists():
-                    raise FileExistsError(
-                        f"Sorting output already exists: {step_path}. "
-                        "Set overwrite=True to replace existing outputs, "
-                        "or choose a different output_path."
-                    )
+        self._check_preprocessing_config()
 
         sorter_name = self.config["sorting"]["sorter"]
         if sorter_name in ("kilosort2_5", "kilosort3"):
-            ensure_kilosort_installed(sorter_name)
-
-        for _, _, _, step_path in self._get_recordings_and_paths():
-            if step_path.exists():
-                shutil.rmtree(step_path)
-
-    def needs_gpu(self) -> bool:
-        """Report whether the configured sorter is Kilosort."""
-        return self.config["sorting"]["sorter"].startswith("kilosort")
+            register_installed_kilosort(sorter_name)
 
     def _check_preprocessing_config(self) -> None:
         """Check for duplicated preprocessing between the pipeline and sorter."""
         # TODO: Check filtering, referencing, whitening, and motion correction
         # against the selected sorter's effective parameters, including defaults.
+        # if kilosort1..3 (whitened, filtering, CMR, motion correction)
+        # if kilosort 4 (whitened, filtering, CMR, motion correction)
+        # check mountainsort
+        # check lupin, spyking circus, dartsort
         pass

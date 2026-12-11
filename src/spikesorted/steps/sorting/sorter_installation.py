@@ -9,8 +9,6 @@ from typing import Literal
 from urllib.request import urlretrieve
 from zipfile import ZipFile
 
-from spikeinterface.sorters import Kilosort2_5Sorter, Kilosort3Sorter
-
 
 def get_sorter_installation_path(
     sorter_name: Literal["kilosort2_5", "kilosort3"],
@@ -87,6 +85,55 @@ def ensure_kilosort_installed(
     return True
 
 
+def ensure_sorter_installed(sorter_name: str) -> None:
+    """Check the configured sorter is installed, installing MATLAB Kilosort if not.
+
+    Run by the ``spikesorted`` command before any job starts, on the machine
+    the command is launched from. ``kilosort2_5`` and ``kilosort3`` are
+    downloaded and built when missing. Any other sorter must already be
+    installed in the environment.
+
+    Parameters
+    ----------
+    sorter_name
+        Name of the sorter in the config's ``sorting`` section.
+    """
+    # Defer heavy SI import for functions called from entry points
+    import spikeinterface.sorters as ss
+
+    if sorter_name == "kilosort2_5":
+        ensure_kilosort_installed("kilosort2_5")
+    elif sorter_name == "kilosort3":
+        ensure_kilosort_installed("kilosort3")
+    elif sorter_name not in ss.installed_sorters():
+        raise RuntimeError(
+            f"The sorter {sorter_name!r} is not installed. Install it in this "
+            "environment before running the pipeline."
+        )
+
+
+def register_installed_kilosort(
+    sorter_name: Literal["kilosort2_5", "kilosort3"],
+) -> None:
+    """Register an already-built Kilosort installation with SpikeInterface.
+
+    Used by the sorting step, which runs in its own process and so registers
+    the path itself. It does not install the sorter.
+
+    Parameters
+    ----------
+    sorter_name
+        The MATLAB Kilosort version to register.
+    """
+    sorter_path = get_sorter_installation_path(sorter_name)
+    if not (sorter_path.is_dir() and _has_kilosort_mex_files(sorter_name, sorter_path)):
+        raise FileNotFoundError(
+            f"{sorter_name} is not installed at {sorter_path}. Run the pipeline "
+            "with the `spikesorted` command, which installs it before starting."
+        )
+    _set_kilosort_path(sorter_name, sorter_path)
+
+
 def _has_kilosort_mex_files(sorter_name, sorter_path) -> bool:
     """Check all MEX outputs of the pinned version's CUDA/mexGPUall.m script."""
     mex_extension = {"win32": "mexw64", "linux": "mexa64"}[sys.platform]
@@ -111,8 +158,11 @@ def _has_kilosort_mex_files(sorter_name, sorter_path) -> bool:
 
 def _set_kilosort_path(sorter_name, sorter_path) -> None:
     """Register the managed installation for this process and its subprocesses."""
+    # Defer heavy SI import for functions called from entry points
+    import spikeinterface.sorters as ss
+
     set_sorter_path = {
-        "kilosort2_5": Kilosort2_5Sorter.set_kilosort2_5_path,
-        "kilosort3": Kilosort3Sorter.set_kilosort3_path,
+        "kilosort2_5": ss.Kilosort2_5Sorter.set_kilosort2_5_path,
+        "kilosort3": ss.Kilosort3Sorter.set_kilosort3_path,
     }[sorter_name]
     set_sorter_path(sorter_path)

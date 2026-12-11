@@ -1,0 +1,146 @@
+"""The spikesorted workflow.
+
+Run through the ``spikesorted`` command, which passes these config values
+as command-line arguments:
+
+- ``output_path``: the subject folder all outputs are written below.
+- ``config_path``: the user's pipeline config.
+- ``sessions``: session name to recording path.
+- ``stream_name``: optional recording stream name, shared by all sessions.
+- ``probe_path``: optional probe file, attached to all sessions' recordings.
+- ``last_step``: the latest ``--until`` step, when given. Recordings are only
+  checked against the steps up to it.
+- ``n_jobs_local``: local CPU workers; omitted for Slurm runs, whose
+  CPU allocations come from the execution profile's ``cpus_per_task`` resource.
+
+Each session's shanks are found when the workflow loads, from the recording's
+``group`` property. Rule inputs and outputs come from each step's
+``get_input_paths()`` and ``get_output_filepaths()``, so Snakemake checks the same
+paths the steps use.
+"""
+
+import re
+import shutil
+import warnings
+
+import matplotlib
+import spikeinterface as si
+
+from spikesorted.steps.artifact_detection import ArtifactDetectionStep
+from spikesorted.steps.bad_channel_detection.bad_channel_detection_step import BadChannelDetectionStep
+from spikesorted.steps.bad_channel_union_step import BadChannelUnionStep
+from spikesorted.steps.combine_sessions_step import CombineSessionsStep
+from spikesorted.steps.input_data_step import InputDataStep
+from spikesorted.steps.postprocessing_step import PostprocessingStep
+from spikesorted.steps.preprocessing_step import PreprocessingStep
+from spikesorted.steps.raw_data_quality_metrics_step import RawDataQualityMetricsStep
+from spikesorted.steps.sorting import SortingStep
+from spikesorted.utils.load_recording import load_recording
+from spikesorted.utils.utils import load_pipeline_config
+from spikesorted.validation.recording_validation import check_recording_requirements
+
+# Snakemake runs jobs in worker threads, where an interactive backend such as
+# Tk fails when a step saves a plot.
+matplotlib.use("Agg")
+
+
+# Define the global variables shared through all snakemake files.
+OUTPUT_PATH = config["output_path"]
+
+PIPELINE_CONFIG = load_pipeline_config(
+    config["config_path"]
+)
+
+SESSION_RECORDING_PATHS = config["sessions"]
+SESSION_NAMES = tuple(sorted(SESSION_RECORDING_PATHS.keys()))
+
+SESSION_SHANK_NAMES = []
+for session_name in SESSION_NAMES:
+    recording_path = SESSION_RECORDING_PATHS[session_name]
+
+    # Jobs load this file again, the check is only needed before they start.
+    if workflow.is_main_process:
+        check_recording_requirements(
+            load_recording(
+                recording_path,
+                stream_name=config.get("stream_name"),
+                probe_path=config.get("probe_path"),
+            ),
+            session_name,
+            PIPELINE_CONFIG,
+            config.get("last_step"),
+        )
+
+    for shank_id in InputDataStep.get_shank_ids(
+        recording_path,
+        stream_name=config.get("stream_name"),
+        probe_path=config.get("probe_path"),
+    ):
+        SESSION_SHANK_NAMES.append({"session": session_name, "shank": shank_id})
+
+SHANK_IDS = sorted({session_shank["shank"] for session_shank in SESSION_SHANK_NAMES})
+
+
+wildcard_constraints:
+    session_name="|".join(re.escape(session_name) for session_name in SESSION_NAMES),
+    shank_id="[^/]+",
+
+
+onstart:
+    # Remove any old, optional steps that are not included in the current run.
+    # SnakeMake will not track these outputs if not included in the config, but
+    # they could contain stale results, for different session sets.
+    disabled_output_dirs = []
+    for step_name, step_class in {
+        "bad_channel_detection": BadChannelDetectionStep,
+        "raw_data_quality_metrics": RawDataQualityMetricsStep,
+        "artifact_detection": ArtifactDetectionStep,
+    }.items():
+        if step_name not in PIPELINE_CONFIG:
+            for session_shank in SESSION_SHANK_NAMES:
+                output_path = step_class.get_output_filepaths(
+                    OUTPUT_PATH, session_shank["session"], session_shank["shank"]
+                )[0]
+                disabled_output_dirs.append(output_path.parent)
+
+    for shank_id in SHANK_IDS:
+        if "combine_sessions" not in PIPELINE_CONFIG:
+            disabled_output_dirs.extend(
+                CombineSessionsStep.get_output_filepaths(OUTPUT_PATH, shank_id)
+            )
+        if (
+            "bad_channel_detection" not in PIPELINE_CONFIG
+            or "combine_sessions" not in PIPELINE_CONFIG
+        ):
+            disabled_output_dirs.append(
+                BadChannelUnionStep.get_output_filepaths(OUTPUT_PATH, shank_id)[0].parent
+            )
+
+    for output_dir in disabled_output_dirs:
+        if output_dir.is_dir():
+            warnings.warn(f"Removing stale output for a disabled step: {output_dir}")
+            shutil.rmtree(output_dir)
+
+include: "input_data.smk"
+include: "bad_channel_detection.smk"
+include: "bad_channel_union.smk"
+include: "raw_data_quality_metrics.smk"
+include: "artifact_detection.smk"
+include: "preprocessing.smk"
+include: "combine_sessions.smk"
+include: "sorting.smk"
+include: "postprocessing.smk"
+
+
+rule all:
+    input:
+        get_input_data_targets(),
+        get_bad_channel_detection_targets(),
+        get_bad_channel_union_targets(),
+        get_raw_data_quality_metrics_targets(),
+        get_artifact_detection_targets(),
+        get_preprocessing_targets(),
+        get_combine_sessions_targets(),
+        get_sorting_targets(),
+        get_postprocessing_targets(),
+    default_target: True

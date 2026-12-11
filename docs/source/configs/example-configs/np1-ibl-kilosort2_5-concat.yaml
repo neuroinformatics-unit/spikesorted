@@ -1,6 +1,3 @@
-output:
-  structure: neuroblueprint
-
 raw_data_quality_metrics:
   chunk_size_s: 1.0
   num_chunks: 30
@@ -11,7 +8,7 @@ bad_channel_detection:
   method: 'coherence+psd'
 
 artifact_detection:
-  detect_saturation_periods:
+  saturation:
     saturation_threshold_uV: 1200.0  # NP1 saturation voltage
     diff_threshold_uV: 300.0         # Determined by IBL
     proportion: 0.2

@@ -13,16 +13,14 @@ are stored in a list (where each element is the recording/s from a single sessio
 
 from __future__ import annotations
 
-import sys
 from collections.abc import Iterator
-from contextlib import redirect_stdout
 from pathlib import Path
 from typing import TypeAlias
 
-from spikeinterface import load
-from spikeinterface.core import BaseRecording
+import spikeinterface as si
+import spikeinterface.core as sic
 
-Recording: TypeAlias = str | Path | BaseRecording
+Recording: TypeAlias = str | Path | sic.BaseRecording
 SessionRecording: TypeAlias = Recording | dict[str | int, Recording]
 RecordingInput: TypeAlias = SessionRecording | tuple[SessionRecording, str]
 
@@ -67,17 +65,16 @@ def check_and_normalize_recordings(
 
 def get_recordings(
     recordings: list[tuple[SessionRecording, str]],
-) -> list[tuple[str, str | int | None, BaseRecording]]:
+) -> list[tuple[str, str | int | None, sic.BaseRecording]]:
     """Flatten normalized sessions into named shank recordings, loading paths."""
-    named_recordings: list[tuple[str, str | int | None, BaseRecording]] = []
+    named_recordings: list[tuple[str, str | int | None, sic.BaseRecording]] = []
 
     for session_recording, session_name in recordings:
         # Handle multiple shanks. When only one shank is used, `shank_id`
-        # is None and data is not stored in a folder called "shank_<id>".
+        # is None and data is not stored in a folder called "shank-<id>".
         for shank_id, recording in iter_over_shanks(session_recording):
             if isinstance(recording, (str, Path)):
-                with redirect_stdout(sys.stderr):
-                    recording = load(recording)
+                recording = si.load(recording)
 
             named_recordings.append((session_name, shank_id, recording))
 

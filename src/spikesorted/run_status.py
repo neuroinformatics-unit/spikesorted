@@ -1,0 +1,587 @@
+"""Inspect existing Snakemake logs and Slurm jobs without changing a run."""
+
+import re
+import sqlite3
+import subprocess
+from contextlib import closing
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Literal
+
+COMPLETED_OUTCOME = "Completed successfully"
+NOT_RECORDED_OUTCOME = "Completion not recorded"
+FAILURE_OUTCOME = "Failure recorded"
+CANCELLATION_OUTCOME = "Cancellation requested"
+
+
+@dataclass
+class JobStatus:
+    """A job described by the coordinator log.
+
+    Parameters
+    ----------
+    rule
+        Name of the Snakemake rule the job runs.
+    wildcards
+        The job's wildcards as written in the log, e.g.
+        ``session_name=ses-001, shank_id=0``.
+    outputs
+        The output paths declared for the job.
+    slurm_ids
+        Slurm job IDs the job was submitted under, one per submission.
+    completed
+        Whether the log records the job as finished.
+    failed
+        Whether the log records an error for the job, with no later finish.
+    """
+
+    rule: str
+    wildcards: str = ""
+    outputs: list[str] = field(default_factory=list)
+    slurm_ids: list[str] = field(default_factory=list)
+    completed: bool = False
+    failed: bool = False
+
+
+@dataclass
+class RunStatus:
+    """Recorded outcome and jobs from one coordinator log.
+
+    Parameters
+    ----------
+    log_path
+        The coordinator log the run was read from.
+    date
+        The run's start date as written in the log header.
+    command
+        The Snakemake command as written in the log header.
+    outcome
+        The workflow outcome recorded in the log.
+    jobs
+        Snakemake job ID to the job declared under it.
+    last_completed
+        Snakemake job ID of the most recently finished job, excluding
+        the ``all`` rule. None when no job has finished.
+    """
+
+    log_path: Path
+    date: str = ""
+    command: str = ""
+    outcome: str = NOT_RECORDED_OUTCOME
+    jobs: dict[str, JobStatus] = field(default_factory=dict)
+    last_completed: str | None = None
+
+
+@dataclass
+class RunStatusReport:
+    """Everything ``spikesorted status`` shows for one subject output folder.
+
+    Parameters
+    ----------
+    latest_run
+        The most recent run. None when no run log exists, in which case
+        the other fields keep their defaults.
+    lock_state
+        Description of the Snakemake lock records.
+    is_slurm_run
+        Whether the latest run was started with the Slurm executor.
+    slurm_states
+        Slurm job ID to the state reported by the scheduler.
+    slurm_messages
+        Notes on the scheduler queries, including queries that failed.
+    unfinished_job_outputs
+        Snakemake job ID to ``(output path, state on disk)`` pairs, for each
+        job the log does not record as finished.
+    """
+
+    latest_run: RunStatus | None
+    lock_state: str = ""
+    is_slurm_run: bool = False
+    slurm_states: dict[str, str] = field(default_factory=dict)
+    slurm_messages: list[str] = field(default_factory=list)
+    unfinished_job_outputs: dict[str, list[tuple[str, str]]] = field(
+        default_factory=dict
+    )
+
+
+def read_run_log(log_path: Path) -> RunStatus:
+    """Read job declarations, submissions and completion events from a log.
+
+    Snakemake writes a job as an unindented ``rule <name>:`` line followed
+    by indented fields. A failed job is written the same way under
+    ``Error in rule <name>:``. The two blocks share field names, so the
+    block a field belongs to is tracked, and an error block marks its job
+    as failed without changing the declared job.
+
+    Parameters
+    ----------
+    log_path
+        A coordinator log from ``.snakemake/log``.
+
+    Returns
+    -------
+    run
+        The run's header details, declared jobs and recorded outcome.
+    """
+    run = RunStatus(log_path)
+    declared_job = None
+    in_error_block = False
+
+    log_text = log_path.read_text(encoding="utf-8", errors="replace")
+
+    for log_line in log_text.splitlines():
+        log_line = re.sub(r"\x1b\[[0-9;]*m", "", log_line)
+        stripped_line = log_line.strip()
+
+        if stripped_line.startswith("Date:"):
+            run.date = stripped_line.removeprefix("Date:").strip()
+        elif stripped_line.startswith("Command:"):
+            run.command = stripped_line.removeprefix("Command:").strip()
+
+        rule_declaration = re.match(
+            r"(?:localrule|rule|checkpoint) (\w+):$", stripped_line
+        )
+        if rule_declaration is not None:
+            declared_job = JobStatus(rule_declaration[1])
+            in_error_block = False
+        elif stripped_line.startswith("Error in rule "):
+            declared_job = None
+            in_error_block = True
+        elif not log_line.startswith(" "):
+            # Block fields are indented, so any other line ends the block.
+            declared_job = None
+            in_error_block = False
+        elif declared_job is not None:
+            _read_declaration_field(run, declared_job, stripped_line)
+        elif in_error_block and stripped_line.startswith("jobid:"):
+            failed_job_id = stripped_line.removeprefix("jobid:").strip()
+            if failed_job_id in run.jobs:
+                run.jobs[failed_job_id].failed = True
+
+        _read_job_event(run, stripped_line)
+
+    return run
+
+
+def _read_declaration_field(
+    run: RunStatus, declared_job: JobStatus, stripped_line: str
+) -> None:
+    """Store one indented field of a job declaration.
+
+    Parameters
+    ----------
+    run
+        The run being read. The job is registered on it at its ``jobid`` field.
+    declared_job
+        The job whose declaration block the field belongs to.
+    stripped_line
+        The field's log line, without surrounding whitespace.
+    """
+    if stripped_line.startswith("output:"):
+        declared_outputs = stripped_line.removeprefix("output:").strip()
+        declared_job.outputs = declared_outputs.split(", ")
+    elif stripped_line.startswith("jobid:"):
+        run.jobs[stripped_line.removeprefix("jobid:").strip()] = declared_job
+    elif stripped_line.startswith("wildcards:"):
+        declared_job.wildcards = stripped_line.removeprefix("wildcards:").strip()
+
+
+def _read_job_event(run: RunStatus, stripped_line: str) -> None:
+    """Update recorded job progress and workflow outcome from an event.
+
+    Parameters
+    ----------
+    run
+        The run being read, updated in place.
+    stripped_line
+        A log line, without surrounding whitespace.
+    """
+    submission = re.search(
+        r"Job (\d+) has been submitted with SLURM jobid ([\w.+-]+)", stripped_line
+    )
+    if submission is not None and submission[1] in run.jobs:
+        run.jobs[submission[1]].slurm_ids.append(submission[2])
+
+    finish = re.search(r"Finished job(?:id)?: (\d+)", stripped_line)
+    if finish is not None and finish[1] in run.jobs:
+        finished_job = run.jobs[finish[1]]
+        finished_job.completed = True
+        # A job that failed and then succeeded on a retry is not a failure.
+        finished_job.failed = False
+        if finished_job.rule != "all":
+            run.last_completed = finish[1]
+
+    if re.search(r"\(100%\) done$", stripped_line) or stripped_line.startswith(
+        "Nothing to be done"
+    ):
+        run.outcome = COMPLETED_OUTCOME
+    if stripped_line.startswith(("Error in rule ", "WorkflowError:", "LockException:")):
+        run.outcome = FAILURE_OUTCOME
+    if "Exiting because a job execution failed" in stripped_line:
+        run.outcome = FAILURE_OUTCOME
+    if (
+        "Terminating processes on user request" in stripped_line
+        or "Cancelling snakemake on user request" in stripped_line
+    ):
+        run.outcome = CANCELLATION_OUTCOME
+
+
+def query_slurm(slurm_job_ids: list[str]) -> tuple[dict[str, str], list[str]]:
+    """Query accounting and queue state for the run's submitted job IDs.
+
+    The queue is queried after accounting, so that the queue's state is
+    kept for a job reported by both.
+
+    Parameters
+    ----------
+    slurm_job_ids
+        Slurm job IDs recorded in the coordinator log.
+
+    Returns
+    -------
+    slurm_states
+        Slurm job ID to its reported state. A job neither command reports
+        is absent.
+    slurm_messages
+        Notes on the queries, including queries that failed.
+    """
+    slurm_states: dict[str, str] = {}
+    slurm_messages: list[str] = []
+
+    if len(slurm_job_ids) == 0:
+        return slurm_states, ["No Slurm job IDs recorded."]
+
+    joined_job_ids = ",".join(slurm_job_ids)
+
+    sacct_result = _run_slurm_command(
+        ["sacct", "-j", joined_job_ids, "-n", "-P", "--format=JobIDRaw,State"],
+        slurm_messages,
+    )
+    if sacct_result is not False:
+        if sacct_result.returncode != 0:
+            slurm_messages.append(f"sacct query failed: {sacct_result.stderr.strip()}")
+        else:
+            _store_slurm_states(slurm_states, sacct_result.stdout, slurm_job_ids)
+
+    squeue_result = _run_slurm_command(
+        ["squeue", "-j", joined_job_ids, "-h", "-o", "%i|%T"], slurm_messages
+    )
+    if squeue_result is not False:
+        # squeue exits with this error, not an empty listing, when the
+        # requested job has already left the queue.
+        jobs_left_queue = "Invalid job id" in squeue_result.stderr
+
+        if squeue_result.returncode != 0 and not jobs_left_queue:
+            slurm_messages.append(
+                f"squeue query failed: {squeue_result.stderr.strip()}"
+            )
+        else:
+            _store_slurm_states(slurm_states, squeue_result.stdout, slurm_job_ids)
+
+            if squeue_result.stdout.strip() == "":
+                slurm_messages.append(
+                    "No active Slurm jobs found for the recorded IDs."
+                )
+            else:
+                slurm_messages.append("Slurm jobs are still present in the queue.")
+
+    return slurm_states, slurm_messages
+
+
+def _run_slurm_command(
+    command: list[str], slurm_messages: list[str]
+) -> subprocess.CompletedProcess | Literal[False]:
+    """Run a Slurm query, noting in the messages when it cannot be run.
+
+    A missing Slurm installation or an unresponsive scheduler is expected,
+    for example when the status is inspected away from the cluster.
+
+    Parameters
+    ----------
+    command
+        The Slurm command and its arguments.
+    slurm_messages
+        Notes on the queries, appended to when the command cannot be run.
+
+    Returns
+    -------
+    command_result
+        The finished command, whatever its exit code. False when the
+        command could not be run or timed out.
+    """
+    try:
+        command_result = subprocess.run(
+            command, capture_output=True, text=True, timeout=15
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        slurm_messages.append(f"{command[0]} unavailable: {error}")
+        return False
+
+    return command_result
+
+
+def _store_slurm_states(
+    slurm_states: dict[str, str], command_output: str, slurm_job_ids: list[str]
+) -> None:
+    """Store the state from each ``job ID|state`` line of a Slurm query.
+
+    Lines for other IDs are skipped. These include the ``.batch`` and
+    ``.extern`` steps that accounting lists under each job.
+
+    Parameters
+    ----------
+    slurm_states
+        Slurm job ID to its reported state, updated in place.
+    command_output
+        Standard output of ``sacct`` or ``squeue``.
+    slurm_job_ids
+        Slurm job IDs recorded in the coordinator log.
+    """
+    for output_line in command_output.splitlines():
+        line_fields = output_line.strip().split("|")
+        if len(line_fields) >= 2 and line_fields[0] in slurm_job_ids:
+            slurm_states[line_fields[0]] = line_fields[1]
+
+
+def read_lock_state(output_path: Path) -> str:
+    """Read file or default SQLite lock records without acquiring a lock.
+
+    Parameters
+    ----------
+    output_path
+        The subject folder.
+
+    Returns
+    -------
+    lock_state
+        Description of the lock records found.
+    """
+    persistence_path = output_path / ".snakemake"
+
+    if any((persistence_path / "locks").glob("*.lock")):
+        return "Present (may be active or stale)"
+
+    database_path = persistence_path / "metadata.db"
+    if database_path.is_file():
+        try:
+            with closing(
+                sqlite3.connect(f"{database_path.as_uri()}?mode=ro", uri=True)
+            ) as database:
+                lock_record = database.execute(
+                    "SELECT 1 FROM snakemake_locks LIMIT 1"
+                ).fetchone()
+        except sqlite3.Error as error:
+            return f"Unknown: {error}"
+
+        if lock_record is not None:
+            return "Present (may be active or stale)"
+
+    return "No lock records found"
+
+
+def _output_state(declared_output_path: Path) -> str:
+    """Describe an output and its folder without inferring job completion.
+
+    Parameters
+    ----------
+    declared_output_path
+        Absolute path of an output declared for a job.
+
+    Returns
+    -------
+    output_state
+        What exists on disk at the output, or in its folder.
+    """
+    if declared_output_path.is_file():
+        return "File exists"
+
+    # An output with no suffix is taken to be a folder, as step outputs are.
+    output_is_folder = (
+        declared_output_path.is_dir() or declared_output_path.suffix == ""
+    )
+    if output_is_folder:
+        output_folder_path = declared_output_path
+    else:
+        output_folder_path = declared_output_path.parent
+
+    if not output_folder_path.is_dir():
+        output_state = "Output folder absent"
+    elif not any(output_folder_path.iterdir()):
+        output_state = "Folder exists but is empty"
+    else:
+        output_state = "Folder contains entries"
+
+    if not declared_output_path.exists():
+        output_state += ", declared output missing"
+
+    return output_state
+
+
+def inspect_run_status(output_path: Path) -> RunStatusReport:
+    """Inspect the latest run's log, job outputs and scheduler state.
+
+    Parameters
+    ----------
+    output_path
+        The subject folder, absolute.
+
+    Returns
+    -------
+    report
+        The latest run, with its lock, scheduler and output state.
+    """
+    log_folder_path = output_path / ".snakemake" / "log"
+
+    # Log names start with the run's timestamp, so they sort by date.
+    log_paths = sorted(log_folder_path.glob("*.snakemake.log"), reverse=True)
+
+    if len(log_paths) == 0:
+        return RunStatusReport(latest_run=None)
+
+    latest_run = read_run_log(log_paths[0])
+    report = RunStatusReport(latest_run)
+
+    report.lock_state = read_lock_state(output_path)
+
+    slurm_executor_argument = re.search(
+        r"(?:--executor|-e)(?:=|\s+)slurm\b", latest_run.command
+    )
+    report.is_slurm_run = slurm_executor_argument is not None
+
+    if report.is_slurm_run and latest_run.outcome != COMPLETED_OUTCOME:
+        slurm_job_ids = []
+        for job in latest_run.jobs.values():
+            for slurm_id in job.slurm_ids:
+                if slurm_id not in slurm_job_ids:
+                    slurm_job_ids.append(slurm_id)
+
+        report.slurm_states, report.slurm_messages = query_slurm(slurm_job_ids)
+
+    for job_id, job in latest_run.jobs.items():
+        if job.completed or job.rule == "all":
+            continue
+
+        output_states = []
+        for declared_output in job.outputs:
+            declared_output_path = Path(declared_output)
+            if not declared_output_path.is_absolute():
+                declared_output_path = output_path / declared_output_path
+
+            output_states.append(
+                (str(declared_output_path), _output_state(declared_output_path))
+            )
+
+        report.unfinished_job_outputs[job_id] = output_states
+
+    return report
+
+
+def format_run_status(report: RunStatusReport) -> str:
+    """Format recorded progress separately from live scheduler evidence.
+
+    Parameters
+    ----------
+    report
+        The report from ``inspect_run_status``.
+
+    Returns
+    -------
+    status_text
+        The text ``spikesorted status`` prints.
+    """
+    latest_run = report.latest_run
+    if latest_run is None:
+        return "No run logs found."
+
+    lines = [f"Latest run: {latest_run.log_path}"]
+    if latest_run.date != "":
+        lines.append(f"Started: {latest_run.date}")
+    lines.append(latest_run.outcome)
+
+    if latest_run.outcome == COMPLETED_OUTCOME:
+        return "\n".join(lines)
+
+    if report.is_slurm_run:
+        execution_name = "Slurm"
+    else:
+        execution_name = "local / unspecified"
+
+    lines.append(f"Execution: {execution_name}")
+    lines.append(f"Lock: {report.lock_state}")
+
+    lines.extend(_format_job_lines(report, latest_run))
+
+    lines.extend(report.slurm_messages)
+
+    if report.is_slurm_run:
+        lines.append(
+            "Scheduler states describe submitted jobs, not coordinator liveness."
+        )
+    elif latest_run.outcome == NOT_RECORDED_OUTCOME:
+        lines.append("May still be running or interrupted, processes were not checked.")
+
+    lines.append("Files and locks alone do not establish completion or cancellation.")
+
+    return "\n".join(lines)
+
+
+def _format_job_lines(report: RunStatusReport, latest_run: RunStatus) -> list[str]:
+    """Format the latest run's completed, unfinished and submitted jobs.
+
+    Parameters
+    ----------
+    report
+        The report from ``inspect_run_status``.
+    latest_run
+        The report's latest run.
+
+    Returns
+    -------
+    lines
+        One line per job or Slurm submission, with output paths indented
+        below their job.
+    """
+    lines = []
+
+    if latest_run.last_completed is not None:
+        last_completed_job = latest_run.jobs[latest_run.last_completed]
+        lines.append(f"Last completed job: {_job_label(last_completed_job)}")
+        for declared_output in last_completed_job.outputs:
+            lines.append(f"  {declared_output}")
+    else:
+        lines.append("No completed job recorded.")
+
+    for job_id, output_states in report.unfinished_job_outputs.items():
+        unfinished_job = latest_run.jobs[job_id]
+
+        if unfinished_job.failed:
+            lines.append(f"Failed in log: {_job_label(unfinished_job)}")
+        else:
+            lines.append(f"Unfinished in log: {_job_label(unfinished_job)}")
+
+        for declared_output_path, output_state in output_states:
+            lines.append(f"  {declared_output_path}: {output_state}")
+
+    for job in latest_run.jobs.values():
+        for slurm_id in job.slurm_ids:
+            slurm_state = report.slurm_states.get(slurm_id, "Unknown")
+            lines.append(f"Slurm {slurm_id} ({job.rule}): {slurm_state}")
+
+    return lines
+
+
+def _job_label(job: JobStatus) -> str:
+    """Return a job's rule and wildcards for display.
+
+    Parameters
+    ----------
+    job
+        A job described by the coordinator log.
+
+    Returns
+    -------
+    job_label
+        The rule name, followed by the wildcards in brackets.
+    """
+    wildcards_label = job.wildcards or "no wildcards"
+    return f"{job.rule} ({wildcards_label})"
