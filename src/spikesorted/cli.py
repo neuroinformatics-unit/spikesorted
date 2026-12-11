@@ -71,11 +71,14 @@ def main(argv: list[str] | None = None) -> int:
             --output /derivatives/sub-001
     """
     arguments = sys.argv[1:] if argv is None else argv
-    if len(arguments) > 0 and arguments[0] == "status":
-        return _run_status_command(arguments[1:])
-
-    if len(arguments) > 0 and arguments[0] == "setup-default-project":
-        return _run_setup_default_project_command(arguments[1:])
+    subcommands = {
+        "status": _run_status_command,
+        "find-error": _run_find_error_command,
+        "setup-default-project": _run_setup_default_project_command,
+    }
+    if len(arguments) > 0 and arguments[0] in subcommands:
+        run_subcommand = subcommands[arguments[0]]
+        return run_subcommand(arguments[1:])
 
     parser = argparse.ArgumentParser(
         prog="spikesorted",
@@ -85,6 +88,8 @@ def main(argv: list[str] | None = None) -> int:
             "pipeline YAML config. It may hold one Slurm YAML config, which "
             "runs the pipeline on Slurm. "
             "Inspect existing runs with: spikesorted status OUTPUT_FOLDER. "
+            "Report a failed Slurm job's error with: "
+            "spikesorted find-error OUTPUT_FOLDER SLURM_JOB_ID. "
             "Copy the default configs into the current folder with: "
             "spikesorted setup-default-project"
         ),
@@ -469,6 +474,63 @@ def _run_setup_default_project_command(setup_arguments: list[str]) -> int:
     for default_config_path in default_config_paths:
         shutil.copyfile(default_config_path, project_path / default_config_path.name)
         print(f"Copied {default_config_path.name} to {project_path}")
+
+    return 0
+
+
+def _run_find_error_command(find_error_arguments: list[str]) -> int:
+    """Print the error from a failed Slurm job's log.
+
+    Use the Slurm job ID from Snakemake's ``submitted with SLURM jobid`` or
+    ``Error in rule`` messages. The job's log is found below the output
+    folder, and its Python error is printed without the rest of the log.
+
+    Parameters
+    ----------
+    find_error_arguments
+        The command-line arguments after ``find-error``.
+
+    Returns
+    -------
+    exit_code
+        Zero once the log is found and reported.
+
+    Examples
+    --------
+    .. code-block:: console
+
+        spikesorted find-error /derivatives/sub-001 4461771
+    """
+    from spikesorted.find_error import (
+        find_slurm_log,
+        format_job_error,
+        read_job_error,
+    )
+
+    find_error_parser = argparse.ArgumentParser(
+        prog="spikesorted find-error",
+        description="Report the error from a failed Slurm job's log.",
+    )
+    find_error_parser.add_argument("output", type=Path, help="Subject output folder.")
+    find_error_parser.add_argument(
+        "slurm_job_id",
+        metavar="SLURM_JOB_ID",
+        help="Slurm job ID of the failed job, e.g. 4461771.",
+    )
+    parsed_arguments = find_error_parser.parse_args(find_error_arguments)
+
+    output_path = parsed_arguments.output.absolute()
+    slurm_job_id = parsed_arguments.slurm_job_id
+
+    log_path = find_slurm_log(output_path, slurm_job_id)
+    if log_path is None:
+        find_error_parser.error(
+            f"No log for Slurm job {slurm_job_id} below {output_path}. Logs of "
+            "successful jobs are removed when they finish."
+        )
+
+    job_error = read_job_error(log_path)
+    print(format_job_error(slurm_job_id, job_error))
 
     return 0
 
