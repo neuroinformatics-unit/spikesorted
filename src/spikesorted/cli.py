@@ -167,15 +167,26 @@ def main(argv: list[str] | None = None) -> int:
         "--sbatch",
         action="store_true",
         help=(
-            "Submit this command as a Slurm batch job with the cluster's default "
-            "resources, so the pipeline is coordinated from a compute node "
-            "rather than the node this command is run on."
+            "Submit this command as a Slurm batch job, so the pipeline is "
+            "coordinated from a compute node rather than the node this command "
+            "is run on. Requires a Slurm config, whose default-resources "
+            "partition and runtime the job uses."
         ),
     )
     cli_arguments = parser.parse_args(argv)
 
     if cli_arguments.sbatch:
-        return _submit_with_sbatch(arguments, cli_arguments.output.absolute())
+        _, slurm_config = _get_config_paths(parser, cli_arguments)
+
+        if slurm_config is None:
+            parser.error(
+                "--sbatch requires a Slurm config. Pass one with --slurm, or "
+                "keep one in the current folder when omitting --config."
+            )
+
+        return _submit_with_sbatch(
+            arguments, cli_arguments.output.absolute(), slurm_config
+        )
 
     # Defer heavy imports until arguments are parsed, so basic calls like
     # --help and --version do not take ages while scientific libs import
@@ -329,7 +340,9 @@ def _get_until_steps(step_names: list[str], pipeline_config: Config) -> list[str
     return until_steps
 
 
-def _submit_with_sbatch(arguments: list[str], output_path: Path) -> int:
+def _submit_with_sbatch(
+    arguments: list[str], output_path: Path, slurm_config: str
+) -> int:
     """Submit the spikesorted command as a Slurm batch job.
 
     The job runs the same command without ``--sbatch``, using this Python
@@ -343,6 +356,9 @@ def _submit_with_sbatch(arguments: list[str], output_path: Path) -> int:
         The command-line arguments, including ``--sbatch``.
     output_path
         The subject folder, absolute.
+    slurm_config
+        The Slurm config, whose default partition and runtime the job
+        requests.
 
     Returns
     -------
@@ -367,11 +383,56 @@ def _submit_with_sbatch(arguments: list[str], output_path: Path) -> int:
         "sbatch",
         "--output",
         str(coordinator_logs_path / "%j.log"),
+        *_get_coordinator_sbatch_options(slurm_config),
         "--wrap",
         job_command,
     ]
 
     return subprocess.run(sbatch_command, check=False).returncode
+
+
+def _get_coordinator_sbatch_options(slurm_config: str) -> list[str]:
+    """Return the ``sbatch`` options for the coordinator job from a Slurm config.
+
+    The coordinator only submits and watches jobs, so it takes the partition
+    and runtime of the config's ``default-resources`` and not their GPU,
+    CPU or memory requests.
+
+    Parameters
+    ----------
+    slurm_config
+        The Slurm config. Only a YAML file with a ``default-resources``
+        mapping is read, a profile given by name gives no options.
+
+    Returns
+    -------
+    sbatch_options
+        ``--partition`` and ``--time`` with their values, each included
+        only when set in the config.
+    """
+    import yaml
+
+    if not Path(slurm_config).is_file():
+        return []
+
+    with Path(slurm_config).open(encoding="utf-8") as file:
+        default_resources = yaml.safe_load(file).get("default-resources", {})
+
+    if not isinstance(default_resources, dict):
+        return []
+
+    sbatch_options = []
+
+    if "slurm_partition" in default_resources:
+        slurm_partition = default_resources["slurm_partition"]
+        sbatch_options.extend(["--partition", str(slurm_partition)])
+
+    # Snakemake also accepts a runtime such as "1d", which sbatch does not.
+    runtime_minutes = default_resources.get("runtime")
+    if isinstance(runtime_minutes, int):
+        sbatch_options.extend(["--time", str(runtime_minutes)])
+
+    return sbatch_options
 
 
 def _find_configs_in_folder(
@@ -622,8 +683,9 @@ def _find_slurm_log_from_arguments(
     if log_path is None:
         command_parser.error(
             f"No log for Slurm job {slurm_job_id} in the output folders at or "
-            f"below {search_path}. Pass the output folder with --output. Logs "
-            "of successful jobs are removed when they finish."
+            f"below {search_path}. Pass the output folder with --output. A "
+            "job waiting in the queue has no log yet, and logs of successful "
+            "jobs are removed when they finish."
         )
 
     return slurm_job_id, log_path
