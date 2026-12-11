@@ -59,7 +59,10 @@ if "combine_sessions" in PIPELINE_CONFIG:
         params:
             session_names=SESSION_NAMES,
             combine_kwargs=PIPELINE_CONFIG["combine_sessions"],
+        threads: int(config.get("n_jobs_local", 1))
         run:
+            si.set_global_job_kwargs(n_jobs=threads)
+
             CombineSessionsStep(
                 session_names=SESSION_NAMES,
                 shank_id=wildcards.shank_id,

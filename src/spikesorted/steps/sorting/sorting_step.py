@@ -13,6 +13,7 @@ from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.combine_sessions_step import CombineSessionsStep
 from spikesorted.steps.preprocessing_step import PreprocessingStep
 from spikesorted.steps.sorting.sorter_installation import register_installed_kilosort
+from spikesorted.utils.output_paths import get_step_output_folder_path
 
 if TYPE_CHECKING:
     from spikesorted.validation.config_validation import Config
@@ -59,6 +60,30 @@ class SortingStep(BasePipelineStep):
     """
 
     _step_name: ClassVar[str] = "sorting"
+
+    @classmethod
+    def get_output_filepaths(
+        cls, output_path: str | Path, session_name: str, shank_id: str
+    ) -> list[Path]:
+        """Return the output paths this step writes for a session shank.
+
+        Parameters
+        ----------
+        output_path
+            The subject folder.
+        session_name
+            Name of the session.
+        shank_id
+            Shank ID.
+
+        Returns
+        -------
+        output_filepaths
+            A list containing the session shank's folder for this step.
+        """
+        return [
+            get_step_output_folder_path(output_path, cls._step_name, session_name, shank_id)
+        ]
 
     @classmethod
     def get_input_paths(
@@ -110,6 +135,7 @@ class SortingStep(BasePipelineStep):
         step_path = self.get_output_filepaths(
             self.output_path, self.session_name, self.shank_id
         )[0]
+
         (input_path,) = self.get_input_paths(
             self.output_path, self.config, self.session_name, self.shank_id
         )
@@ -142,4 +168,8 @@ class SortingStep(BasePipelineStep):
         """Check for duplicated preprocessing between the pipeline and sorter."""
         # TODO: Check filtering, referencing, whitening, and motion correction
         # against the selected sorter's effective parameters, including defaults.
+        # if kilosort1..3 (whitened, filtering, CMR, motion correction)
+        # if kilosort 4 (whitened, filtering, CMR, motion correction)
+        # check mountainsort
+        # check lupin, spyking circus, dartsort
         pass

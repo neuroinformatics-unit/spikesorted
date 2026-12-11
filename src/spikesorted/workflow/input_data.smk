@@ -38,7 +38,10 @@ rule input_data:
         InputDataStep.get_output_filepaths(
             OUTPUT_PATH, "{session_name}", "{shank_id}"
         ),
+    threads: int(config.get("n_jobs_local", 1))
     run:
+        si.set_global_job_kwargs(n_jobs=threads)
+
         InputDataStep(
             recording_path=SESSION_RECORDING_PATHS[wildcards.session_name],
             session_name=wildcards.session_name,

@@ -12,7 +12,7 @@ import spikeinterface.core as sic
 import yaml
 
 from spikesorted.utils.load_recording import load_recording
-from spikesorted.utils.output_paths import get_step_output_path
+from spikesorted.utils.output_paths import get_step_output_folder_path
 
 
 @dataclass(frozen=True)
@@ -73,7 +73,7 @@ class InputDataStep:
         output_filepaths
             The recording JSON followed by the recording information YAML.
         """
-        input_data_path = get_step_output_path(
+        input_data_path = get_step_output_folder_path(
             output_path, cls._step_name, session_name, shank_id
         )
         return [

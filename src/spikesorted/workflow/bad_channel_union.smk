@@ -55,7 +55,10 @@ if "bad_channel_detection" in PIPELINE_CONFIG and "combine_sessions" in PIPELINE
             ),
         params:
             session_names=SESSION_NAMES,
+        threads: int(config.get("n_jobs_local", 1))
         run:
+            si.set_global_job_kwargs(n_jobs=threads)
+
             BadChannelUnionStep(
                 session_names=SESSION_NAMES,
                 shank_id=wildcards.shank_id,

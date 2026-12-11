@@ -9,7 +9,8 @@ def run_spikesorted(
     output_path: str | Path,
     until: str | None = None,
     dry_run: bool = False,
-    n_jobs: int = 1,
+    n_jobs_local: int = 1,
+    slurm_config: str | Path | None = None,
 ) -> int:
     """Run the pipeline on saved recordings.
 
@@ -49,8 +50,14 @@ def run_spikesorted(
 
     dry_run
         Whether to list the jobs without executing them.
-    n_jobs
-        Number of Snakemake cores and SpikeInterface workers. Defaults to 1.
+    n_jobs_local
+        Number of local CPU workers. Defaults to 1. Ignored when
+        ``slurm_config`` is supplied.
+    slurm_config
+        Slurm Snakemake profile YAML path or name, e.g. ``"default.yaml"``.
+        None runs locally. The profile controls concurrent jobs, per-rule
+        threads and Slurm resources. SpikeInterface uses each rule's threads
+        as its worker count.
 
     Returns
     -------
@@ -78,6 +85,13 @@ def run_spikesorted(
     ...     until="preprocessing",
     ...     dry_run=True,
     ... )
+
+    >>> run_spikesorted(
+    ...     recordings=[("/ceph/project/rawdata/ses-001", "ses-001")],
+    ...     config_path="config.yaml",
+    ...     output_path="/ceph/project/derivatives/sub-001",
+    ...     slurm_config="examples/slurm_swc.yaml",
+    ... )
     """
     if not isinstance(recordings, list):
         recordings = [recordings]
@@ -93,7 +107,10 @@ def run_spikesorted(
     arguments = ["--sessions", *session_arguments]
 
     arguments.extend(["--config", str(config_path), "--output", str(output_path)])
-    arguments.extend(["--cores", str(n_jobs)])
+    arguments.extend(["--n-jobs-local", str(n_jobs_local)])
+
+    if slurm_config is not None:
+        arguments.extend(["--slurm", str(slurm_config)])
 
     if until:
         arguments.extend(["--until", until])

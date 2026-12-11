@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
-from spikesorted.utils.output_paths import get_step_output_path
 from spikesorted.utils.utils import load_pipeline_config
 from spikesorted.validation.base_step_validation import _BaseStepArguments
 
@@ -80,9 +79,7 @@ class BasePipelineStep:
         output_filepaths
             A list containing the session shank's folder for this step.
         """
-        return [
-            get_step_output_path(output_path, cls._step_name, session_name, shank_id)
-        ]
+        raise NotImplementedError
 
     def perform_checks(self) -> None:
         """Check the step is configured."""

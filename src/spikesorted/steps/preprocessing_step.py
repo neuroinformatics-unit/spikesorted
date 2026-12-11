@@ -25,6 +25,7 @@ from spikesorted.steps.bad_channel_union_step import (
 )
 from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.input_data_step import InputDataStep
+from spikesorted.utils.output_paths import get_step_output_folder_path
 from spikesorted.utils.utils import message_user
 from spikesorted.validation.preprocessing_validation import (
     SPATIAL_OPERATIONS,
@@ -98,6 +99,30 @@ class PreprocessingStep(BasePipelineStep):
     session_names: tuple[str, ...] = ()
 
     _step_name: ClassVar[str] = "preprocessing"
+
+    @classmethod
+    def get_output_filepaths(
+        cls, output_path: str | Path, session_name: str, shank_id: str
+    ) -> list[Path]:
+        """Return the output paths this step writes for a session shank.
+
+        Parameters
+        ----------
+        output_path
+            The subject folder.
+        session_name
+            Name of the session.
+        shank_id
+            Shank ID.
+
+        Returns
+        -------
+        output_filepaths
+            A list containing the session shank's folder for this step.
+        """
+        return [
+            get_step_output_folder_path(output_path, cls._step_name, session_name, shank_id)
+        ]
 
     @classmethod
     def get_input_paths(
