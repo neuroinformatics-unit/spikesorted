@@ -1,11 +1,12 @@
 """Plots of raw and preprocessed recording data."""
 
 import matplotlib.pyplot as plt
+import numpy as np
 import spikeinterface.widgets as sw
 
 
 def plot_preprocessing(recording, processed, plots_path):
-    """Plot one-second start, middle and end windows before and after preprocessing."""
+    """Plot raw and preprocessed windows in probe depth order."""
     assert not plots_path.exists()
 
     plots_path.mkdir(parents=False, exist_ok=True)
@@ -33,15 +34,27 @@ def plot_preprocessing(recording, processed, plots_path):
                     current,
                     time_range=time_range,
                     mode="map",
+                    order_channel_by_depth=True,
                     backend="matplotlib",
                     return_in_uV=recording.has_scaleable_traces(),
                 )
                 try:
+                    channel_ids = widget.data_plot["channel_ids"]
+                    count = len(channel_ids)
+                    ticks = np.linspace(0, count - 1, min(8, count), dtype=int)
+
+                    # Centre each channel ID on its row, including sites at equal depth.
+                    image = widget.ax.images[0]
+                    image.set_extent((*image.get_extent()[:2], -0.5, count - 0.5))
+                    widget.ax.set_yticks(ticks, labels=channel_ids[ticks])
+                    widget.ax.set_ylabel("Channel ID")
+
                     # seconds for > 1 and ms for < 1
                     time_label = (
                         f"{window:g}s" if window >= 1 else f"{window * 1000:g}ms"
                     )
                     widget.figure.suptitle(label)
+                    widget.figure.tight_layout()
                     widget.figure.savefig(
                         plots_path
                         / f"{time_label}_{plot_number:02d}_{name}_{label}.png"

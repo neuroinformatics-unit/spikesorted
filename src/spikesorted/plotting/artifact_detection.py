@@ -69,6 +69,7 @@ def plot_artifact_periods(recording, periods):
         sw.plot_traces(
             recording,
             time_range=time_range,
+            order_channel_by_depth=True,
             backend="matplotlib",
             ax=axis,
         )
