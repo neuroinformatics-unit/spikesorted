@@ -389,17 +389,20 @@ def _run_snakemake(snakemake_command: list[str], output_path: Path) -> int:
     if "LockException:" not in log_text:
         return exit_code
 
-    print(
-        f"The output folder is locked: {output_path}. Assuming the lock was "
-        "left by a cancelled or killed run, unlocking it and running again.",
-        file=sys.stderr,
-        flush=True,
+    message = (
+        f"spikesorted caught a LockException for {output_path}.\n"
+        "Attempting to unlock the folder and retry the pipeline..."
     )
+    if sys.stderr.isatty():
+        message = f"\x1b[1;38;5;214m{message}\x1b[0m"
+    print(f"\n{message}\n", file=sys.stderr, flush=True)
+
     unlock_command = [*snakemake_command, "--unlock"]
     unlock_exit_code = subprocess.run(unlock_command, check=False).returncode
     if unlock_exit_code != 0:
         return exit_code
 
+    print("Folder unlocked. Retrying the pipeline...", file=sys.stderr, flush=True)
     return subprocess.run(snakemake_command, check=False).returncode
 
 
