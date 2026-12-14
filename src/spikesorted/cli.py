@@ -394,7 +394,7 @@ def _run_snakemake(snakemake_command: list[str], output_path: Path) -> int:
         "Attempting to unlock the folder and retry the pipeline..."
     )
     if sys.stderr.isatty():
-        message = f"\x1b[38;5;214m{message}\x1b[0m"
+        message = f"\x1b[33m{message}\x1b[0m"
     print(f"\n{message}\n", file=sys.stderr, flush=True)
 
     unlock_command = [*snakemake_command, "--unlock"]
