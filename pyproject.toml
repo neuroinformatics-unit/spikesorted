@@ -151,6 +151,9 @@ per-file-ignores = { "**/tests/**" = [
 [tool.ruff.format]
 docstring-code-format = true # Also format code in docstrings
 
+[tool.mypy]
+mypy_path = "src"
+
 [[tool.mypy.overrides]]
 # SpikeInterface and Snakemake do not ship py.typed markers.
 module = ["spikeinterface", "spikeinterface.*", "snakemake", "snakemake.*"]

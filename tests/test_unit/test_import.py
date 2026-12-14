@@ -1,5 +1,5 @@
-def test_import_pipeline():
-    """The public Pipeline class can be imported."""
-    from spikesorted import Pipeline
+def test_import_run_spikesorted():
+    """Check that the public run_spikesorted function is importable and callable."""
+    from spikesorted import run_spikesorted
 
-    assert Pipeline.__name__ == "Pipeline"
+    assert callable(run_spikesorted)
