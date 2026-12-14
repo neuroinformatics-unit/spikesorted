@@ -41,18 +41,13 @@ If no bad channels are detected, the file still contains every channel, each lab
 The union of all bad channels detected across included sessions. It defines a
 shared set of bad channels across the sessions being combined.
 
-Before creating the union, SpikeSorted checks that each session's
-`bad_channel_labels.csv` lists the same channel IDs in the same order for that
-shank. ID types must match, but their widths can differ. For example, 32-bit
-and 64-bit signed integers are compatible. Integer and text IDs are incompatible.
-
 The bad channel unions are saved under
 `bad-channels-union/shank-<shank_id>/`.
 
 | File | Contents |
 | --- | --- |
-| `bad_channel_ids.csv` | One row per unique bad channel across sessions, with columns `channel_id` and `channel_id_dtype`. |
+| `bad_channel_ids.csv` | One `channel_id` column, with one row per unique bad channel ID across the sessions. |
 | `sessions.yaml` | A `sessions` list naming the contributing sessions and a `date` field recording the generation date as `YYYY-MM-DD`. |
 
-Labels can differ across sessions. See each session's `bad_channel_ids.csv` for
-its classification. If the union is empty, the CSV contains only the two column headers.
+If no bad channels are detected in any session, the union CSV contains only
+the `channel_id` header.

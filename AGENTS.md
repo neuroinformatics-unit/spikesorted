@@ -1,11 +1,13 @@
 # Repository instructions
 
-## Documentation scope
+## Documentation and tests
 
-- Do not create standalone documentation, notes, plans, reports, or summary files
+- Do not create, modify or delete documentation or tests unless explicitly
+  requested by the user.
+- Do not create standalone notes, plans, reports or summary files
   unless the user explicitly requests them. This includes files such as
   `DEPLOYMENT.md`, `IMPLEMENTATION.md`, and `SUMMARY.md`.
-- Put necessary documentation updates in existing relevant documentation.
+- Put requested documentation updates in existing relevant documentation.
 - Report work completed, verification results, and next steps in the chat rather
   than adding repository files for them.
 - When documentation pages are explicitly requested, follow the existing docs
@@ -29,8 +31,6 @@
 - Apply the same spacing to docstring examples so each stage is easy to scan.
 
 ## Repository layout
-
-- Do not create or generate tests unless the user explicitly asks for them.
 
 - Use `src/spikesorted/` for Python source; keep `pyproject.toml`, `tests/`, and
   `docs/` at repository root. Run development commands from repository root.

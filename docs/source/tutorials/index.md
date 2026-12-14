@@ -7,14 +7,14 @@
 :link: command-line
 :link-type: doc
 
-Check the latest run and inspect logs from the command line.
+Coming soon...
 :::
 
 :::{grid-item-card} Run spikesorted through the Python API
 :link: python-api
 :link-type: doc
 
-Check run status and read Slurm job logs from Python.
+Coming soon...
 :::
 
 :::{grid-item-card} Custom data loading with SpikeInterface
