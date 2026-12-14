@@ -9,9 +9,11 @@ from pathlib import Path
 from typing import Literal
 
 COMPLETED_OUTCOME = "Completed successfully"
-NOT_RECORDED_OUTCOME = "Completion not recorded"
-FAILURE_OUTCOME = "Failure recorded"
-CANCELLATION_OUTCOME = "Cancellation requested"
+NOT_RECORDED_OUTCOME = "Not finished"
+FAILURE_OUTCOME = "Failed"
+CANCELLATION_OUTCOME = "Cancelled"
+
+LOCKED_STATE = "Locked, by a run that is active or by one that was killed"
 
 
 @dataclass
@@ -249,7 +251,7 @@ def query_slurm(slurm_job_ids: list[str]) -> tuple[dict[str, str], list[str]]:
     slurm_messages: list[str] = []
 
     if len(slurm_job_ids) == 0:
-        return slurm_states, ["No Slurm job IDs recorded."]
+        return slurm_states, ["The log records no submitted Slurm jobs."]
 
     joined_job_ids = ",".join(slurm_job_ids)
 
@@ -259,7 +261,9 @@ def query_slurm(slurm_job_ids: list[str]) -> tuple[dict[str, str], list[str]]:
     )
     if sacct_result is not False:
         if sacct_result.returncode != 0:
-            slurm_messages.append(f"sacct query failed: {sacct_result.stderr.strip()}")
+            slurm_messages.append(
+                f"Could not get job states from sacct: {sacct_result.stderr.strip()}"
+            )
         else:
             _store_slurm_states(slurm_states, sacct_result.stdout, slurm_job_ids)
 
@@ -273,17 +277,19 @@ def query_slurm(slurm_job_ids: list[str]) -> tuple[dict[str, str], list[str]]:
 
         if squeue_result.returncode != 0 and not jobs_left_queue:
             slurm_messages.append(
-                f"squeue query failed: {squeue_result.stderr.strip()}"
+                f"Could not get job states from squeue: {squeue_result.stderr.strip()}"
             )
         else:
             _store_slurm_states(slurm_states, squeue_result.stdout, slurm_job_ids)
 
             if squeue_result.stdout.strip() == "":
                 slurm_messages.append(
-                    "No active Slurm jobs found for the recorded IDs."
+                    "None of this run's Slurm jobs are still queued or running."
                 )
             else:
-                slurm_messages.append("Slurm jobs are still present in the queue.")
+                slurm_messages.append(
+                    "Some of this run's Slurm jobs are still queued or running."
+                )
 
     return slurm_states, slurm_messages
 
@@ -314,7 +320,7 @@ def _run_slurm_command(
             command, capture_output=True, text=True, timeout=15
         )
     except (OSError, subprocess.TimeoutExpired) as error:
-        slurm_messages.append(f"{command[0]} unavailable: {error}")
+        slurm_messages.append(f"Could not run {command[0]}: {error}")
         return False
 
     return command_result
@@ -359,7 +365,7 @@ def read_lock_state(output_path: Path) -> str:
     persistence_path = output_path / ".snakemake"
 
     if any((persistence_path / "locks").glob("*.lock")):
-        return "Present (may be active or stale)"
+        return LOCKED_STATE
 
     database_path = persistence_path / "metadata.db"
     if database_path.is_file():
@@ -371,16 +377,16 @@ def read_lock_state(output_path: Path) -> str:
                     "SELECT 1 FROM snakemake_locks LIMIT 1"
                 ).fetchone()
         except sqlite3.Error as error:
-            return f"Unknown: {error}"
+            return f"Could not be read: {error}"
 
         if lock_record is not None:
-            return "Present (may be active or stale)"
+            return LOCKED_STATE
 
-    return "No lock records found"
+    return "Not locked"
 
 
 def _output_state(declared_output_path: Path) -> str:
-    """Describe an output and its folder without inferring job completion.
+    """Describe what exists on disk at a job's declared output.
 
     Parameters
     ----------
@@ -390,31 +396,19 @@ def _output_state(declared_output_path: Path) -> str:
     Returns
     -------
     output_state
-        What exists on disk at the output, or in its folder.
+        Whether the output is missing, a file, or an empty or filled folder.
+        An unfinished job can leave any of these behind.
     """
     if declared_output_path.is_file():
-        return "File exists"
+        return "file exists"
 
-    # An output with no suffix is taken to be a folder, as step outputs are.
-    output_is_folder = (
-        declared_output_path.is_dir() or declared_output_path.suffix == ""
-    )
-    if output_is_folder:
-        output_folder_path = declared_output_path
-    else:
-        output_folder_path = declared_output_path.parent
+    if not declared_output_path.is_dir():
+        return "missing"
 
-    if not output_folder_path.is_dir():
-        output_state = "Output folder absent"
-    elif not any(output_folder_path.iterdir()):
-        output_state = "Folder exists but is empty"
-    else:
-        output_state = "Folder contains entries"
+    if not any(declared_output_path.iterdir()):
+        return "folder exists but is empty"
 
-    if not declared_output_path.exists():
-        output_state += ", declared output missing"
-
-    return output_state
+    return "folder exists and has files"
 
 
 def inspect_run_status(output_path: Path) -> RunStatusReport:
@@ -477,7 +471,7 @@ def inspect_run_status(output_path: Path) -> RunStatusReport:
 
 
 def format_run_status(report: RunStatusReport) -> str:
-    """Format recorded progress separately from live scheduler evidence.
+    """Format a run's status report as text.
 
     Parameters
     ----------
@@ -491,36 +485,34 @@ def format_run_status(report: RunStatusReport) -> str:
     """
     latest_run = report.latest_run
     if latest_run is None:
-        return "No run logs found."
+        return "No pipeline run found in this output folder."
 
     lines = [f"Latest run: {latest_run.log_path}"]
     if latest_run.date != "":
         lines.append(f"Started: {latest_run.date}")
-    lines.append(latest_run.outcome)
+    lines.append(f"Outcome: {latest_run.outcome}")
 
     if latest_run.outcome == COMPLETED_OUTCOME:
         return "\n".join(lines)
 
-    if report.is_slurm_run:
-        execution_name = "Slurm"
-    else:
-        execution_name = "local / unspecified"
+    if latest_run.outcome == NOT_RECORDED_OUTCOME:
+        lines.append("The run is still going, or it was killed before it could finish.")
 
-    lines.append(f"Execution: {execution_name}")
-    lines.append(f"Lock: {report.lock_state}")
+    if report.is_slurm_run:
+        lines.append("Run on: Slurm")
+    else:
+        lines.append("Run on: this machine")
+
+    lines.append(f"Output folder lock: {report.lock_state}")
 
     lines.extend(_format_job_lines(report, latest_run))
 
     lines.extend(report.slurm_messages)
 
-    if report.is_slurm_run:
+    if report.is_slurm_run and latest_run.outcome == FAILURE_OUTCOME:
         lines.append(
-            "Scheduler states describe submitted jobs, not coordinator liveness."
+            "Print a failed job's error with: spikesorted show-error SLURM_JOB_ID"
         )
-    elif latest_run.outcome == NOT_RECORDED_OUTCOME:
-        lines.append("May still be running or interrupted, processes were not checked.")
-
-    lines.append("Files and locks alone do not establish completion or cancellation.")
 
     return "\n".join(lines)
 
@@ -545,19 +537,19 @@ def _format_job_lines(report: RunStatusReport, latest_run: RunStatus) -> list[st
 
     if latest_run.last_completed is not None:
         last_completed_job = latest_run.jobs[latest_run.last_completed]
-        lines.append(f"Last completed job: {_job_label(last_completed_job)}")
+        lines.append(f"Last finished job: {_job_label(last_completed_job)}")
         for declared_output in last_completed_job.outputs:
             lines.append(f"  {declared_output}")
     else:
-        lines.append("No completed job recorded.")
+        lines.append("No job has finished.")
 
     for job_id, output_states in report.unfinished_job_outputs.items():
         unfinished_job = latest_run.jobs[job_id]
 
         if unfinished_job.failed:
-            lines.append(f"Failed in log: {_job_label(unfinished_job)}")
+            lines.append(f"Failed job: {_job_label(unfinished_job)}")
         else:
-            lines.append(f"Unfinished in log: {_job_label(unfinished_job)}")
+            lines.append(f"Unfinished job: {_job_label(unfinished_job)}")
 
         for declared_output_path, output_state in output_states:
             lines.append(f"  {declared_output_path}: {output_state}")
