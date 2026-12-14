@@ -9,7 +9,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-RETRY_MESSAGE = "Folder unlocked. Retrying the pipeline..."
 COMPLETED_OUTCOME = "Completed successfully"
 NOT_RECORDED_OUTCOME = "Not finished"
 FAILURE_OUTCOME = "Failed"
@@ -125,7 +124,7 @@ def read_run_log(log_path: Path) -> RunStatus:
     Parameters
     ----------
     log_path
-        A pipeline log or a legacy Snakemake coordinator log.
+        The Snakemake workflow log.
 
     Returns
     -------
@@ -138,8 +137,7 @@ def read_run_log(log_path: Path) -> RunStatus:
 
     log_text = log_path.read_text(encoding="utf-8", errors="replace")
 
-    # A lock recovery appends a new Snakemake invocation to the same log.
-    for log_line in log_text.rpartition(RETRY_MESSAGE)[2].splitlines():
+    for log_line in log_text.splitlines():
         log_line = re.sub(r"\x1b\[[0-9;]*m", "", log_line)
         stripped_line = log_line.strip()
 
@@ -430,13 +428,10 @@ def latest_run_log(output_path: Path) -> Path | None:
     Returns
     -------
     log_path
-        Latest timestamped log, falling back to legacy Snakemake logs.
+        The newest Snakemake workflow log, or None if no run was found.
     """
-    log_path = max((output_path / "logs").glob("*/pipeline.log"), default=None)
-    if log_path is not None:
-        return log_path
-    legacy_folder = output_path / ".snakemake" / "log"
-    return max(legacy_folder.glob("*.snakemake.log"), default=None)
+    log_folder = output_path / ".snakemake" / "log"
+    return max(log_folder.glob("*.snakemake.log"), default=None)
 
 
 def find_last_run_log(search_path: Path) -> Path | None:
@@ -454,7 +449,7 @@ def find_last_run_log(search_path: Path) -> Path | None:
     """
     logs: list[Path] = []
     for folder, subfolders, _ in os.walk(search_path):
-        if "logs" in subfolders or ".snakemake" in subfolders:
+        if ".snakemake" in subfolders:
             log_path = latest_run_log(Path(folder))
             if log_path is not None:
                 logs.append(log_path)
@@ -462,11 +457,11 @@ def find_last_run_log(search_path: Path) -> Path | None:
             if name == "logs" or name.startswith((".", "shank-")):
                 subfolders.remove(name)
 
-    return max(logs, key=_run_timestamp) if logs else None
+    return max(logs, key=lambda path: path.name) if logs else None
 
 
-def legacy_step_logs(run: RunStatus, step: str) -> list[Path]:
-    """Find only Slurm jobs submitted by this run in a shared legacy log folder.
+def submitted_step_logs(run: RunStatus, step: str) -> list[Path]:
+    """Find the step logs using job IDs recorded in the Snakemake workflow log.
 
     Parameters
     ----------
@@ -480,30 +475,17 @@ def legacy_step_logs(run: RunStatus, step: str) -> list[Path]:
     paths
         Available job logs for the requested step.
     """
-    folder = run.log_path.parents[1] / "slurm_logs" / f"rule_{step}"
+    from spikesorted.find_error import find_slurm_log
+
+    output_path = run.log_path.parents[2]
     paths: list[Path] = []
     for job in run.jobs.values():
         if job.rule == step:
             for job_id in job.slurm_ids:
-                paths.extend(folder.rglob(f"{job_id}.log"))
+                log_path = find_slurm_log(output_path, job_id)
+                if log_path is not None:
+                    paths.append(log_path)
     return paths
-
-
-def _run_timestamp(log_path: Path) -> str:
-    """Compare run timestamps across current and legacy naming formats.
-
-    Parameters
-    ----------
-    log_path
-        The run log.
-
-    Returns
-    -------
-    timestamp
-        Date and time digits in year-first order.
-    """
-    name = log_path.parent.name if log_path.name == "pipeline.log" else log_path.name
-    return re.sub(r"\D", "", name.split("+")[0])
 
 
 def inspect_run_status(output_path: Path) -> RunStatusReport:
@@ -575,10 +557,7 @@ def format_run_status(report: RunStatusReport) -> str:
     if latest_run is None:
         return "No pipeline run found in this output folder."
 
-    if latest_run.log_path.name == "pipeline.log":
-        lines = [f"Latest run logs: {latest_run.log_path.parent}"]
-    else:
-        lines = [f"Latest run: {latest_run.log_path}"]
+    lines = [f"Latest run: {latest_run.log_path}"]
     if latest_run.date != "":
         lines.append(f"Started: {latest_run.date}")
     lines.append(f"Outcome: {latest_run.outcome}")
