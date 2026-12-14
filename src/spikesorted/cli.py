@@ -45,10 +45,10 @@ PIPELINE_STEP_NAMES = (
 
 OTHER_COMMANDS_HELP = """\
 other commands:
-  spikesorted setup-default-project
+  spikesorted setup-project
       Copy the default pipeline and Slurm configs into the current folder.
       Jobs run on the cpu partition, and sorting on the gpu partition.
-  spikesorted setup-default-project-swc
+  spikesorted setup-project-swc
       The same, with a Slurm config for the SWC cluster.
   spikesorted print-step-names
       List the step names --until accepts.
@@ -94,8 +94,8 @@ def main(argv: list[str] | None = None) -> int:
         arguments = argv
 
     commands = {
-        "setup-default-project": _run_setup_default_project_command,
-        "setup-default-project-swc": _run_setup_default_project_swc_command,
+        "setup-project": _run_setup_project_command,
+        "setup-project-swc": _run_setup_project_swc_command,
         "print-step-names": _run_print_step_names_command,
         "status": _run_status_command,
         "show-log": _run_show_log_command,
@@ -556,7 +556,7 @@ def _find_configs_in_folder(
     if len(pipeline_config_paths) == 0:
         parser.error(
             f"No pipeline config found in {folder_path}. Copy the default "
-            "there with spikesorted setup-default-project, or pass --config-path."
+            "there with spikesorted setup-project, or pass --config-path."
         )
 
     if len(pipeline_config_paths) > 1:
@@ -844,7 +844,7 @@ def _get_execution_config(
 # --------------------------------------------------------------------------------------
 
 
-def _run_setup_default_project_command(setup_arguments: list[str]) -> int:
+def _run_setup_project_command(setup_arguments: list[str]) -> int:
     """Copy the default pipeline and Slurm configs into the current folder.
 
     The pipeline can then be run from that folder without ``--config-path``.
@@ -854,7 +854,7 @@ def _run_setup_default_project_command(setup_arguments: list[str]) -> int:
     Parameters
     ----------
     setup_arguments
-        The command-line arguments after ``setup-default-project``.
+        The command-line arguments after ``setup-project``.
 
     Returns
     -------
@@ -865,22 +865,22 @@ def _run_setup_default_project_command(setup_arguments: list[str]) -> int:
     --------
     .. code-block:: console
 
-        spikesorted setup-default-project
+        spikesorted setup-project
     """
     return _copy_default_configs(
-        setup_arguments, "setup-default-project", DEFAULT_SLURM_CONFIG_NAME
+        setup_arguments, "setup-project", DEFAULT_SLURM_CONFIG_NAME
     )
 
 
-def _run_setup_default_project_swc_command(setup_arguments: list[str]) -> int:
+def _run_setup_project_swc_command(setup_arguments: list[str]) -> int:
     """Copy the default pipeline config and the SWC Slurm config.
 
-    They are copied into the current folder, like ``setup-default-project``.
+    They are copied into the current folder, like ``setup-project``.
 
     Parameters
     ----------
     setup_arguments
-        The command-line arguments after ``setup-default-project-swc``.
+        The command-line arguments after ``setup-project-swc``.
 
     Returns
     -------
@@ -891,10 +891,10 @@ def _run_setup_default_project_swc_command(setup_arguments: list[str]) -> int:
     --------
     .. code-block:: console
 
-        spikesorted setup-default-project-swc
+        spikesorted setup-project-swc
     """
     return _copy_default_configs(
-        setup_arguments, "setup-default-project-swc", DEFAULT_SWC_SLURM_CONFIG_NAME
+        setup_arguments, "setup-project-swc", DEFAULT_SWC_SLURM_CONFIG_NAME
     )
 
 
@@ -911,7 +911,7 @@ def _copy_default_configs(
     setup_arguments
         The command-line arguments after the command's name.
     command_name
-        The command's name, e.g. ``setup-default-project``.
+        The command's name, e.g. ``setup-project``.
     slurm_config_name
         File name of the default Slurm config to copy.
 
