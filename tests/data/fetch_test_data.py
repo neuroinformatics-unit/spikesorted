@@ -134,9 +134,9 @@ def prepare_recording(manifest):
             return generated
 
     import spikeinterface as si
-    from spikeinterface.extractors import read_spikeglx
+    import spikeinterface.extractors as se
 
-    recording = read_spikeglx(
+    recording = se.read_spikeglx(
         inside(DATA, recipe["source"]), stream_id=recipe["stream_id"]
     )
     shank = list(recording.split_by("group").values())[recipe["shank_index"]]

@@ -1,18 +1,26 @@
 """Plots of detected artefact periods."""
 
-import sys
-from contextlib import redirect_stdout
-
 import matplotlib.pyplot as plt
 import numpy as np
 import spikeinterface.widgets as sw
 
 
 def plot_artifact_periods(recording, periods):
-    """Plot up to six evenly spaced events with a shared time-window width."""
+    """Report the artifact count and plot up to six evenly spaced events."""
     num_artifacts = len(periods)
     if num_artifacts == 0:
-        return None
+        figure, axis = plt.subplots(figsize=(8, 3), layout="constrained")
+        axis.text(
+            0.5,
+            0.5,
+            "No artifacts detected",
+            ha="center",
+            va="center",
+            transform=axis.transAxes,
+        )
+        axis.set_axis_off()
+        figure.suptitle("Artifact detection report")
+        return figure
 
     # Display up to 6 plots
     n_plots = min(num_artifacts, 6)
@@ -27,6 +35,7 @@ def plot_artifact_periods(recording, periods):
         layout="constrained",
     )
     axes = axes.ravel()
+    figure.suptitle(f"Artifact detection: {num_artifacts} detected; showing {n_plots}")
 
     # Subselect artifacts distributed across the recording
     ordered = periods[np.argsort(periods["start_sample_index"])]
@@ -57,13 +66,12 @@ def plot_artifact_periods(recording, periods):
         time_range = recording.sample_index_to_time(
             np.array([first_sample, last_sample])
         )
-        with redirect_stdout(sys.stderr):
-            sw.plot_traces(
-                recording,
-                time_range=time_range,
-                backend="matplotlib",
-                ax=axis,
-            )
+        sw.plot_traces(
+            recording,
+            time_range=time_range,
+            backend="matplotlib",
+            ax=axis,
+        )
         # draw a band at the detection period
         artefact_times = recording.sample_index_to_time(
             np.array(
@@ -84,13 +92,18 @@ def plot_artifact_periods(recording, periods):
     return figure
 
 
-def save_artifact_plots(recording, periods, output_path):
-    """Save the artefact figure when detected periods are present."""
+def save_artifact_report(recording, periods, report_path):
+    """Save a report showing detected artifacts or confirming none were found.
+
+    Parameters
+    ----------
+    recording
+        The recording used for artifact detection.
+    periods
+        Detected periods with start and end sample indices.
+    report_path
+        Destination PNG file in the step's output folder.
+    """
     figure = plot_artifact_periods(recording, periods)
-
-    if figure is not None:
-        plots_path = output_path / "artifact_detection_plots"
-        plots_path.mkdir(parents=True, exist_ok=True)
-
-        figure.savefig(plots_path / "artifact_periods.png", dpi=150)
-        plt.close(figure)
+    figure.savefig(report_path, dpi=150)
+    plt.close(figure)

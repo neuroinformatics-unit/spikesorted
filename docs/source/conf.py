@@ -130,7 +130,7 @@ html_theme_options = {
         }
     ],
     "logo": {
-        "text": "spikesorted.",
+        "text": "spikesorted",
     },
 }
 
