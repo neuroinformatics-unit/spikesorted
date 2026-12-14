@@ -45,11 +45,10 @@ PIPELINE_STEP_NAMES = (
 
 OTHER_COMMANDS_HELP = """\
 other commands:
-  spikesorted setup-project [--overwrite]
-      Copy the default pipeline and Slurm configs into the current folder.
-      Jobs run on the cpu partition, and sorting on the gpu partition.
-  spikesorted setup-project-swc [--overwrite]
-      The same, with a Slurm config for the SWC cluster.
+  spikesorted setup-project [--slurm] [--overwrite]
+      Copy the pipeline config. Add --slurm for CPU jobs with GPU sorting.
+  spikesorted setup-project-swc [--slurm] [--overwrite]
+      Copy the pipeline config. Add --slurm for the SWC GPU profile.
   spikesorted print-step-names
       List the step names --until accepts.
   spikesorted status --output-path OUTPUT_PATH
@@ -81,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
         spikesorted --sessions ses-001=/data/ses-001/recording \\
             --config-path config.yaml --output-path /derivatives/sub-001
 
-    Omit either config path to search for it in the current folder:
+    Omit ``--config-path`` to find the pipeline config in the current folder:
 
     .. code-block:: console
 
@@ -128,6 +127,9 @@ def _run_pipeline_command(arguments: list[str]) -> int:
     """
     parser = _build_pipeline_parser()
     cli_arguments = parser.parse_args(arguments)
+    if cli_arguments.sbatch and cli_arguments.slurm is None:
+        cli_arguments.slurm = True
+        arguments = [*arguments, "--slurm"]
 
     # Defer heavy imports until arguments are parsed, so basic calls like
     # --help do not wait for the scientific libraries to import.
@@ -145,13 +147,7 @@ def _run_pipeline_command(arguments: list[str]) -> int:
 
     recording_paths = _get_recording_paths(parser, cli_arguments.sessions)
 
-    if cli_arguments.sbatch:
-        if slurm_path is None:
-            parser.error(
-                "--sbatch requires a Slurm config. Pass one with --slurm-path, or "
-                "keep one in the current folder."
-            )
-
+    if cli_arguments.sbatch and slurm_path is not None:
         return _submit_with_sbatch(arguments, output_path, slurm_path)
 
     if not cli_arguments.dry_run:
@@ -184,8 +180,7 @@ def _build_pipeline_parser() -> argparse.ArgumentParser:
         prog="spikesorted",
         description=(
             "Run the spikesorted pipeline on one subject's sessions.\n\n"
-            "Omit either config path to search the current folder for that YAML file.\n"
-            "A pipeline config is required. Without a Slurm profile, jobs run locally."
+            "Jobs run locally by default. Use --slurm to run on the cluster."
         ),
         epilog=OTHER_COMMANDS_HELP,
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -234,11 +229,13 @@ def _build_pipeline_parser() -> argparse.ArgumentParser:
         help="The subject folder to write outputs to, e.g. derivatives/sub-001.",
     )
     parser.add_argument(
-        "--slurm-path",
+        "--slurm",
+        nargs="?",
+        const=True,
+        metavar="PATH",
         help=(
-            "Path to the Slurm YAML config, a Snakemake profile that is passed "
-            "through unchanged. If omitted, use the Slurm profile in the current "
-            "folder, if any."
+            "Run on Slurm using the specified Snakemake profile. Without a path, "
+            "look for exactly one Slurm YAML profile in the current folder."
         ),
     )
     parser.add_argument(
@@ -276,8 +273,8 @@ def _build_pipeline_parser() -> argparse.ArgumentParser:
         help=(
             "Submit this command as a Slurm batch job, so the pipeline is "
             "coordinated from a compute node rather than the node this command "
-            "is run on. Requires a Slurm config, whose default-resources "
-            "partition and runtime the job uses."
+            "is run on. Implies --slurm. The coordinator uses the profile's "
+            "default partition and runtime."
         ),
     )
 
@@ -526,8 +523,8 @@ def _get_config_paths(
         The Slurm config, or None to run locally.
     """
     config_path = cli_arguments.config_path
-    slurm_path = cli_arguments.slurm_path
-    if config_path is not None and slurm_path is not None:
+    slurm_path = cli_arguments.slurm
+    if config_path is not None and slurm_path is not True:
         return config_path.absolute(), slurm_path
 
     folder_path = Path.cwd()
@@ -550,13 +547,16 @@ def _get_config_paths(
 
         config_path = pipeline_config_paths[0]
 
-    if slurm_path is None and slurm_config_paths:
+    if slurm_path is True:
+        if not slurm_config_paths:
+            parser.error(f"No Slurm profile found in {folder_path}. Pass --slurm PATH.")
+
         if len(slurm_config_paths) > 1:
             slurm_config_names = [path.name for path in slurm_config_paths]
             parser.error(
                 f"Found {len(slurm_config_paths)} Slurm configs in {folder_path}: "
                 f"{', '.join(slurm_config_names)}. Keep only one there, or pass "
-                "--slurm-path."
+                "--slurm PATH."
             )
 
         slurm_path = str(slurm_config_paths[0])
@@ -827,7 +827,7 @@ def _get_execution_config(
 
 
 def _run_setup_project_command(setup_arguments: list[str]) -> int:
-    """Copy the default pipeline and Slurm configs into the current folder.
+    """Copy the pipeline config and optionally the default Slurm profile.
 
     The pipeline can then be run from that folder without ``--config-path``.
     The Slurm config runs jobs on the ``cpu`` partition and sorting on the
@@ -855,7 +855,7 @@ def _run_setup_project_command(setup_arguments: list[str]) -> int:
 
 
 def _run_setup_project_swc_command(setup_arguments: list[str]) -> int:
-    """Copy the default pipeline config and the SWC Slurm config.
+    """Copy the pipeline config and optionally the SWC Slurm profile.
 
     They are copied into the current folder, like ``setup-project``.
 
@@ -873,7 +873,7 @@ def _run_setup_project_swc_command(setup_arguments: list[str]) -> int:
     --------
     .. code-block:: console
 
-        spikesorted setup-project-swc
+        spikesorted setup-project-swc --slurm
     """
     return _copy_default_configs(
         setup_arguments, "setup-project-swc", DEFAULT_SWC_SLURM_CONFIG_NAME
@@ -883,7 +883,7 @@ def _run_setup_project_swc_command(setup_arguments: list[str]) -> int:
 def _copy_default_configs(
     setup_arguments: list[str], command_name: str, slurm_config_name: str
 ) -> int:
-    """Copy the default pipeline config and a Slurm config to the current folder.
+    """Copy the pipeline config and, with ``--slurm``, the selected Slurm profile.
 
     Pass ``--overwrite`` to replace existing files with the same names.
 
@@ -903,23 +903,24 @@ def _copy_default_configs(
     """
     setup_parser = argparse.ArgumentParser(
         prog=f"spikesorted {command_name}",
-        description=(
-            f"Copy {DEFAULT_PIPELINE_CONFIG_NAME} and {slurm_config_name} "
-            "into the current folder."
-        ),
+        description=f"Copy {DEFAULT_PIPELINE_CONFIG_NAME} into the current folder.",
+    )
+    setup_parser.add_argument(
+        "--slurm",
+        action="store_true",
+        help=f"Also copy {slurm_config_name} into the current folder.",
     )
     setup_parser.add_argument(
         "--overwrite",
         action="store_true",
-        help="Replace existing copies of the pipeline and Slurm configs.",
+        help="Replace existing copies of the selected configs.",
     )
     setup_options = setup_parser.parse_args(setup_arguments)
 
     project_path = Path.cwd()
-    default_config_paths = [
-        DEFAULT_CONFIGS_PATH / DEFAULT_PIPELINE_CONFIG_NAME,
-        DEFAULT_CONFIGS_PATH / slurm_config_name,
-    ]
+    default_config_paths = [DEFAULT_CONFIGS_PATH / DEFAULT_PIPELINE_CONFIG_NAME]
+    if setup_options.slurm:
+        default_config_paths.append(DEFAULT_CONFIGS_PATH / slurm_config_name)
 
     existing_config_names = []
     for default_config_path in default_config_paths:
