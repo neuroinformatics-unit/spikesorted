@@ -3,7 +3,7 @@ from pathlib import Path
 
 def run_spikesorted(
     recordings: list[tuple[str | Path, str] | Path | str] | Path | str,
-    config_path: str | Path,
+    config_path: str | Path | None,
     output_path: str | Path,
     until: str | None = None,
     dry_run: bool = False,
@@ -34,7 +34,8 @@ def run_spikesorted(
         or Open Ephys recordings, SpikeInterface JSON/pickle metadata, or
         saved SpikeInterface recording folders.
     config_path
-        Path to the pipeline YAML configuration.
+        Path to the pipeline YAML configuration, or None to find it in the
+        current folder.
     output_path
         The subject folder where outputs are written.
     until
@@ -51,11 +52,11 @@ def run_spikesorted(
     dry_run
         Whether to list the jobs without executing them.
     n_jobs_local
-        Number of local CPU workers. Defaults to 1. Ignored when
-        ``slurm_path`` is supplied.
+        Number of local CPU workers. Defaults to 1. Ignored on Slurm.
     slurm_path
         Slurm Snakemake profile YAML path or name, e.g. ``"default.yaml"``.
-        None runs locally. The profile controls concurrent jobs, per-rule
+        None searches the current folder for a profile and runs locally if none
+        is found. The profile controls concurrent jobs, per-rule
         threads and Slurm resources. SpikeInterface uses each rule's threads
         as its worker count.
 
@@ -117,7 +118,8 @@ def run_spikesorted(
 
     arguments = ["--sessions", *session_arguments]
 
-    arguments.extend(["--config-path", str(config_path)])
+    if config_path is not None:
+        arguments.extend(["--config-path", str(config_path)])
     arguments.extend(["--output-path", str(output_path)])
     arguments.extend(["--n-jobs-local", str(n_jobs_local)])
 

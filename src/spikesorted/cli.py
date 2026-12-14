@@ -81,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
         spikesorted --sessions ses-001=/data/ses-001/recording \\
             --config-path config.yaml --output-path /derivatives/sub-001
 
-    Without ``--config-path``, the configs are found in the current folder:
+    Omit either config path to search for it in the current folder:
 
     .. code-block:: console
 
@@ -149,7 +149,7 @@ def _run_pipeline_command(arguments: list[str]) -> int:
         if slurm_path is None:
             parser.error(
                 "--sbatch requires a Slurm config. Pass one with --slurm-path, or "
-                "keep one in the current folder when omitting --config-path."
+                "keep one in the current folder."
             )
 
         return _submit_with_sbatch(arguments, output_path, slurm_path)
@@ -184,9 +184,8 @@ def _build_pipeline_parser() -> argparse.ArgumentParser:
         prog="spikesorted",
         description=(
             "Run the spikesorted pipeline on one subject's sessions.\n\n"
-            "Without --config-path, the current folder must hold exactly one\n"
-            "pipeline YAML config. It may also hold one Slurm YAML config, which\n"
-            "runs the pipeline on Slurm."
+            "Omit either config path to search the current folder for that YAML file.\n"
+            "A pipeline config is required. Without a Slurm profile, jobs run locally."
         ),
         epilog=OTHER_COMMANDS_HELP,
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -224,8 +223,8 @@ def _build_pipeline_parser() -> argparse.ArgumentParser:
         "--config-path",
         type=Path,
         help=(
-            "Path to the pipeline YAML config. When omitted, the pipeline and "
-            "Slurm configs are found in the current folder."
+            "Path to the pipeline YAML config. If omitted, the current folder "
+            "must contain exactly one pipeline config."
         ),
     )
     parser.add_argument(
@@ -238,7 +237,8 @@ def _build_pipeline_parser() -> argparse.ArgumentParser:
         "--slurm-path",
         help=(
             "Path to the Slurm YAML config, a Snakemake profile that is passed "
-            "through unchanged. Requires --config-path."
+            "through unchanged. If omitted, use the Slurm profile in the current "
+            "folder, if any."
         ),
     )
     parser.add_argument(
@@ -517,69 +517,43 @@ def _get_config_paths(
     slurm_path
         The Slurm config, or None to run locally.
     """
-    if cli_arguments.config_path is None:
-        if cli_arguments.slurm_path is not None:
-            parser.error(
-                "--slurm-path requires --config-path. Omit both to find the "
-                "configs in the current folder."
-            )
-        config_path, slurm_path = _find_configs_in_folder(parser, Path.cwd())
-    else:
-        config_path = cli_arguments.config_path.absolute()
-        slurm_path = cli_arguments.slurm_path
+    config_path = cli_arguments.config_path
+    slurm_path = cli_arguments.slurm_path
+    if config_path is not None and slurm_path is not None:
+        return config_path.absolute(), slurm_path
 
-    return config_path, slurm_path
-
-
-def _find_configs_in_folder(
-    parser: argparse.ArgumentParser, folder_path: Path
-) -> tuple[Path, str | None]:
-    """Find the pipeline config and optional Slurm config among a folder's YAML files.
-
-    Parameters
-    ----------
-    parser
-        The CLI parser, used to report an argument error.
-    folder_path
-        The folder to search, absolute.
-
-    Returns
-    -------
-    config_path
-        Path to the single pipeline config.
-    slurm_path
-        Path to the single Slurm config, or None when the folder has none,
-        in which case the pipeline runs locally.
-    """
+    folder_path = Path.cwd()
     pipeline_config_paths, slurm_config_paths = _sort_yaml_configs(folder_path)
 
-    if len(pipeline_config_paths) == 0:
-        parser.error(
-            f"No pipeline config found in {folder_path}. Copy the default "
-            "there with spikesorted setup-project, or pass --config-path."
-        )
+    if config_path is None:
+        if not pipeline_config_paths:
+            parser.error(
+                f"No pipeline config found in {folder_path}. Copy the default "
+                "there with spikesorted setup-project, or pass --config-path."
+            )
 
-    if len(pipeline_config_paths) > 1:
-        pipeline_config_names = [path.name for path in pipeline_config_paths]
-        parser.error(
-            f"Found {len(pipeline_config_paths)} pipeline configs in "
-            f"{folder_path}: {', '.join(pipeline_config_names)}. Keep only one "
-            "there, or pass --config-path."
-        )
+        if len(pipeline_config_paths) > 1:
+            pipeline_config_names = [path.name for path in pipeline_config_paths]
+            parser.error(
+                f"Found {len(pipeline_config_paths)} pipeline configs in "
+                f"{folder_path}: {', '.join(pipeline_config_names)}. Keep only one "
+                "there, or pass --config-path."
+            )
 
-    if len(slurm_config_paths) > 1:
-        slurm_config_names = [path.name for path in slurm_config_paths]
-        parser.error(
-            f"Found {len(slurm_config_paths)} Slurm configs in {folder_path}: "
-            f"{', '.join(slurm_config_names)}. Keep only one there, or pass "
-            "--config-path and --slurm-path."
-        )
+        config_path = pipeline_config_paths[0]
 
-    slurm_path = None
-    if len(slurm_config_paths) == 1:
+    if slurm_path is None and slurm_config_paths:
+        if len(slurm_config_paths) > 1:
+            slurm_config_names = [path.name for path in slurm_config_paths]
+            parser.error(
+                f"Found {len(slurm_config_paths)} Slurm configs in {folder_path}: "
+                f"{', '.join(slurm_config_names)}. Keep only one there, or pass "
+                "--slurm-path."
+            )
+
         slurm_path = str(slurm_config_paths[0])
 
-    return pipeline_config_paths[0], slurm_path
+    return config_path.absolute(), slurm_path
 
 
 def _sort_yaml_configs(folder_path: Path) -> tuple[list[Path], list[Path]]:
