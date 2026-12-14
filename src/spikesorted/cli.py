@@ -9,10 +9,12 @@ if TYPE_CHECKING:
 
 import argparse
 import json
+import os
 import shlex
 import shutil
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 SNAKEFILE_PATH = Path(__file__).parent / "workflow" / "Snakefile"
@@ -55,6 +57,8 @@ other commands:
       Print the complete pipeline example as YAML.
   spikesorted status OUTPUT_PATH
       Show how the latest run in an output folder is going, or how it ended.
+  spikesorted show-last-run STEP [--output-path OUTPUT_PATH]
+      Print the step's logs from the latest pipeline run.
   spikesorted show-log SLURM_JOB_ID
       Print a Slurm job's log so far.
   spikesorted show-error SLURM_JOB_ID
@@ -100,6 +104,7 @@ def main(argv: list[str] | None = None) -> int:
         "print-step-names": _run_print_step_names_command,
         "show-complete-config": _run_show_complete_config_command,
         "status": _run_status_command,
+        "show-last-run": _run_show_last_run_command,
         "show-log": _run_show_log_command,
         "show-error": _run_show_error_command,
     }
@@ -150,8 +155,12 @@ def _run_pipeline_command(arguments: list[str]) -> int:
 
     recording_paths = _get_recording_paths(parser, cli_arguments.sessions)
 
+    run_id = os.environ.get("SPIKESORTED_RUN_ID") or datetime.now().strftime(
+        "%Y-%m-%d_%H-%M-%S_%f"
+    )
+    run_folder = output_path / "logs" / run_id
     if cli_arguments.sbatch and slurm_path is not None:
-        return _submit_with_sbatch(arguments, output_path, slurm_path)
+        return _submit_with_sbatch(arguments, run_folder, slurm_path)
 
     if not cli_arguments.dry_run:
         print("Running spikesorted...")
@@ -168,7 +177,14 @@ def _run_pipeline_command(arguments: list[str]) -> int:
         pipeline_config,
     )
 
-    return _run_snakemake(snakemake_command, output_path)
+    if cli_arguments.dry_run:
+        return subprocess.run(snakemake_command, check=False).returncode
+
+    run_folder.mkdir(parents=True, exist_ok=True)
+    if slurm_path is not None:
+        snakemake_command.extend(["--slurm-logdir", str(run_folder / "slurm")])
+
+    return _run_snakemake(snakemake_command, output_path, run_folder / "pipeline.log")
 
 
 def _build_pipeline_parser() -> argparse.ArgumentParser:
@@ -318,6 +334,7 @@ def _build_snakemake_command(
 
     snakemake_command = [
         sys.executable,
+        "-u",
         "-m",
         "snakemake",
         "--snakefile",
@@ -354,7 +371,41 @@ def _build_snakemake_command(
     return snakemake_command
 
 
-def _run_snakemake(snakemake_command: list[str], output_path: Path) -> int:
+def _run_logged_command(command: list[str], log_path: Path) -> int:
+    """Stream Snakemake output to the terminal and append it to the run log.
+
+    Parameters
+    ----------
+    command
+        Snakemake command and arguments.
+    log_path
+        Pipeline log shared by all attempts in this invocation.
+
+    Returns
+    -------
+    exit_code
+        The command's exit code.
+    """
+    with (
+        log_path.open("a", encoding="utf-8", buffering=1) as log_file,
+        subprocess.Popen(
+            command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
+        ) as process,
+    ):
+        assert process.stdout is not None
+        for line in process.stdout:
+            log_file.write(line)
+            print(line, end="", file=sys.stderr, flush=True)
+        return process.wait()
+
+
+def _run_snakemake(
+    snakemake_command: list[str], output_path: Path, log_path: Path
+) -> int:
     """Run Snakemake, removing a leftover lock and retrying when one blocks it.
 
     A run that is killed leaves the output folder locked, and Snakemake then
@@ -369,6 +420,8 @@ def _run_snakemake(snakemake_command: list[str], output_path: Path) -> int:
         The Snakemake command and its arguments.
     output_path
         The subject folder, absolute.
+    log_path
+        The visible pipeline log for this invocation.
 
     Returns
     -------
@@ -376,21 +429,13 @@ def _run_snakemake(snakemake_command: list[str], output_path: Path) -> int:
         Snakemake's exit code, from the second run when the command was
         retried.
     """
-    log_folder_path = output_path / ".snakemake" / "log"
-    previous_log_paths = set(log_folder_path.glob("*.snakemake.log"))
-
-    exit_code = subprocess.run(snakemake_command, check=False).returncode
+    exit_code = _run_logged_command(snakemake_command, log_path)
     if exit_code == 0:
         return exit_code
 
-    current_log_paths = set(log_folder_path.glob("*.snakemake.log"))
-    new_log_paths = sorted(current_log_paths - previous_log_paths)
-    if len(new_log_paths) == 0:
-        return exit_code
-
-    log_text = new_log_paths[-1].read_text(encoding="utf-8", errors="replace")
-    if "LockException:" not in log_text:
-        return exit_code
+    with log_path.open(encoding="utf-8") as log_file:
+        if not any(line.strip() == "LockException:" for line in log_file):
+            return exit_code
 
     message = (
         f"spikesorted caught a LockException for {output_path}.\n"
@@ -401,17 +446,19 @@ def _run_snakemake(snakemake_command: list[str], output_path: Path) -> int:
     print(f"\n{message}\n", file=sys.stderr, flush=True)
 
     unlock_command = [*snakemake_command, "--unlock"]
-    unlock_exit_code = subprocess.run(unlock_command, check=False).returncode
+    unlock_exit_code = _run_logged_command(unlock_command, log_path)
     if unlock_exit_code != 0:
         return exit_code
 
-    print("Folder unlocked. Retrying the pipeline...", file=sys.stderr, flush=True)
-    return subprocess.run(snakemake_command, check=False).returncode
+    from spikesorted.run_status import RETRY_MESSAGE
+
+    print(RETRY_MESSAGE, file=sys.stderr, flush=True)
+    with log_path.open("a", encoding="utf-8") as log_file:
+        print(RETRY_MESSAGE, file=log_file)
+    return _run_logged_command(snakemake_command, log_path)
 
 
-def _submit_with_sbatch(
-    arguments: list[str], output_path: Path, slurm_path: str
-) -> int:
+def _submit_with_sbatch(arguments: list[str], run_folder: Path, slurm_path: str) -> int:
     """Submit the spikesorted command as a Slurm batch job.
 
     The job runs the same command without ``--sbatch``, using this Python
@@ -423,8 +470,8 @@ def _submit_with_sbatch(
     ----------
     arguments
         The command-line arguments, including ``--sbatch``.
-    output_path
-        The subject folder, absolute.
+    run_folder
+        Log folder shared by the coordinator and its jobs.
     slurm_path
         The Slurm config, whose default partition and runtime the job
         requests.
@@ -442,10 +489,19 @@ def _submit_with_sbatch(
         if not is_sbatch_flag:
             job_arguments.append(argument)
 
-    job_command = shlex.join([sys.executable, "-m", "spikesorted.cli", *job_arguments])
+    job_command = shlex.join(
+        [
+            "env",
+            f"SPIKESORTED_RUN_ID={run_folder.name}",
+            sys.executable,
+            "-m",
+            "spikesorted.cli",
+            *job_arguments,
+        ]
+    )
 
     # Slurm does not create the log's folder, and the job fails without it.
-    coordinator_logs_path = output_path / ".snakemake" / "slurm_logs" / "coordinator"
+    coordinator_logs_path = run_folder / "slurm" / "coordinator"
     coordinator_logs_path.mkdir(parents=True, exist_ok=True)
 
     sbatch_command = [
@@ -1056,6 +1112,80 @@ def _run_status_command(status_arguments: list[str]) -> int:
     return 0
 
 
+def _run_show_last_run_command(arguments: list[str]) -> int:
+    """Print a step's job logs from the latest pipeline invocation.
+
+    Parameters
+    ----------
+    arguments
+        Arguments after ``show-last-run``.
+
+    Returns
+    -------
+    exit_code
+        Zero once the logs are printed.
+    """
+    from spikesorted.run_status import find_last_run_log, legacy_step_logs, read_run_log
+
+    parser = argparse.ArgumentParser(
+        prog="spikesorted show-last-run",
+        description="Print a step's logs for all sessions and shanks in the last run.",
+    )
+    parser.add_argument("step", choices=PIPELINE_STEP_NAMES)
+    parser.add_argument(
+        "--output-path",
+        type=Path,
+        default=Path.cwd(),
+        help="Search this folder and its subfolders (default: current folder).",
+    )
+    options = parser.parse_args(arguments)
+    search_path = options.output_path.absolute()
+    log_path = find_last_run_log(search_path)
+    if log_path is None:
+        parser.error(f"No pipeline run found under {search_path}. Pass --output-path.")
+
+    if log_path.name == "pipeline.log":
+        rule_folder = log_path.parent / "slurm" / f"rule_{options.step}"
+        job_logs = sorted(rule_folder.rglob("*.log"))
+        if job_logs:
+            for job_log in job_logs:
+                _print_job_log(job_log)
+            return 0
+
+    run = read_run_log(log_path)
+    jobs = [job for job in run.jobs.values() if job.rule == options.step]
+    if not jobs:
+        parser.error(f"No {options.step} job recorded in the latest run ({log_path}).")
+    if not run.is_slurm:
+        print("Local jobs share one pipeline log. Showing the full run.")
+        _print_job_log(log_path)
+        return 0
+
+    legacy_logs = (
+        legacy_step_logs(run, options.step) if log_path.name != "pipeline.log" else []
+    )
+    if not legacy_logs:
+        parser.error(f"No {options.step} log available yet. Check {log_path}.")
+    for job_log in legacy_logs:
+        _print_job_log(job_log)
+    return 0
+
+
+def _print_job_log(log_path: Path) -> None:
+    """Print a log with its path so users can identify the job.
+
+    Parameters
+    ----------
+    log_path
+        The log to display.
+    """
+    print(f"Log: {log_path}")
+    print()
+    with log_path.open(encoding="utf-8", errors="replace") as log_file:
+        shutil.copyfileobj(log_file, sys.stdout)
+    print()
+
+
 def _run_show_log_command(show_log_arguments: list[str]) -> int:
     """Print a Slurm job's log as written so far.
 
@@ -1085,9 +1215,7 @@ def _run_show_log_command(show_log_arguments: list[str]) -> int:
         description="Print a Slurm job's log as written so far.",
     )
 
-    print(f"Log: {log_path}")
-    print()
-    print(log_path.read_text(encoding="utf-8", errors="replace"))
+    _print_job_log(log_path)
 
     return 0
 
@@ -1181,8 +1309,9 @@ def _find_slurm_log_from_arguments(
     if log_path is None:
         command_parser.error(
             f"No log found for Slurm job {slurm_job_id} at or below "
-            f"{search_path}. A job still waiting in the queue has no log yet. "
-            "Otherwise, pass the job's output folder with --output-path."
+            f"{search_path}. Pass the pipeline output folder with --output-path "
+            "to search that folder and its subfolders for logs. "
+            "A job still waiting in the queue has no log yet."
         )
 
     return slurm_job_id, log_path

@@ -40,9 +40,8 @@ class JobError:
 def find_slurm_log(search_path: Path, slurm_job_id: str) -> Path | None:
     """Find a Slurm job's log in the output folders at or below a folder.
 
-    An output folder is one holding a ``.snakemake`` folder. The Slurm
-    executor writes each job's log there, to
-    ``.snakemake/slurm_logs/rule_<rule>/<wildcards>/<Slurm job ID>.log``.
+    Search timestamped run folders and the older ``.snakemake/slurm_logs``
+    location for worker and coordinator logs.
 
     Parameters
     ----------
@@ -64,15 +63,19 @@ def find_slurm_log(search_path: Path, slurm_job_id: str) -> Path | None:
             if subfolder_name.startswith("shank-"):
                 subfolder_names.remove(subfolder_name)
 
-        if ".snakemake" not in subfolder_names:
-            continue
+        if "logs" in subfolder_names:
+            log_paths = sorted(
+                (Path(folder_path) / "logs").glob(f"*/slurm/**/{slurm_job_id}.log")
+            )
+            if log_paths:
+                return log_paths[-1]
 
-        subfolder_names.remove(".snakemake")
-        slurm_logs_path = Path(folder_path) / ".snakemake" / "slurm_logs"
-
-        log_paths = sorted(slurm_logs_path.rglob(f"{slurm_job_id}.log"))
-        if len(log_paths) > 0:
-            return log_paths[0]
+        if ".snakemake" in subfolder_names:
+            subfolder_names.remove(".snakemake")
+            legacy_folder = Path(folder_path) / ".snakemake" / "slurm_logs"
+            log_paths = sorted(legacy_folder.rglob(f"{slurm_job_id}.log"))
+            if log_paths:
+                return log_paths[0]
 
     return None
 

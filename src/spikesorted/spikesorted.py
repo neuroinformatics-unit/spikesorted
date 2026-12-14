@@ -210,6 +210,34 @@ def show_error(slurm_job_id: str | int, output_path: str | Path | None = None) -
     return cli_main(arguments)
 
 
+def show_last_run(step_name: str, output_path: str | Path | None = None) -> int:
+    """Print the requested step's logs from the latest pipeline run.
+
+    Parameters
+    ----------
+    step_name
+        Pipeline step, such as ``sorting`` or ``postprocessing``.
+    output_path
+        Search this folder and its subfolders. Defaults to the current folder.
+
+    Returns
+    -------
+    exit_code
+        Zero once the logs are printed.
+
+    Examples
+    --------
+    >>> from spikesorted import show_last_run
+    >>> show_last_run("sorting", output_path="derivatives/sub-001")
+    """
+    from spikesorted.cli import main as cli_main
+
+    arguments = ["show-last-run", step_name]
+    if output_path is not None:
+        arguments.extend(["--output-path", str(output_path)])
+    return cli_main(arguments)
+
+
 def show_log(slurm_job_id: str | int, output_path: str | Path | None = None) -> int:
     """Print a Slurm job's log as written so far.
 

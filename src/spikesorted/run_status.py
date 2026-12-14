@@ -1,5 +1,6 @@
 """Inspect existing Snakemake logs and Slurm jobs without changing a run."""
 
+import os
 import re
 import sqlite3
 import subprocess
@@ -8,6 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
+RETRY_MESSAGE = "Folder unlocked. Retrying the pipeline..."
 COMPLETED_OUTCOME = "Completed successfully"
 NOT_RECORDED_OUTCOME = "Not finished"
 FAILURE_OUTCOME = "Failed"
@@ -73,6 +75,11 @@ class RunStatus:
     jobs: dict[str, JobStatus] = field(default_factory=dict)
     last_completed: str | None = None
 
+    @property
+    def is_slurm(self) -> bool:
+        """Return whether the recorded command uses the Slurm executor."""
+        return re.search(r"(?:--executor|-e)(?:=|\s+)slurm\b", self.command) is not None
+
 
 @dataclass
 class RunStatusReport:
@@ -118,7 +125,7 @@ def read_run_log(log_path: Path) -> RunStatus:
     Parameters
     ----------
     log_path
-        A coordinator log from ``.snakemake/log``.
+        A pipeline log or a legacy Snakemake coordinator log.
 
     Returns
     -------
@@ -131,7 +138,8 @@ def read_run_log(log_path: Path) -> RunStatus:
 
     log_text = log_path.read_text(encoding="utf-8", errors="replace")
 
-    for log_line in log_text.splitlines():
+    # A lock recovery appends a new Snakemake invocation to the same log.
+    for log_line in log_text.rpartition(RETRY_MESSAGE)[2].splitlines():
         log_line = re.sub(r"\x1b\[[0-9;]*m", "", log_line)
         stripped_line = log_line.strip()
 
@@ -411,6 +419,93 @@ def _output_state(declared_output_path: Path) -> str:
     return "folder exists and has files"
 
 
+def latest_run_log(output_path: Path) -> Path | None:
+    """Find the latest pipeline log in one subject folder.
+
+    Parameters
+    ----------
+    output_path
+        Subject output folder.
+
+    Returns
+    -------
+    log_path
+        Latest timestamped log, falling back to legacy Snakemake logs.
+    """
+    log_path = max((output_path / "logs").glob("*/pipeline.log"), default=None)
+    if log_path is not None:
+        return log_path
+    legacy_folder = output_path / ".snakemake" / "log"
+    return max(legacy_folder.glob("*.snakemake.log"), default=None)
+
+
+def find_last_run_log(search_path: Path) -> Path | None:
+    """Find the newest timestamped run at or below the search folder.
+
+    Parameters
+    ----------
+    search_path
+        Subject output folder or a project folder containing subjects.
+
+    Returns
+    -------
+    log_path
+        The most recent pipeline log, or None if none was found.
+    """
+    logs: list[Path] = []
+    for folder, subfolders, _ in os.walk(search_path):
+        if "logs" in subfolders or ".snakemake" in subfolders:
+            log_path = latest_run_log(Path(folder))
+            if log_path is not None:
+                logs.append(log_path)
+        for name in list(subfolders):
+            if name == "logs" or name.startswith((".", "shank-")):
+                subfolders.remove(name)
+
+    return max(logs, key=_run_timestamp) if logs else None
+
+
+def legacy_step_logs(run: RunStatus, step: str) -> list[Path]:
+    """Find only Slurm jobs submitted by this run in a shared legacy log folder.
+
+    Parameters
+    ----------
+    run
+        Parsed Snakemake run.
+    step
+        Rule whose logs to retrieve.
+
+    Returns
+    -------
+    paths
+        Available job logs for the requested step.
+    """
+    folder = run.log_path.parents[1] / "slurm_logs" / f"rule_{step}"
+    paths: list[Path] = []
+    for job in run.jobs.values():
+        if job.rule == step:
+            for job_id in job.slurm_ids:
+                paths.extend(folder.rglob(f"{job_id}.log"))
+    return paths
+
+
+def _run_timestamp(log_path: Path) -> str:
+    """Compare run timestamps across current and legacy naming formats.
+
+    Parameters
+    ----------
+    log_path
+        The run log.
+
+    Returns
+    -------
+    timestamp
+        Date and time digits in year-first order.
+    """
+    name = log_path.parent.name if log_path.name == "pipeline.log" else log_path.name
+    return re.sub(r"\D", "", name.split("+")[0])
+
+
 def inspect_run_status(output_path: Path) -> RunStatusReport:
     """Inspect the latest run's log, job outputs and scheduler state.
 
@@ -424,23 +519,16 @@ def inspect_run_status(output_path: Path) -> RunStatusReport:
     report
         The latest run, with its lock, scheduler and output state.
     """
-    log_folder_path = output_path / ".snakemake" / "log"
-
-    # Log names start with the run's timestamp, so they sort by date.
-    log_paths = sorted(log_folder_path.glob("*.snakemake.log"), reverse=True)
-
-    if len(log_paths) == 0:
+    log_path = latest_run_log(output_path)
+    if log_path is None:
         return RunStatusReport(latest_run=None)
 
-    latest_run = read_run_log(log_paths[0])
+    latest_run = read_run_log(log_path)
     report = RunStatusReport(latest_run)
 
     report.lock_state = read_lock_state(output_path)
 
-    slurm_executor_argument = re.search(
-        r"(?:--executor|-e)(?:=|\s+)slurm\b", latest_run.command
-    )
-    report.is_slurm_run = slurm_executor_argument is not None
+    report.is_slurm_run = latest_run.is_slurm
 
     if report.is_slurm_run and latest_run.outcome != COMPLETED_OUTCOME:
         slurm_job_ids = []
@@ -487,7 +575,10 @@ def format_run_status(report: RunStatusReport) -> str:
     if latest_run is None:
         return "No pipeline run found in this output folder."
 
-    lines = [f"Latest run: {latest_run.log_path}"]
+    if latest_run.log_path.name == "pipeline.log":
+        lines = [f"Latest run logs: {latest_run.log_path.parent}"]
+    else:
+        lines = [f"Latest run: {latest_run.log_path}"]
     if latest_run.date != "":
         lines.append(f"Started: {latest_run.date}")
     lines.append(f"Outcome: {latest_run.outcome}")
