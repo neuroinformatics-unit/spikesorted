@@ -149,9 +149,9 @@ def run_spikesorted(
 def show_status(output_path: str | Path) -> int:
     """Print the status of the latest pipeline run in a subject output folder.
 
-    Use this to see how a run is going or how it ended: its recorded
-    outcome, the jobs that finished, failed or are unfinished, and the state
-    of its Slurm jobs. Nothing in the output folder is changed.
+    Works for local and Slurm runs. For unfinished Slurm runs, the report
+    also includes available scheduler information. Nothing in the output
+    folder is changed.
 
     Parameters
     ----------
@@ -212,6 +212,9 @@ def show_error(slurm_job_id: str | int, output_path: str | Path | None = None) -
 
 def show_last_run(step_name: str, output_path: str | Path | None = None) -> int:
     """Print the requested step's logs from the latest pipeline run.
+
+    Slurm runs show the step's job logs across sessions and shanks. Local
+    runs show the full workflow log because local jobs share a log file.
 
     Parameters
     ----------
