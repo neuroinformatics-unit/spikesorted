@@ -51,7 +51,7 @@ other commands:
       Copy the pipeline config. Add --slurm for the SWC GPU profile.
   spikesorted print-step-names
       List the step names --until accepts.
-  spikesorted status --output-path OUTPUT_PATH
+  spikesorted status OUTPUT_PATH
       Show how the latest run in an output folder is going, or how it ended.
   spikesorted show-log SLURM_JOB_ID
       Print a Slurm job's log so far.
@@ -996,6 +996,7 @@ def _run_status_command(status_arguments: list[str]) -> int:
     --------
     .. code-block:: console
 
+        spikesorted status /derivatives/sub-001
         spikesorted status --output-path /derivatives/sub-001
     """
     from spikesorted.run_status import format_run_status, inspect_run_status
@@ -1003,12 +1004,18 @@ def _run_status_command(status_arguments: list[str]) -> int:
     status_parser = argparse.ArgumentParser(
         prog="spikesorted status", description="Inspect the latest pipeline run."
     )
-    status_parser.add_argument(
-        "--output-path", required=True, type=Path, help="Subject output folder."
+    paths = status_parser.add_mutually_exclusive_group(required=True)
+    paths.add_argument(
+        "folder",
+        nargs="?",
+        metavar="OUTPUT_PATH",
+        type=Path,
+        help="Subject output folder.",
     )
-    parsed_status_arguments = status_parser.parse_args(status_arguments)
+    paths.add_argument("--output-path", type=Path, help="Subject output folder.")
+    options = status_parser.parse_args(status_arguments)
 
-    output_path = parsed_status_arguments.output_path.absolute()
+    output_path = (options.folder or options.output_path).absolute()
     if not output_path.is_dir():
         status_parser.error(f"The output folder does not exist: {output_path}")
 
