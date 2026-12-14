@@ -24,8 +24,8 @@ dependencies = [
     "hdbscan",
     "scikit-learn",
     "torch>=2.1.0",
-    "kilosort",
-    "mountainsort5",
+    "kilosort==4.1.7",
+    "mountainsort5==0.5.10",
     # Kilosort 2.5/3 require separate MATLAB/CUDA installations, not pip packages.
 ]
 

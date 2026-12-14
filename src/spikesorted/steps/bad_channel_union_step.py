@@ -13,7 +13,6 @@ import yaml
 from spikesorted.steps.bad_channel_detection.bad_channel_detection_step import (
     BadChannelDetectionStep,
 )
-from spikesorted.steps.bad_channel_detection.utils import save_bad_channel_ids
 
 
 @dataclass(frozen=True)
@@ -22,8 +21,8 @@ class BadChannelUnionStep:
 
     Use this when combining sessions (concatenating or unit-matching), which
     needs the same channels in the same order in every session. The step
-    checks each shank's ``bad_channel_labels.csv`` before combining the
-    bad channels listed in each session's ``bad_channel_ids.csv``.
+    checks each shank's ``all_channels.csv`` before combining the
+    bad channels listed in each session's ``bad_channels.csv``.
 
     Union of bad channel IDs across sessions are saved under
     ``bad-channels-union/shank-<id>/``. A ``sessions.yaml``
@@ -72,15 +71,16 @@ class BadChannelUnionStep:
         Returns
         -------
         input_paths
-            The bad-channel IDs CSV followed by the labels CSV for each session.
+            The bad channels CSV and the CSV for all channels in each session.
         """
         input_paths = []
         for session_name in session_names:
-            input_paths.extend(
+            bad_channels_path, all_channels_path, _ = (
                 BadChannelDetectionStep.get_output_filepaths(
                     output_path, session_name, shank_id
                 )
             )
+            input_paths.extend([bad_channels_path, all_channels_path])
 
         return input_paths
 
@@ -101,17 +101,17 @@ class BadChannelUnionStep:
             The bad-channel IDs CSV followed by the session metadata YAML.
         """
         union_path = Path(output_path) / "bad-channels-union" / f"shank-{shank_id}"
-        return [union_path / "bad_channel_ids.csv", union_path / "sessions.yaml"]
+        return [union_path / "bad_channels.csv", union_path / "sessions.yaml"]
 
     def perform_checks(self) -> None:
         """Check that channel IDs, order and dtype kinds agree across sessions."""
         reference_channels = None
         for session_name in self.session_names:
-            _, labels_path = BadChannelDetectionStep.get_output_filepaths(
+            _, all_channels_path, _ = BadChannelDetectionStep.get_output_filepaths(
                 self.output_path, session_name, self.shank_id
             )
             channels = pd.read_csv(
-                labels_path,
+                all_channels_path,
                 usecols=["channel_id", "channel_id_dtype"],
                 dtype=str,
                 keep_default_na=False,
@@ -128,7 +128,7 @@ class BadChannelUnionStep:
                 raise ValueError(
                     f"Channel IDs or their order differ between sessions "
                     f"'{self.session_names[0]}' and '{session_name}' for shank "
-                    f"'{self.shank_id}'. Check their bad_channel_labels.csv files."
+                    f"'{self.shank_id}'. Check their all_channels.csv files."
                 )
             if not channels["channel_id_dtype"].equals(
                 reference_channels["channel_id_dtype"]
@@ -136,7 +136,7 @@ class BadChannelUnionStep:
                 raise ValueError(
                     f"Incompatible channel ID dtypes between sessions "
                     f"'{self.session_names[0]}' and '{session_name}' for shank "
-                    f"'{self.shank_id}'. Check their bad_channel_labels.csv files."
+                    f"'{self.shank_id}'. Check their all_channels.csv files."
                 )
 
     def run(self) -> None:
@@ -145,13 +145,13 @@ class BadChannelUnionStep:
 
         bad_channel_ids: dict[str, str] = {}
         for session_name in self.session_names:
-            session_bad_channel_ids_path, _ = (
+            session_bad_channels_path, _, _ = (
                 BadChannelDetectionStep.get_output_filepaths(
                     self.output_path, session_name, self.shank_id
                 )
             )
             session_bad_channel_ids = pd.read_csv(
-                session_bad_channel_ids_path,
+                session_bad_channels_path,
                 dtype={"channel_id": str},
                 keep_default_na=False,
             )
@@ -163,19 +163,18 @@ class BadChannelUnionStep:
                 )
             )
 
-        bad_channel_ids_path, sessions_path = self.get_output_filepaths(
+        bad_channels_path, sessions_path = self.get_output_filepaths(
             self.output_path, self.shank_id
         )
-        union_path = bad_channel_ids_path.parent
+        union_path = bad_channels_path.parent
 
         union_path.mkdir(parents=True, exist_ok=True)
 
-        sorted_ids = sorted(bad_channel_ids.items())
-        save_bad_channel_ids(
-            union_path,
-            [channel_id for channel_id, _ in sorted_ids],
-            [dtype for _, dtype in sorted_ids],
+        bad_channels_union = pd.DataFrame(
+            sorted(bad_channel_ids.items()), columns=["channel_id", "channel_id_dtype"]
         )
+        bad_channels_union.to_csv(bad_channels_path, index=False)
+
         with sessions_path.open("w", encoding="utf-8") as file:
             yaml.safe_dump(
                 {

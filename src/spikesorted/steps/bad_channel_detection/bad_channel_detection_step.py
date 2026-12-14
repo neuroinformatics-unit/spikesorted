@@ -5,7 +5,9 @@ from __future__ import annotations
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
+
+import pandas as pd
 
 # Preload SciPy signal so its one-time import allocations are process baseline,
 # rather than part of the first bad-channel detection chunk.
@@ -14,18 +16,11 @@ import spikeinterface as si
 import spikeinterface.preprocessing as spre
 from spikeinterface.preprocessing.common_reference import CommonReferenceRecording
 
+from spikesorted.plotting.bad_channel_detection import plot_bad_channels
 from spikesorted.steps.base import BasePipelineStep
 from spikesorted.steps.input_data_step import InputDataStep
 from spikesorted.utils.output_paths import get_step_output_folder_path
 from spikesorted.utils.utils import message_user
-
-from .utils import (
-    save_bad_channel_ids,
-    save_bad_channel_labels,
-)
-
-if TYPE_CHECKING:
-    pass
 
 
 @dataclass(frozen=True)
@@ -56,18 +51,11 @@ class BadChannelDetectionStep(BasePipelineStep):
 
     Notes
     -----
-    The following CSV files are saved for the session shank:
-
-    ``bad_channel_ids.csv``
-        One row per detected bad channel, with columns ``channel_id``,
-        ``channel_id_dtype`` and ``label``.
-
-    ``bad_channel_labels.csv``
-        One row per recording channel, including good channels, with
-        columns ``channel_id``, ``label`` and ``channel_id_dtype``.
-        Labels are supplied by SpikeInterface's ``detect_bad_channels()``.
-
-    Both files include column headers and omit the DataFrame index.
+    Both CSVs contain ``channel_id``, ``label`` and ``channel_id_dtype`` in
+    recording order. ``all_channels.csv`` includes every channel and
+    ``bad_channels.csv`` includes only the IDs returned by SpikeInterface.
+    ``bad_channels.png`` marks these channels on the middle five seconds
+    of the filtered recording.
 
     Examples
     --------
@@ -99,14 +87,15 @@ class BadChannelDetectionStep(BasePipelineStep):
         Returns
         -------
         output_filepaths
-            The bad-channel IDs CSV followed by the channel labels CSV.
+            The bad channels CSV, the CSV for all channels and the trace map.
         """
         shank_path = get_step_output_folder_path(
             output_path, cls._step_name, session_name, shank_id
         )
         return [
-            shank_path / "bad_channel_ids.csv",
-            shank_path / "bad_channel_labels.csv",
+            shank_path / "bad_channels.csv",
+            shank_path / "all_channels.csv",
+            shank_path / "bad_channels.png",
         ]
 
     @classmethod
@@ -145,7 +134,7 @@ class BadChannelDetectionStep(BasePipelineStep):
 
         detection_kwargs = self.config["bad_channel_detection"]
 
-        bad_channel_ids_path, bad_channel_labels_path = self.get_output_filepaths(
+        bad_channels_path, all_channels_path, plot_path = self.get_output_filepaths(
             self.output_path, self.session_name, self.shank_id
         )
 
@@ -156,7 +145,7 @@ class BadChannelDetectionStep(BasePipelineStep):
             verbose,
         )
 
-        shank_path = bad_channel_ids_path.parent
+        shank_path = bad_channels_path.parent
         shank_path.mkdir(parents=True, exist_ok=True)
 
         # Load, filter and run bad channel detection
@@ -174,28 +163,21 @@ class BadChannelDetectionStep(BasePipelineStep):
             filtered_recording, **detection_kwargs
         )
 
-        # Save outputs
-        channel_id_dtype = shank_recording.get_channel_ids().dtype.str
-
-        bad_channel_indices = shank_recording.ids_to_indices(bad_channel_ids)
-        save_bad_channel_ids(
-            shank_path,
-            bad_channel_ids,
-            channel_id_dtype,
-            channel_labels[bad_channel_indices],
+        channel_ids = shank_recording.get_channel_ids()
+        all_channels = pd.DataFrame(
+            {
+                "channel_id": channel_ids,
+                "label": channel_labels,
+                "channel_id_dtype": channel_ids.dtype.str,
+            }
         )
+        bad_channels = all_channels[all_channels["channel_id"].isin(bad_channel_ids)]
 
-        save_bad_channel_labels(
-            shank_path,
-            shank_recording.get_channel_ids(),
-            channel_labels,
-            channel_id_dtype,
-        )
+        all_channels.to_csv(all_channels_path, index=False)
+        bad_channels.to_csv(bad_channels_path, index=False)
+        plot_bad_channels(filtered_recording, bad_channels, plot_path)
 
-        message_user(
-            f"Bad channel IDS and labels saved to: {bad_channel_ids_path.parent}",
-            verbose,
-        )
+        message_user(f"Channel classifications saved to {shank_path}", verbose)
 
     def perform_checks(self) -> None:
         """Check the bad-channel detection input:

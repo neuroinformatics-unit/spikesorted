@@ -2,9 +2,10 @@ jobs: 20
 
 default-resources:
   slurm_partition: gpu
-  # Exclude P5000 hosts directly so Snakemake doesn't report them as failed.
-  slurm_extra: "--exclude=gpu-380-10,gpu-380-12,gpu-380-14"
   gres: "gpu:1"
   cpus_per_task: 8
   mem_mb: 40000
   runtime: 1440
+
+  # Exclude P5000 hosts which are not supported by our torch version.
+  slurm_extra: "--exclude=gpu-380-10,gpu-380-12,gpu-380-14"

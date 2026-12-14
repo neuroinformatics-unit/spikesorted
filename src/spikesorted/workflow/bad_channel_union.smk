@@ -32,7 +32,7 @@ def get_bad_channel_union_input_paths(wildcards):
     Returns
     -------
     input_paths
-        The bad-channel IDs and labels CSVs for the job's shank in each session.
+        The bad channels and all channels CSVs for each session shank.
     """
     input_paths = []
     for input_path in BadChannelUnionStep.get_input_paths(

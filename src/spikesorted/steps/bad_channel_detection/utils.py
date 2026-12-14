@@ -1,4 +1,4 @@
-"""Select, load, remove and save detected bad channels."""
+"""Select, load and remove detected bad channels."""
 
 from __future__ import annotations
 
@@ -35,7 +35,6 @@ def get_bad_channel_input_paths(
     input_paths
         Bad-channel input files, or an empty list when detection is disabled.
     """
-    # These steps also use this module's CSV helpers.
     from spikesorted.steps.bad_channel_detection.bad_channel_detection_step import (
         BadChannelDetectionStep,
     )
@@ -103,7 +102,9 @@ def load_bad_channel_ids(channel_ids_path: str | Path) -> np.ndarray:
     bad_channel_ids
         The channel IDs in their original dtype.
     """
-    bad_channels = pd.read_csv(channel_ids_path, dtype={"channel_id": str})
+    bad_channels = pd.read_csv(
+        channel_ids_path, dtype={"channel_id": str}, keep_default_na=False
+    )
 
     bad_channel_ids = bad_channels["channel_id"].to_numpy()
 
@@ -146,29 +147,3 @@ def load_bad_channel_union_ids(
         )
 
     return load_bad_channel_ids(channel_ids_path)
-
-
-def save_bad_channel_ids(shank_path, bad_channel_ids, channel_id_dtype, labels=None):
-    """Save bad channel IDs and dtypes, including labels for individual sessions."""
-    bad_ids_df = pd.DataFrame(
-        {
-            "channel_id": bad_channel_ids,
-            "channel_id_dtype": channel_id_dtype,
-        }
-    )
-    if labels is not None:
-        bad_ids_df["label"] = labels
-
-    bad_ids_df.to_csv((shank_path / "bad_channel_ids.csv"), index=False)
-
-
-def save_bad_channel_labels(shank_path, channel_ids, channel_labels, channel_id_dtype):
-    """Save all channel IDs, their labels and original dtype."""
-    labels_df = pd.DataFrame(
-        {
-            "channel_id": channel_ids,
-            "label": channel_labels,
-            "channel_id_dtype": channel_id_dtype,
-        }
-    )
-    labels_df.to_csv((shank_path / "bad_channel_labels.csv"), index=False)
