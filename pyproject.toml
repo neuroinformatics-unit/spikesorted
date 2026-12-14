@@ -157,6 +157,11 @@ docstring-code-format = true # Also format code in docstrings
 module = ["probeinterface", "spikeinterface", "spikeinterface.*", "snakemake", "snakemake.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+# The isolated mypy hook does not install PyTorch.
+module = "torch"
+ignore_missing_imports = true
+
 [tool.tox]
 legacy_tox_ini = """
 [tox]

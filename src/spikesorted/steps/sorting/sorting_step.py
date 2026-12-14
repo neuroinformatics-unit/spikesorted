@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
@@ -153,7 +154,7 @@ class SortingStep(BasePipelineStep):
         )
 
     def perform_checks(self) -> None:
-        """Check preprocessing compatibility and register MATLAB Kilosort."""
+        """Check preprocessing and the selected sorter's runtime requirements."""
         super().perform_checks()
 
         self._check_preprocessing_config()
@@ -161,6 +162,15 @@ class SortingStep(BasePipelineStep):
         sorter_name = self.config["sorting"]["sorter"]
         if sorter_name in ("kilosort2_5", "kilosort3"):
             register_installed_kilosort(sorter_name)
+        elif sorter_name == "kilosort4":
+            import torch
+
+            if torch.cuda.is_available():
+                print("Kilosort4 selected. CUDA is available.", flush=True)
+            else:
+                warnings.warn(
+                    "Kilosort4 selected, but CUDA is unavailable.", stacklevel=2
+                )
 
     def _check_preprocessing_config(self) -> None:
         """Check for duplicated preprocessing between the pipeline and sorter."""
