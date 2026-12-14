@@ -11,6 +11,7 @@ def run_spikesorted(
     slurm_path: str | Path | None = None,
     stream_name: str | None = None,
     probe_path: str | Path | None = None,
+    rerun_incomplete: bool = False,
 ) -> int:
     """Run the pipeline on saved recordings.
 
@@ -70,6 +71,8 @@ def run_spikesorted(
         recordings. Use when the recordings have no probe, for example Open
         Ephys recordings that are not Neuropixels. None keeps the probe each
         recording was loaded with.
+    rerun_incomplete
+        Rerun jobs whose outputs Snakemake marked as incomplete.
 
     Returns
     -------
@@ -123,20 +126,22 @@ def run_spikesorted(
     arguments.extend(["--output-path", str(output_path)])
     arguments.extend(["--n-jobs-local", str(n_jobs_local)])
 
-    if stream_name is not None:
-        arguments.extend(["--stream-name", stream_name])
-
-    if probe_path is not None:
-        arguments.extend(["--probe-path", str(probe_path)])
-
-    if slurm_path is not None:
-        arguments.extend(["--slurm-path", str(slurm_path)])
+    for option, value in (
+        ("--stream-name", stream_name),
+        ("--probe-path", probe_path),
+        ("--slurm-path", slurm_path),
+    ):
+        if value is not None:
+            arguments.extend([option, str(value)])
 
     if until:
         arguments.extend(["--until", until])
 
     if dry_run:
         arguments.append("--dry-run")
+
+    if rerun_incomplete:
+        arguments.append("--rerun-incomplete")
 
     from spikesorted.cli import main as cli_main
 

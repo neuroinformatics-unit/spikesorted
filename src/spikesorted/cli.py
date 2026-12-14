@@ -266,6 +266,11 @@ def _build_pipeline_parser() -> argparse.ArgumentParser:
         help="List the jobs that would run, without running them.",
     )
     parser.add_argument(
+        "--rerun-incomplete",
+        action="store_true",
+        help="Rerun jobs whose outputs Snakemake marked as incomplete.",
+    )
+    parser.add_argument(
         "--sbatch",
         action="store_true",
         help=(
@@ -338,6 +343,9 @@ def _build_snakemake_command(
 
     if cli_arguments.dry_run:
         snakemake_command.append("--dry-run")
+
+    if cli_arguments.rerun_incomplete:
+        snakemake_command.append("--rerun-incomplete")
 
     if cli_arguments.until:
         until_steps = _get_until_steps(cli_arguments.until, pipeline_config)
