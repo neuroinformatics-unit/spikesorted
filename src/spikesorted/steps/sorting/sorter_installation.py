@@ -1,25 +1,25 @@
 """Install MATLAB Kilosort revisions for use with SpikeInterface."""
 
+import pathlib
 import shutil
 import subprocess
 import sys
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from typing import Literal
-from urllib.request import urlretrieve
-from zipfile import ZipFile
+import tempfile
+import typing
+import urllib.request
+import zipfile
 
 
 def get_sorter_installation_path(
-    sorter_name: Literal["kilosort2_5", "kilosort3"],
-) -> Path:
+    sorter_name: typing.Literal["kilosort2_5", "kilosort3"],
+) -> pathlib.Path:
     """Return the shared location used to install and discover the sorter."""
-    return Path.home() / ".spikesorted" / "sorters" / sorter_name
+    return pathlib.Path.home() / ".spikesorted" / "sorters" / sorter_name
 
 
 def install_kilosort(
-    sorter_name: Literal["kilosort2_5", "kilosort3"],
-) -> Path:
+    sorter_name: typing.Literal["kilosort2_5", "kilosort3"],
+) -> pathlib.Path:
     """Download a pinned commit, build its MEX files, and register its path.
 
     MATLAB must be on PATH. MATLAB needs a configured CUDA/C++ compiler
@@ -45,14 +45,14 @@ def install_kilosort(
         matlab_command.append("-wait")
 
     sorter_path = get_sorter_installation_path(sorter_name)
-    with TemporaryDirectory() as download_folder:
-        download_path = Path(download_folder)
+    with tempfile.TemporaryDirectory() as download_folder:
+        download_path = pathlib.Path(download_folder)
         archive_path = download_path / "kilosort.zip"
-        urlretrieve(
+        urllib.request.urlretrieve(
             f"https://github.com/MouseLand/Kilosort/archive/{commit}.zip",
             archive_path,
         )
-        with ZipFile(archive_path) as archive:
+        with zipfile.ZipFile(archive_path) as archive:
             archive.extractall(download_path)
         shutil.copytree(
             download_path / f"Kilosort-{commit}",
@@ -74,7 +74,7 @@ def install_kilosort(
 
 
 def ensure_kilosort_installed(
-    sorter_name: Literal["kilosort2_5", "kilosort3"],
+    sorter_name: typing.Literal["kilosort2_5", "kilosort3"],
 ) -> bool:
     """Reuse a built installation or install it, then register it with SI."""
     sorter_path = get_sorter_installation_path(sorter_name)
@@ -113,7 +113,7 @@ def ensure_sorter_installed(sorter_name: str) -> None:
 
 
 def register_installed_kilosort(
-    sorter_name: Literal["kilosort2_5", "kilosort3"],
+    sorter_name: typing.Literal["kilosort2_5", "kilosort3"],
 ) -> None:
     """Register an already-built Kilosort installation with SpikeInterface.
 

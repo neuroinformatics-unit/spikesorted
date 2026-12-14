@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+import pathlib
 
 import probeinterface
 import spikeinterface as si
@@ -13,9 +13,9 @@ _SPIKEINTERFACE_SUFFIXES = (".json", ".pkl", ".pickle")
 
 
 def load_recording(
-    recording_path: str | Path,
+    recording_path: str | pathlib.Path,
     stream_name: str | None = None,
-    probe_path: str | Path | None = None,
+    probe_path: str | pathlib.Path | None = None,
 ) -> sic.BaseRecording:
     """Open a recording saved by SpikeInterface, SpikeGLX or Open Ephys.
 
@@ -53,7 +53,7 @@ def load_recording(
     --------
     >>> recording = load_recording("/data/sub-001/ses-001/ephys/run_g0")
     """
-    recording_path = Path(recording_path)
+    recording_path = pathlib.Path(recording_path)
 
     if recording_path.is_dir():
         recording_paths = _find_recording_paths(recording_path)
@@ -81,12 +81,14 @@ def load_recording(
         )
 
     if probe_path is not None:
-        recording = _attach_probe(recording, Path(probe_path))
+        recording = _attach_probe(recording, pathlib.Path(probe_path))
 
     return recording
 
 
-def _attach_probe(recording: sic.BaseRecording, probe_path: Path) -> sic.BaseRecording:
+def _attach_probe(
+    recording: sic.BaseRecording, probe_path: pathlib.Path
+) -> sic.BaseRecording:
     """Attach the probes in a probe file to a recording.
 
     Parameters
@@ -110,7 +112,7 @@ def _attach_probe(recording: sic.BaseRecording, probe_path: Path) -> sic.BaseRec
     return recording.select_channels_with_probegroup(probegroup)
 
 
-def _find_recording_paths(folder_path: Path) -> list[Path]:
+def _find_recording_paths(folder_path: pathlib.Path) -> list[pathlib.Path]:
     """Find recording paths without descending into saved recording folders.
 
     Parameters
@@ -140,7 +142,7 @@ def _find_recording_paths(folder_path: Path) -> list[Path]:
     return recording_paths
 
 
-def _is_spikeinterface_recording(recording_path: Path) -> bool:
+def _is_spikeinterface_recording(recording_path: pathlib.Path) -> bool:
     """Return whether a path is a SpikeInterface dump or saved folder.
 
     Parameters
@@ -158,7 +160,7 @@ def _is_spikeinterface_recording(recording_path: Path) -> bool:
     return (recording_path / "si_folder.json").is_file()
 
 
-def _is_spikeglx_recording(recording_path: Path) -> bool:
+def _is_spikeglx_recording(recording_path: pathlib.Path) -> bool:
     """Return whether a path is a SpikeGLX AP file or a folder containing one.
 
     Parameters
@@ -176,7 +178,7 @@ def _is_spikeglx_recording(recording_path: Path) -> bool:
     return any(_is_spikeglx_ap_file(path) for path in recording_path.rglob("*.bin"))
 
 
-def _is_spikeglx_ap_file(file_path: Path) -> bool:
+def _is_spikeglx_ap_file(file_path: pathlib.Path) -> bool:
     """Return whether a file is a SpikeGLX AP binary, e.g. ``run_g0_t0.imec0.ap.bin``.
 
     Parameters
@@ -199,7 +201,7 @@ def _is_spikeglx_ap_file(file_path: Path) -> bool:
 
 
 def _read_spikeglx(
-    recording_path: Path, stream_name: str | None = None
+    recording_path: pathlib.Path, stream_name: str | None = None
 ) -> sic.BaseRecording:
     """Read the selected stream of a SpikeGLX recording.
 
@@ -235,7 +237,7 @@ def _read_spikeglx(
     return se.read_spikeglx(recording_path, stream_id=stream_id)
 
 
-def _is_openephys_recording(recording_path: Path) -> bool:
+def _is_openephys_recording(recording_path: pathlib.Path) -> bool:
     """Return whether a path is an Open Ephys recording folder.
 
     Parameters
@@ -257,7 +259,7 @@ def _is_openephys_recording(recording_path: Path) -> bool:
 
 
 def _read_openephys(
-    recording_path: Path, stream_name: str | None = None
+    recording_path: pathlib.Path, stream_name: str | None = None
 ) -> sic.BaseRecording:
     """Read the selected stream of an Open Ephys recording.
 
@@ -281,7 +283,7 @@ def _read_openephys(
 
 
 def _select_recording_stream(
-    recording_path: Path,
+    recording_path: pathlib.Path,
     stream_names: list[str],
     ap_suffix: str,
     stream_name: str | None = None,

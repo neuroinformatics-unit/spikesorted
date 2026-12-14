@@ -1,28 +1,31 @@
 """Validate saturation artifact detection configuration."""
 
-from inspect import Parameter, signature
-from typing import Any
+import inspect
+import typing
 
+import pydantic
 import spikeinterface.preprocessing as spre
-from pydantic import ConfigDict, create_model
 
-config_fields: dict[str, Any] = {}
+config_fields: dict[str, typing.Any] = {}
 
-for name, parameter in signature(
+for name, parameter in inspect.signature(
     spre.detect_saturation_periods, eval_str=True
 ).parameters.items():
     if name in {"recording", "job_kwargs"}:
         continue
 
-    if parameter.kind not in (Parameter.POSITIONAL_OR_KEYWORD, Parameter.KEYWORD_ONLY):
+    if parameter.kind not in (
+        inspect.Parameter.POSITIONAL_OR_KEYWORD,
+        inspect.Parameter.KEYWORD_ONLY,
+    ):
         continue
 
-    if parameter.annotation is Parameter.empty:
-        parameter_type: Any = Any
+    if parameter.annotation is inspect.Parameter.empty:
+        parameter_type: typing.Any = typing.Any
     else:
         parameter_type = parameter.annotation
 
-    if parameter.default is Parameter.empty:
+    if parameter.default is inspect.Parameter.empty:
         default_value = ...
     else:
         default_value = parameter.default
@@ -32,20 +35,22 @@ for name, parameter in signature(
 # This pipeline currently requires a user-supplied threshold, not metadata lookup.
 config_fields["saturation_threshold_uV"] = (float, ...)
 
-SaturationConfigModel = create_model(
+SaturationConfigModel = pydantic.create_model(
     "SaturationConfigModel",
-    __config__=ConfigDict(extra="forbid", strict=True),
+    __config__=pydantic.ConfigDict(extra="forbid", strict=True),
     **config_fields,
 )
 
-ArtifactDetectionConfigModel = create_model(
+ArtifactDetectionConfigModel = pydantic.create_model(
     "ArtifactDetectionConfigModel",
-    __config__=ConfigDict(extra="forbid", strict=True),
+    __config__=pydantic.ConfigDict(extra="forbid", strict=True),
     saturation=(SaturationConfigModel, ...),
 )
 
 
-def _validate_artifact_detection_config(config: dict[str, Any]) -> dict[str, Any]:
+def _validate_artifact_detection_config(
+    config: dict[str, typing.Any],
+) -> dict[str, typing.Any]:
     """Check saturation options without inserting defaults or returning a model."""
     ArtifactDetectionConfigModel.model_validate(config)
     return config

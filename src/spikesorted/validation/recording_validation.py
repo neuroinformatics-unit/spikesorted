@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import typing
 
 import spikeinterface.core as sic
 
-from spikesorted.cli import PIPELINE_STEP_NAMES
+from spikesorted.validation import rule_name_validation as rules
 
-if TYPE_CHECKING:
-    from spikesorted.validation.config_validation import Config
+if typing.TYPE_CHECKING:
+    from spikesorted.validation import config_validation
 
 # Preprocessing steps that read channel locations whatever their options.
 PROBE_PREPROCESSING_STEPS = (
@@ -25,7 +25,7 @@ PROBE_PREPROCESSING_STEPS = (
 def check_recording_requirements(
     recording: sic.BaseRecording,
     session_name: str,
-    pipeline_config: Config,
+    pipeline_config: config_validation.Config,
     last_step_name: str | None,
 ) -> None:
     """Raise when a recording lacks something the steps to run need.
@@ -94,7 +94,7 @@ def check_recording_requirements(
 
 
 def _get_step_names_to_run(
-    pipeline_config: Config, last_step_name: str | None
+    pipeline_config: config_validation.Config, last_step_name: str | None
 ) -> list[str]:
     """Return the configured steps up to and including the last step to run.
 
@@ -111,17 +111,18 @@ def _get_step_names_to_run(
     step_names
         The steps with a section in the config, in pipeline order.
     """
+    ordered_step_names: tuple[str, ...]
     if last_step_name is None:
-        ordered_step_names = PIPELINE_STEP_NAMES
+        ordered_step_names = rules.PIPELINE_STEP_NAMES
     else:
-        last_step_index = PIPELINE_STEP_NAMES.index(last_step_name)
-        ordered_step_names = PIPELINE_STEP_NAMES[: last_step_index + 1]
+        last_step_index = rules.PIPELINE_STEP_NAMES.index(last_step_name)
+        ordered_step_names = rules.PIPELINE_STEP_NAMES[: last_step_index + 1]
 
     return [name for name in ordered_step_names if name in pipeline_config]
 
 
 def _get_steps_requiring_probe(
-    pipeline_config: Config, step_names: list[str]
+    pipeline_config: config_validation.Config, step_names: list[str]
 ) -> list[str]:
     """Return the steps to run that need channel locations.
 
@@ -162,7 +163,7 @@ def _get_steps_requiring_probe(
 
 
 def _get_steps_requiring_scaling(
-    pipeline_config: Config, step_names: list[str]
+    pipeline_config: config_validation.Config, step_names: list[str]
 ) -> list[str]:
     """Return the steps to run that read traces in microvolts.
 
@@ -191,7 +192,7 @@ def _get_steps_requiring_scaling(
 
 
 def _uses_coherence_bad_channel_detection(
-    pipeline_config: Config, step_names: list[str]
+    pipeline_config: config_validation.Config, step_names: list[str]
 ) -> bool:
     """Return whether bad channel detection will run with ``coherence+psd``.
 

@@ -1,16 +1,18 @@
-from pathlib import Path
+import pathlib
 
 
 def run_spikesorted(
-    recordings: list[tuple[str | Path, str] | Path | str] | Path | str,
-    config_path: str | Path | None,
-    output_path: str | Path,
+    recordings: list[tuple[str | pathlib.Path, str] | pathlib.Path | str]
+    | pathlib.Path
+    | str,
+    config_path: str | pathlib.Path | None,
+    output_path: str | pathlib.Path,
     until: str | None = None,
     dry_run: bool = False,
     n_jobs_local: int = 1,
-    slurm: bool | str | Path = False,
+    slurm: bool | str | pathlib.Path = False,
     stream_name: str | None = None,
-    probe_path: str | Path | None = None,
+    probe_path: str | pathlib.Path | None = None,
     rerun_incomplete: bool = False,
 ) -> int:
     """Run the pipeline on saved recordings.
@@ -110,11 +112,11 @@ def run_spikesorted(
 
     session_arguments = []
     for recording_entry in recordings:
-        if isinstance(recording_entry, (str, Path)):
+        if isinstance(recording_entry, (str, pathlib.Path)):
             session_arguments.append(str(recording_entry))
         else:
             recording_path, session_name = recording_entry
-            session_arguments.append(f"{session_name}={Path(recording_path)}")
+            session_arguments.append(f"{session_name}={pathlib.Path(recording_path)}")
 
     arguments = ["--sessions", *session_arguments]
 
@@ -141,12 +143,12 @@ def run_spikesorted(
     if rerun_incomplete:
         arguments.append("--rerun-incomplete")
 
-    from spikesorted.cli import main as cli_main
+    from spikesorted import cli
 
-    return cli_main(arguments)
+    return cli.main(arguments)
 
 
-def show_status(output_path: str | Path) -> int:
+def show_status(output_path: str | pathlib.Path) -> int:
     """Print the status of the latest pipeline run in a subject output folder.
 
     Works for local and Slurm runs. For unfinished Slurm runs, the report
@@ -169,12 +171,14 @@ def show_status(output_path: str | Path) -> int:
 
     >>> show_status("/ceph/project/derivatives/sub-001")
     """
-    from spikesorted.cli import main as cli_main
+    from spikesorted import cli
 
-    return cli_main(["status", "--output-path", str(output_path)])
+    return cli.main(["status", "--output-path", str(output_path)])
 
 
-def show_error(slurm_job_id: str | int, output_path: str | Path | None = None) -> int:
+def show_error(
+    slurm_job_id: str | int, output_path: str | pathlib.Path | None = None
+) -> int:
     """Print the error from a failed Slurm job's log.
 
     Use this when a run reports a failed Slurm job. The job's log is found
@@ -205,12 +209,12 @@ def show_error(slurm_job_id: str | int, output_path: str | Path | None = None) -
     if output_path is not None:
         arguments.extend(["--output-path", str(output_path)])
 
-    from spikesorted.cli import main as cli_main
+    from spikesorted import cli
 
-    return cli_main(arguments)
+    return cli.main(arguments)
 
 
-def show_last_run(step_name: str, output_path: str | Path | None = None) -> int:
+def show_last_run(step_name: str, output_path: str | pathlib.Path | None = None) -> int:
     """Print the requested step's logs from the latest pipeline run.
 
     Slurm runs show the step's job logs across sessions and shanks. Local
@@ -233,15 +237,17 @@ def show_last_run(step_name: str, output_path: str | Path | None = None) -> int:
     >>> from spikesorted import show_last_run
     >>> show_last_run("sorting", output_path="derivatives/sub-001")
     """
-    from spikesorted.cli import main as cli_main
+    from spikesorted import cli
 
     arguments = ["show-last-run", step_name]
     if output_path is not None:
         arguments.extend(["--output-path", str(output_path)])
-    return cli_main(arguments)
+    return cli.main(arguments)
 
 
-def show_log(slurm_job_id: str | int, output_path: str | Path | None = None) -> int:
+def show_log(
+    slurm_job_id: str | int, output_path: str | pathlib.Path | None = None
+) -> int:
     """Print a Slurm job's log as written so far.
 
     Use this to see what a running or finished job has printed.
@@ -271,9 +277,9 @@ def show_log(slurm_job_id: str | int, output_path: str | Path | None = None) -> 
     if output_path is not None:
         arguments.extend(["--output-path", str(output_path)])
 
-    from spikesorted.cli import main as cli_main
+    from spikesorted import cli
 
-    return cli_main(arguments)
+    return cli.main(arguments)
 
 
 def show_complete_config() -> int:
@@ -289,9 +295,9 @@ def show_complete_config() -> int:
     >>> from spikesorted import show_complete_config
     >>> show_complete_config()
     """
-    from spikesorted.cli import main as cli_main
+    from spikesorted import cli
 
-    return cli_main(["show-complete-config"])
+    return cli.main(["show-complete-config"])
 
 
 def print_step_names() -> int:
@@ -310,6 +316,6 @@ def print_step_names() -> int:
 
     >>> print_step_names()
     """
-    from spikesorted.cli import main as cli_main
+    from spikesorted import cli
 
-    return cli_main(["print-step-names"])
+    return cli.main(["print-step-names"])

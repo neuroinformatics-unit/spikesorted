@@ -2,20 +2,18 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import date
-from pathlib import Path
+import dataclasses
+import datetime
+import pathlib
 
 import numpy as np
 import pandas as pd
 import yaml
 
-from spikesorted.steps.bad_channel_detection.bad_channel_detection_step import (
-    BadChannelDetectionStep,
-)
+from spikesorted.steps.bad_channel_detection import bad_channel_detection_step
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class BadChannelUnionStep:
     """Combine one shank's bad channels across sessions.
 
@@ -48,15 +46,15 @@ class BadChannelUnionStep:
 
     session_names: tuple[str, ...]
     shank_id: str
-    output_path: str | Path
+    output_path: str | pathlib.Path
 
     @classmethod
     def get_input_paths(
         cls,
-        output_path: str | Path,
+        output_path: str | pathlib.Path,
         session_names: tuple[str, ...],
         shank_id: str,
-    ) -> list[Path]:
+    ) -> list[pathlib.Path]:
         """Return each session's bad-channel detection CSVs for a shank.
 
         Parameters
@@ -76,7 +74,7 @@ class BadChannelUnionStep:
         input_paths = []
         for session_name in session_names:
             bad_channels_path, all_channels_path, _ = (
-                BadChannelDetectionStep.get_output_filepaths(
+                bad_channel_detection_step.BadChannelDetectionStep.get_output_filepaths(
                     output_path, session_name, shank_id
                 )
             )
@@ -85,7 +83,9 @@ class BadChannelUnionStep:
         return input_paths
 
     @classmethod
-    def get_output_filepaths(cls, output_path: str | Path, shank_id: str) -> list[Path]:
+    def get_output_filepaths(
+        cls, output_path: str | pathlib.Path, shank_id: str
+    ) -> list[pathlib.Path]:
         """Return the files holding a shank's bad-channel union.
 
         Parameters
@@ -100,15 +100,25 @@ class BadChannelUnionStep:
         output_filepaths
             The bad-channel IDs CSV followed by the session metadata YAML.
         """
-        union_path = Path(output_path) / "bad-channels-union" / f"shank-{shank_id}"
+        union_path = (
+            pathlib.Path(output_path) / "bad-channels-union" / f"shank-{shank_id}"
+        )
         return [union_path / "bad_channels.csv", union_path / "sessions.yaml"]
 
-    def perform_checks(self) -> None:
-        """Check that channel IDs, order and dtype kinds agree across sessions."""
-        reference_channels = None
-        for session_name in self.session_names:
-            _, all_channels_path, _ = BadChannelDetectionStep.get_output_filepaths(
-                self.output_path, session_name, self.shank_id
+    def perform_checks(self) -> pd.DataFrame:
+        """Check that channel IDs, order and dtype kinds agree across sessions.
+
+        Returns
+        -------
+        reference_channels
+            The first session's channel IDs and original dtypes in recording order.
+        """
+        reference_channels = pd.DataFrame(columns=["channel_id", "channel_id_dtype"])
+        for index, session_name in enumerate(self.session_names):
+            _, all_channels_path, _ = (
+                bad_channel_detection_step.BadChannelDetectionStep.get_output_filepaths(
+                    self.output_path, session_name, self.shank_id
+                )
             )
             channels = pd.read_csv(
                 all_channels_path,
@@ -116,12 +126,13 @@ class BadChannelUnionStep:
                 dtype=str,
                 keep_default_na=False,
             )
-            channels["channel_id_dtype"] = channels["channel_id_dtype"].map(
+            dtype_kinds = channels["channel_id_dtype"].map(
                 lambda dtype: np.dtype(dtype).kind
             )
 
-            if reference_channels is None:
+            if index == 0:
                 reference_channels = channels
+                reference_dtype_kinds = dtype_kinds
                 continue
 
             if not channels["channel_id"].equals(reference_channels["channel_id"]):
@@ -130,38 +141,33 @@ class BadChannelUnionStep:
                     f"'{self.session_names[0]}' and '{session_name}' for shank "
                     f"'{self.shank_id}'. Check their all_channels.csv files."
                 )
-            if not channels["channel_id_dtype"].equals(
-                reference_channels["channel_id_dtype"]
-            ):
+            if not dtype_kinds.equals(reference_dtype_kinds):
                 raise ValueError(
                     f"Incompatible channel ID dtypes between sessions "
                     f"'{self.session_names[0]}' and '{session_name}' for shank "
                     f"'{self.shank_id}'. Check their all_channels.csv files."
                 )
 
-    def run(self) -> None:
-        """Check the channels and save the union of bad channel IDs."""
-        self.perform_checks()
+        return reference_channels
 
-        bad_channel_ids: dict[str, str] = {}
+    def run(self) -> None:
+        """Save the union of bad channel IDs in recording order."""
+        reference_channels = self.perform_checks()
+
+        bad_channel_ids: set[str] = set()
         for session_name in self.session_names:
             session_bad_channels_path, _, _ = (
-                BadChannelDetectionStep.get_output_filepaths(
+                bad_channel_detection_step.BadChannelDetectionStep.get_output_filepaths(
                     self.output_path, session_name, self.shank_id
                 )
             )
             session_bad_channel_ids = pd.read_csv(
                 session_bad_channels_path,
-                dtype={"channel_id": str},
+                usecols=["channel_id"],
+                dtype=str,
                 keep_default_na=False,
             )
-            bad_channel_ids.update(
-                zip(
-                    session_bad_channel_ids["channel_id"],
-                    session_bad_channel_ids["channel_id_dtype"],
-                    strict=False,
-                )
-            )
+            bad_channel_ids.update(session_bad_channel_ids["channel_id"])
 
         bad_channels_path, sessions_path = self.get_output_filepaths(
             self.output_path, self.shank_id
@@ -170,16 +176,16 @@ class BadChannelUnionStep:
 
         union_path.mkdir(parents=True, exist_ok=True)
 
-        bad_channels_union = pd.DataFrame(
-            sorted(bad_channel_ids.items()), columns=["channel_id", "channel_id_dtype"]
-        )
+        bad_channels_union = reference_channels[
+            reference_channels["channel_id"].isin(bad_channel_ids)
+        ]
         bad_channels_union.to_csv(bad_channels_path, index=False)
 
         with sessions_path.open("w", encoding="utf-8") as file:
             yaml.safe_dump(
                 {
                     "sessions": list(self.session_names),
-                    "date": date.today().isoformat(),
+                    "date": datetime.date.today().isoformat(),
                 },
                 file,
                 sort_keys=False,

@@ -2,21 +2,24 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import TYPE_CHECKING
+import pathlib
+import typing
 
 import numpy as np
 import pandas as pd
 import spikeinterface.core as sic
 import yaml
 
-if TYPE_CHECKING:
-    from spikesorted.validation.config_validation import Config
+if typing.TYPE_CHECKING:
+    from spikesorted.validation import config_validation
 
 
 def get_bad_channel_input_paths(
-    output_path: str | Path, config: Config, session_name: str, shank_id: str
-) -> list[Path]:
+    output_path: str | pathlib.Path,
+    config: config_validation.Config,
+    session_name: str,
+    shank_id: str,
+) -> list[pathlib.Path]:
     """Select the enabled detection CSV or union CSV and session metadata.
 
     Parameters
@@ -35,18 +38,18 @@ def get_bad_channel_input_paths(
     input_paths
         Bad-channel input files, or an empty list when detection is disabled.
     """
-    from spikesorted.steps.bad_channel_detection.bad_channel_detection_step import (
-        BadChannelDetectionStep,
-    )
-    from spikesorted.steps.bad_channel_union_step import BadChannelUnionStep
+    from spikesorted.steps import bad_channel_union_step
+    from spikesorted.steps.bad_channel_detection import bad_channel_detection_step
 
     if "bad_channel_detection" not in config:
         return []
     if "combine_sessions" in config:
-        return BadChannelUnionStep.get_output_filepaths(output_path, shank_id)
+        return bad_channel_union_step.BadChannelUnionStep.get_output_filepaths(
+            output_path, shank_id
+        )
     else:
         return [
-            BadChannelDetectionStep.get_output_filepaths(
+            bad_channel_detection_step.BadChannelDetectionStep.get_output_filepaths(
                 output_path, session_name, shank_id
             )[0]
         ]
@@ -54,7 +57,7 @@ def get_bad_channel_input_paths(
 
 def remove_bad_channels(
     recording: sic.BaseRecording,
-    bad_channel_paths: list[Path],
+    bad_channel_paths: list[pathlib.Path],
     session_names: tuple[str, ...],
 ) -> sic.BaseRecording:
     """Load detected bad channels and remove them from a recording.
@@ -89,7 +92,7 @@ def remove_bad_channels(
     return recording
 
 
-def load_bad_channel_ids(channel_ids_path: str | Path) -> np.ndarray:
+def load_bad_channel_ids(channel_ids_path: str | pathlib.Path) -> np.ndarray:
     """Read bad-channel IDs from CSV and restore their original dtype.
 
     Parameters
@@ -117,8 +120,8 @@ def load_bad_channel_ids(channel_ids_path: str | Path) -> np.ndarray:
 
 
 def load_bad_channel_union_ids(
-    channel_ids_path: str | Path,
-    sessions_path: str | Path,
+    channel_ids_path: str | pathlib.Path,
+    sessions_path: str | pathlib.Path,
     expected_session_names: tuple[str, ...],
 ) -> np.ndarray:
     """Check the union's contributing sessions and load its bad-channel IDs.
@@ -137,7 +140,7 @@ def load_bad_channel_union_ids(
     bad_channel_ids
         The union channel IDs in their original dtype.
     """
-    with Path(sessions_path).open(encoding="utf-8") as file:
+    with pathlib.Path(sessions_path).open(encoding="utf-8") as file:
         union_sessions = yaml.safe_load(file)["sessions"]
 
     if sorted(union_sessions) != sorted(expected_session_names):

@@ -13,7 +13,7 @@ def get_bad_channel_detection_targets():
 
     if "bad_channel_detection" in PIPELINE_CONFIG:
         for session_shank in SESSION_SHANK_NAMES:
-            for output_filepath in BadChannelDetectionStep.get_output_filepaths(
+            for output_filepath in bad_channel_detection_step.BadChannelDetectionStep.get_output_filepaths(
                 OUTPUT_PATH, session_shank["session"], session_shank["shank"]
             ):
                 target_paths.append(output_filepath.as_posix())
@@ -35,7 +35,7 @@ def get_bad_channel_detection_input_paths(wildcards):
         The session shank's input data files.
     """
     input_paths = []
-    for input_path in BadChannelDetectionStep.get_input_paths(
+    for input_path in bad_channel_detection_step.BadChannelDetectionStep.get_input_paths(
         OUTPUT_PATH, wildcards.session_name, wildcards.shank_id
     ):
         input_paths.append(input_path.as_posix())
@@ -48,7 +48,7 @@ if "bad_channel_detection" in PIPELINE_CONFIG:
         input:
             get_bad_channel_detection_input_paths,
         output:
-            BadChannelDetectionStep.get_output_filepaths(
+            bad_channel_detection_step.BadChannelDetectionStep.get_output_filepaths(
                 OUTPUT_PATH, "{session_name}", "{shank_id}"
             ),
         params:
@@ -57,7 +57,7 @@ if "bad_channel_detection" in PIPELINE_CONFIG:
         run:
             si.set_global_job_kwargs(n_jobs=resources.get("cpus_per_task", threads))
 
-            BadChannelDetectionStep(
+            bad_channel_detection_step.BadChannelDetectionStep(
                 session_name=wildcards.session_name,
                 shank_id=wildcards.shank_id,
                 config_path=config["config_path"],

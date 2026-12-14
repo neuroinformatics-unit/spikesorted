@@ -3,24 +3,24 @@
 from __future__ import annotations
 
 import copy
-from dataclasses import dataclass
-from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar
+import dataclasses
+import pathlib
+import typing
 
 import spikeinterface as si
 import spikeinterface.metrics as sqm
 import spikeinterface.sorters as ss
 
-from spikesorted.steps.base import BasePipelineStep
-from spikesorted.steps.sorting import SortingStep
-from spikesorted.utils.output_paths import get_step_output_folder_path
+from spikesorted.steps import base
+from spikesorted.steps.sorting import sorting_step
+from spikesorted.utils import output_paths
 
-if TYPE_CHECKING:
-    from spikesorted.validation.config_validation import Config
+if typing.TYPE_CHECKING:
+    from spikesorted.validation import config_validation
 
 
-@dataclass(frozen=True)
-class PostprocessingStep(BasePipelineStep):
+@dataclasses.dataclass(frozen=True)
+class PostprocessingStep(base.BasePipelineStep):
     """Save an analyzer and quality metrics for one sorted recording.
 
     The ``run()`` method pairs a sorting result with the preprocessed
@@ -70,12 +70,12 @@ class PostprocessingStep(BasePipelineStep):
     ... ).run()
     """
 
-    _step_name: ClassVar[str] = "postprocessing"
+    _step_name: typing.ClassVar[str] = "postprocessing"
 
     @classmethod
     def get_output_filepaths(
-        cls, output_path: str | Path, session_name: str, shank_id: str
-    ) -> list[Path]:
+        cls, output_path: str | pathlib.Path, session_name: str, shank_id: str
+    ) -> list[pathlib.Path]:
         """Return the output paths this step writes for a session shank.
 
         Parameters
@@ -93,7 +93,7 @@ class PostprocessingStep(BasePipelineStep):
             A list containing the session shank's folder for this step.
         """
         return [
-            get_step_output_folder_path(
+            output_paths.get_step_output_folder_path(
                 output_path, cls._step_name, session_name, shank_id
             )
         ]
@@ -101,11 +101,11 @@ class PostprocessingStep(BasePipelineStep):
     @classmethod
     def get_input_paths(
         cls,
-        output_path: str | Path,
-        config: Config,
+        output_path: str | pathlib.Path,
+        config: config_validation.Config,
         session_name: str,
         shank_id: str,
-    ) -> list[Path]:
+    ) -> list[pathlib.Path]:
         """Return the folders this step waits for, for a session shank.
 
         Parameters
@@ -127,10 +127,10 @@ class PostprocessingStep(BasePipelineStep):
             sessions folder when the config includes ``combine_sessions``,
             otherwise the session shank's preprocessing folder.
         """
-        sorting_path = SortingStep.get_output_filepaths(
+        sorting_path = sorting_step.SortingStep.get_output_filepaths(
             output_path, session_name, shank_id
         )[0]
-        sorting_input_paths = SortingStep.get_input_paths(
+        sorting_input_paths = sorting_step.SortingStep.get_input_paths(
             output_path, config, session_name, shank_id
         )
 

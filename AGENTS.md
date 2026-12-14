@@ -39,8 +39,14 @@
 
 - Before starting a task, check `agents/skills/` for a matching `SKILL.md` and
   follow it (for example, `docstrings`, `comments` and `naming`).
-- Use module-qualified SpikeInterface calls; follow
-  `agents/skills/imports/SKILL.md` when adding or changing imports.
+- Across Python and Snakemake, import modules and qualify functions, classes
+  and constants at the point of use. Apply this to SpikeSorted itself, the
+  standard library and third-party packages. For example, use
+  `from spikesorted.utils import load_recording as recording_io` and call
+  `recording_io.load_recording(...)`.
+- Keep public re-exports in `__init__.py` and preserve deferred imports.
+  Follow `agents/skills/imports/SKILL.md` for module aliases and cases where
+  a package shadows a module with a function.
 - Repository-specific lint checks are in `agents/lint/custom_hooks.py` and run
   as the `custom-hooks` pre-commit hook
   (`pre-commit run custom-hooks --all-files`).

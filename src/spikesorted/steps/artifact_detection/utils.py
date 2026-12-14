@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import spikeinterface.core.base as si_base
 
-from spikesorted.utils.utils import message_user
+from spikesorted.utils import utils
 
 
 def load_and_check_artefact_periods(
@@ -14,7 +14,7 @@ def load_and_check_artefact_periods(
     if not periods_path.is_file():
         raise FileNotFoundError(f"Artefact CSV not found: {periods_path}")
 
-    message_user(
+    utils.message_user(
         f"Loading artefact periods from: {periods_path}",
         verbose,
     )

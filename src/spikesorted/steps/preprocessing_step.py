@@ -3,41 +3,30 @@
 from __future__ import annotations
 
 import copy
-from dataclasses import dataclass
-from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar
+import dataclasses
+import pathlib
+import typing
 
 import spikeinterface as si
 import spikeinterface.preprocessing as spre
 
-from spikesorted.plotting.preprocessing import plot_preprocessing
-from spikesorted.steps.artifact_detection import ArtifactDetectionStep
-from spikesorted.steps.artifact_detection.utils import load_and_check_artefact_periods
-from spikesorted.steps.bad_channel_detection.bad_channel_detection_step import (
-    BadChannelDetectionStep,
+from spikesorted.plotting import preprocessing as preprocessing_plots
+from spikesorted.steps import bad_channel_union_step, base, input_data_step
+from spikesorted.steps.artifact_detection import artifact_detection_step
+from spikesorted.steps.artifact_detection import utils as artifact_utils
+from spikesorted.steps.bad_channel_detection import (
+    bad_channel_detection_step as bad_channels,
 )
-from spikesorted.steps.bad_channel_detection.utils import (
-    load_bad_channel_ids,
-    load_bad_channel_union_ids,
-)
-from spikesorted.steps.bad_channel_union_step import (
-    BadChannelUnionStep,
-)
-from spikesorted.steps.base import BasePipelineStep
-from spikesorted.steps.input_data_step import InputDataStep
-from spikesorted.utils.output_paths import get_step_output_folder_path
-from spikesorted.utils.utils import message_user
-from spikesorted.validation.preprocessing_validation import (
-    SPATIAL_OPERATIONS,
-    TEMPORAL_FILTERS,
-)
+from spikesorted.steps.bad_channel_detection import utils as bad_channel_utils
+from spikesorted.utils import output_paths, utils
+from spikesorted.validation import preprocessing_validation
 
-if TYPE_CHECKING:
-    from spikesorted.validation.config_validation import Config
+if typing.TYPE_CHECKING:
+    from spikesorted.validation import config_validation
 
 
-@dataclass(frozen=True)
-class PreprocessingStep(BasePipelineStep):
+@dataclasses.dataclass(frozen=True)
+class PreprocessingStep(base.BasePipelineStep):
     """Preprocess one session and shank using the configured step order.
 
     The ``run()`` method wraps SpikeInterface's
@@ -98,12 +87,12 @@ class PreprocessingStep(BasePipelineStep):
 
     session_names: tuple[str, ...] = ()
 
-    _step_name: ClassVar[str] = "preprocessing"
+    _step_name: typing.ClassVar[str] = "preprocessing"
 
     @classmethod
     def get_output_filepaths(
-        cls, output_path: str | Path, session_name: str, shank_id: str
-    ) -> list[Path]:
+        cls, output_path: str | pathlib.Path, session_name: str, shank_id: str
+    ) -> list[pathlib.Path]:
         """Return the output paths this step writes for a session shank.
 
         Parameters
@@ -121,7 +110,7 @@ class PreprocessingStep(BasePipelineStep):
             A list containing the session shank's folder for this step.
         """
         return [
-            get_step_output_folder_path(
+            output_paths.get_step_output_folder_path(
                 output_path, cls._step_name, session_name, shank_id
             )
         ]
@@ -129,11 +118,11 @@ class PreprocessingStep(BasePipelineStep):
     @classmethod
     def get_input_paths(
         cls,
-        output_path: str | Path,
-        config: Config,
+        output_path: str | pathlib.Path,
+        config: config_validation.Config,
         session_name: str,
         shank_id: str,
-    ) -> list[Path]:
+    ) -> list[pathlib.Path]:
         """Return the paths this step waits for, for a session shank.
 
         Parameters
@@ -168,25 +157,29 @@ class PreprocessingStep(BasePipelineStep):
         ):
             if "combine_sessions" in config:
                 input_paths.extend(
-                    BadChannelUnionStep.get_output_filepaths(output_path, shank_id)
+                    bad_channel_union_step.BadChannelUnionStep.get_output_filepaths(
+                        output_path, shank_id
+                    )
                 )
             else:
                 input_paths.append(
-                    BadChannelDetectionStep.get_output_filepaths(
+                    bad_channels.BadChannelDetectionStep.get_output_filepaths(
                         output_path, session_name, shank_id
                     )[0]
                 )
 
         if "silence_periods" in preprocessing_steps:
             input_paths.append(
-                ArtifactDetectionStep.get_output_filepaths(
+                artifact_detection_step.ArtifactDetectionStep.get_output_filepaths(
                     output_path, session_name, shank_id
                 )[0]
             )
 
         if len(input_paths) == 0:
             input_paths.extend(
-                InputDataStep.get_output_filepaths(output_path, session_name, shank_id)
+                input_data_step.InputDataStep.get_output_filepaths(
+                    output_path, session_name, shank_id
+                )
             )
 
         return input_paths
@@ -205,7 +198,7 @@ class PreprocessingStep(BasePipelineStep):
             self.output_path, self.session_name, self.shank_id
         )[0]
         shank_message = f", shank {self.shank_id}" if self.shank_id else ""
-        message_user(
+        utils.message_user(
             f"Preprocessing session {self.session_name}{shank_message}",
             verbose,
         )
@@ -213,7 +206,7 @@ class PreprocessingStep(BasePipelineStep):
         step_path.mkdir(parents=True, exist_ok=True)
 
         recording = si.load(
-            InputDataStep.get_output_filepaths(
+            input_data_step.InputDataStep.get_output_filepaths(
                 self.output_path, self.session_name, self.shank_id
             )[0]
         )
@@ -231,7 +224,7 @@ class PreprocessingStep(BasePipelineStep):
             recording, pipeline, apply_precomputed_kwargs=True
         )
 
-        plot_preprocessing(
+        preprocessing_plots.plot_preprocessing(
             recording,
             preprocessed_rec,
             step_path / "preprocessing_plots",
@@ -255,20 +248,26 @@ class PreprocessingStep(BasePipelineStep):
             if step in ("remove_bad_channels", "interpolate_bad_channels"):
                 if "combine_sessions" in self.config:
                     channel_ids_path, sessions_path = (
-                        BadChannelUnionStep.get_output_filepaths(
+                        bad_channel_union_step.BadChannelUnionStep.get_output_filepaths(
                             self.output_path, self.shank_id
                         )
                     )
-                    bad_channel_ids = load_bad_channel_union_ids(
+                    bad_channel_ids = bad_channel_utils.load_bad_channel_union_ids(
                         channel_ids_path, sessions_path, self.session_names
                     )
                 else:
-                    channel_ids_path = BadChannelDetectionStep.get_output_filepaths(
-                        self.output_path, self.session_name, self.shank_id
-                    )[0]
-                    bad_channel_ids = load_bad_channel_ids(channel_ids_path)
+                    channel_ids_path = (
+                        bad_channels.BadChannelDetectionStep.get_output_filepaths(
+                            self.output_path, self.session_name, self.shank_id
+                        )[0]
+                    )
+                    bad_channel_ids = bad_channel_utils.load_bad_channel_ids(
+                        channel_ids_path
+                    )
 
-                message_user(f"Loading bad channels from: {channel_ids_path}", verbose)
+                utils.message_user(
+                    f"Loading bad channels from: {channel_ids_path}", verbose
+                )
                 if len(bad_channel_ids) == 0:
                     continue
                 else:
@@ -279,8 +278,8 @@ class PreprocessingStep(BasePipelineStep):
                     step = "detect_and_remove_bad_channels"
 
             elif step == "silence_periods":
-                kwargs["periods"] = load_and_check_artefact_periods(
-                    ArtifactDetectionStep.get_output_filepaths(
+                kwargs["periods"] = artifact_utils.load_and_check_artefact_periods(
+                    artifact_detection_step.ArtifactDetectionStep.get_output_filepaths(
                         self.output_path, self.session_name, self.shank_id
                     )[0],
                     recording,
@@ -314,10 +313,14 @@ class PreprocessingStep(BasePipelineStep):
         user_operations = list(self.config["preprocessing"])
 
         user_filter_steps = [
-            name for name in TEMPORAL_FILTERS if name in user_operations
+            name
+            for name in preprocessing_validation.TEMPORAL_FILTERS
+            if name in user_operations
         ]
         user_referencing_steps = [
-            name for name in SPATIAL_OPERATIONS if name in user_operations
+            name
+            for name in preprocessing_validation.SPATIAL_OPERATIONS
+            if name in user_operations
         ]
 
         if "remove_bad_channels" in user_operations and not self._is_before(

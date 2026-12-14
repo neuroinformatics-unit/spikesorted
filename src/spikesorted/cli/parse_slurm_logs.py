@@ -1,14 +1,17 @@
-"""Find and report the error in a failed Slurm job's Snakemake log."""
+"""Find, display and parse Slurm job logs."""
 
+import argparse
+import dataclasses
 import os
+import pathlib
 import re
-from dataclasses import dataclass, field
-from pathlib import Path
+import shutil
+import sys
 
 NUM_FALLBACK_LINES = 20
 
 
-@dataclass
+@dataclasses.dataclass
 class JobError:
     """The error found in one Slurm job's log.
 
@@ -29,15 +32,87 @@ class JobError:
         The end of the log, filled only when no error was found.
     """
 
-    log_path: Path
+    log_path: pathlib.Path
     rule: str = ""
     wildcards: str = ""
     error_summary: str = ""
-    traceback_lines: list[str] = field(default_factory=list)
-    last_log_lines: list[str] = field(default_factory=list)
+    traceback_lines: list[str] = dataclasses.field(default_factory=list)
+    last_log_lines: list[str] = dataclasses.field(default_factory=list)
 
 
-def find_slurm_log(search_path: Path, slurm_job_id: str) -> Path | None:
+def find_job_log(
+    command_arguments: list[str], command_name: str, description: str
+) -> tuple[str, pathlib.Path]:
+    """Parse a Slurm job ID and ``--output-path``, and find the job's log.
+
+    Shared by the commands that read one Slurm job's log.
+
+    Parameters
+    ----------
+    command_arguments
+        The command-line arguments after the command's name.
+    command_name
+        The command's name, e.g. ``show-error``.
+    description
+        The command's description for ``--help``.
+
+    Returns
+    -------
+    slurm_job_id
+        The Slurm job ID.
+    log_path
+        The job's log.
+    """
+    command_parser = argparse.ArgumentParser(
+        prog=f"spikesorted {command_name}", description=description
+    )
+    command_parser.add_argument(
+        "slurm_job_id",
+        metavar="SLURM_JOB_ID",
+        help="Slurm job ID of the job, e.g. 4461771.",
+    )
+    command_parser.add_argument(
+        "--output-path",
+        type=pathlib.Path,
+        default=pathlib.Path.cwd(),
+        help=(
+            "The output folder the job was run for, or any folder above it "
+            "(default: the current folder)."
+        ),
+    )
+    parsed_arguments = command_parser.parse_args(command_arguments)
+
+    search_path = parsed_arguments.output_path.absolute()
+    slurm_job_id = parsed_arguments.slurm_job_id
+
+    log_path = find_slurm_log(search_path, slurm_job_id)
+    if log_path is None:
+        command_parser.error(
+            f"No log found for Slurm job {slurm_job_id} at or below "
+            f"{search_path}. Pass the pipeline output folder with --output-path "
+            "to search that folder and its subfolders for logs. "
+            "A job still waiting in the queue has no log yet."
+        )
+
+    return slurm_job_id, log_path
+
+
+def print_job_log(log_path: pathlib.Path) -> None:
+    """Print a log with its path so users can identify the job.
+
+    Parameters
+    ----------
+    log_path
+        The log to display.
+    """
+    print(f"Log: {log_path}")
+    print()
+    with log_path.open(encoding="utf-8", errors="replace") as log_file:
+        shutil.copyfileobj(log_file, sys.stdout)
+    print()
+
+
+def find_slurm_log(search_path: pathlib.Path, slurm_job_id: str) -> pathlib.Path | None:
     """Find a Slurm job's log in the output folders at or below a folder.
 
     Search timestamped run folders and the older ``.snakemake/slurm_logs``
@@ -65,14 +140,16 @@ def find_slurm_log(search_path: Path, slurm_job_id: str) -> Path | None:
 
         if "logs" in subfolder_names:
             log_paths = sorted(
-                (Path(folder_path) / "logs").glob(f"*/slurm/**/{slurm_job_id}.log")
+                (pathlib.Path(folder_path) / "logs").glob(
+                    f"*/slurm/**/{slurm_job_id}.log"
+                )
             )
             if log_paths:
                 return log_paths[-1]
 
         if ".snakemake" in subfolder_names:
             subfolder_names.remove(".snakemake")
-            legacy_folder = Path(folder_path) / ".snakemake" / "slurm_logs"
+            legacy_folder = pathlib.Path(folder_path) / ".snakemake" / "slurm_logs"
             log_paths = sorted(legacy_folder.rglob(f"{slurm_job_id}.log"))
             if log_paths:
                 return log_paths[0]
@@ -80,7 +157,7 @@ def find_slurm_log(search_path: Path, slurm_job_id: str) -> Path | None:
     return None
 
 
-def read_job_error(log_path: Path) -> JobError:
+def read_job_error(log_path: pathlib.Path) -> JobError:
     """Read the rule, wildcards and Python error from a Slurm job's log.
 
     The steps are Python, so the error is the first line starting with an

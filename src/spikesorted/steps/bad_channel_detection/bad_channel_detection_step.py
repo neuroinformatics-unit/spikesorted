@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+import dataclasses
+import pathlib
+import typing
 import warnings
-from dataclasses import dataclass
-from pathlib import Path
-from typing import ClassVar
 
 import pandas as pd
 
@@ -16,15 +16,13 @@ import spikeinterface as si
 import spikeinterface.preprocessing as spre
 from spikeinterface.preprocessing.common_reference import CommonReferenceRecording
 
-from spikesorted.plotting.bad_channel_detection import plot_bad_channels
-from spikesorted.steps.base import BasePipelineStep
-from spikesorted.steps.input_data_step import InputDataStep
-from spikesorted.utils.output_paths import get_step_output_folder_path
-from spikesorted.utils.utils import message_user
+from spikesorted.plotting import bad_channel_detection as bad_channel_plots
+from spikesorted.steps import base, input_data_step
+from spikesorted.utils import output_paths, utils
 
 
-@dataclass(frozen=True)
-class BadChannelDetectionStep(BasePipelineStep):
+@dataclasses.dataclass(frozen=True)
+class BadChannelDetectionStep(base.BasePipelineStep):
     """Detect bad channels for one session and shank.
 
     The ``run()`` method wraps SpikeInterface's ``detect_bad_channels()``.
@@ -51,11 +49,23 @@ class BadChannelDetectionStep(BasePipelineStep):
 
     Notes
     -----
-    Both CSVs contain ``channel_id``, ``label`` and ``channel_id_dtype`` in
-    recording order. ``all_channels.csv`` includes every channel and
-    ``bad_channels.csv`` includes only the IDs returned by SpikeInterface.
-    ``bad_channels.png`` marks these channels on the middle five seconds
-    of the filtered recording.
+    The following files are saved for the session shank:
+
+    ``bad_channels.csv``
+        One row per detected bad channel, with columns ``channel_id``,
+        ``label`` and ``channel_id_dtype``.
+
+    ``all_channels.csv``
+        One row per recording channel, including good channels, with the
+        same columns. Labels are supplied by SpikeInterface's
+        ``detect_bad_channels()``.
+
+    ``bad_channels.png``
+        The middle five seconds of the filtered recording, with each bad
+        channel marked by its ID and label.
+
+    Both CSVs list channels in recording order, include column headers and
+    omit the DataFrame index.
 
     Examples
     --------
@@ -67,12 +77,12 @@ class BadChannelDetectionStep(BasePipelineStep):
     ... ).run()
     """
 
-    _step_name: ClassVar[str] = "bad_channel_detection"
+    _step_name: typing.ClassVar[str] = "bad_channel_detection"
 
     @classmethod
     def get_output_filepaths(
-        cls, output_path: str | Path, session_name: str, shank_id: str
-    ) -> list[Path]:
+        cls, output_path: str | pathlib.Path, session_name: str, shank_id: str
+    ) -> list[pathlib.Path]:
         """Return the bad-channel detection files for a session shank.
 
         Parameters
@@ -87,9 +97,9 @@ class BadChannelDetectionStep(BasePipelineStep):
         Returns
         -------
         output_filepaths
-            The bad channels CSV, the CSV for all channels and the trace map.
+            The bad channels CSV, the CSV for all channels and the traces plot.
         """
-        shank_path = get_step_output_folder_path(
+        shank_path = output_paths.get_step_output_folder_path(
             output_path, cls._step_name, session_name, shank_id
         )
         return [
@@ -100,8 +110,8 @@ class BadChannelDetectionStep(BasePipelineStep):
 
     @classmethod
     def get_input_paths(
-        cls, output_path: str | Path, session_name: str, shank_id: str
-    ) -> list[Path]:
+        cls, output_path: str | pathlib.Path, session_name: str, shank_id: str
+    ) -> list[pathlib.Path]:
         """Return the input data files this step reads for a session shank.
 
         Parameters
@@ -118,7 +128,9 @@ class BadChannelDetectionStep(BasePipelineStep):
         input_paths
             The session shank's ``recording.json`` and ``recording_info.yaml``.
         """
-        return InputDataStep.get_output_filepaths(output_path, session_name, shank_id)
+        return input_data_step.InputDataStep.get_output_filepaths(
+            output_path, session_name, shank_id
+        )
 
     def run(self, verbose: bool = True) -> None:
         """Check inputs, high-pass at 300 Hz, and run IBL bad-channel detection.
@@ -139,7 +151,7 @@ class BadChannelDetectionStep(BasePipelineStep):
         )
 
         shank_id_message = f", shank {self.shank_id}" if self.shank_id else ""
-        message_user(
+        utils.message_user(
             f"Running bad channel detection for session {self.session_name}"
             + shank_id_message,
             verbose,
@@ -150,7 +162,7 @@ class BadChannelDetectionStep(BasePipelineStep):
 
         # Load, filter and run bad channel detection
         shank_recording = si.load(
-            InputDataStep.get_output_filepaths(
+            input_data_step.InputDataStep.get_output_filepaths(
                 self.output_path, self.session_name, self.shank_id
             )[0]
         )
@@ -175,9 +187,9 @@ class BadChannelDetectionStep(BasePipelineStep):
 
         all_channels.to_csv(all_channels_path, index=False)
         bad_channels.to_csv(bad_channels_path, index=False)
-        plot_bad_channels(filtered_recording, bad_channels, plot_path)
+        bad_channel_plots.plot_bad_channels(filtered_recording, bad_channels, plot_path)
 
-        message_user(f"Channel classifications saved to {shank_path}", verbose)
+        utils.message_user(f"Channel classifications saved to {shank_path}", verbose)
 
     def perform_checks(self) -> None:
         """Check the bad-channel detection input:
@@ -201,7 +213,7 @@ class BadChannelDetectionStep(BasePipelineStep):
         detection_method = self.config["bad_channel_detection"]["method"]
 
         recording = si.load(
-            InputDataStep.get_output_filepaths(
+            input_data_step.InputDataStep.get_output_filepaths(
                 self.output_path, self.session_name, self.shank_id
             )[0]
         )

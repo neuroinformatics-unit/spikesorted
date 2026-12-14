@@ -2,20 +2,20 @@
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
-from dataclasses import dataclass
-from pathlib import Path
-from typing import ClassVar
+import pathlib
+import typing
 
 import numpy as np
 import spikeinterface.core as sic
 import yaml
 
-from spikesorted.utils.load_recording import load_recording
-from spikesorted.utils.output_paths import get_step_output_folder_path
+from spikesorted.utils import load_recording as recording_io
+from spikesorted.utils import output_paths
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class InputDataStep:
     """Prepare one session shank's recording for the pipeline's later steps.
 
@@ -27,7 +27,7 @@ class InputDataStep:
     Parameters
     ----------
     recording_path
-        Path to the session's recording, in a format ``load_recording`` reads.
+        Session recording in a format supported by ``recording_io.load_recording``.
     session_name
         Name of the session, used for its output folder.
     shank_id
@@ -51,19 +51,19 @@ class InputDataStep:
     ...     ).run()
     """
 
-    recording_path: str | Path
+    recording_path: str | pathlib.Path
     session_name: str
     shank_id: str
-    output_path: str | Path
+    output_path: str | pathlib.Path
     stream_name: str | None = None
-    probe_path: str | Path | None = None
+    probe_path: str | pathlib.Path | None = None
 
-    _step_name: ClassVar[str] = "input_data"
+    _step_name: typing.ClassVar[str] = "input_data"
 
     @classmethod
     def get_output_filepaths(
-        cls, output_path: str | Path, session_name: str, shank_id: str
-    ) -> list[Path]:
+        cls, output_path: str | pathlib.Path, session_name: str, shank_id: str
+    ) -> list[pathlib.Path]:
         """Return the input data files for a session shank.
 
         Parameters
@@ -80,7 +80,7 @@ class InputDataStep:
         output_filepaths
             The recording JSON followed by the recording information YAML.
         """
-        input_data_path = get_step_output_folder_path(
+        input_data_path = output_paths.get_step_output_folder_path(
             output_path, cls._step_name, session_name, shank_id
         )
         return [
@@ -90,7 +90,7 @@ class InputDataStep:
 
     def run(self) -> None:
         """Write the session shank's ``recording.json`` and ``recording_info.yaml``."""
-        recording = load_recording(
+        recording = recording_io.load_recording(
             self.recording_path,
             stream_name=self.stream_name,
             probe_path=self.probe_path,
@@ -145,9 +145,9 @@ class InputDataStep:
     @classmethod
     def get_shank_ids(
         cls,
-        recording_path: str | Path,
+        recording_path: str | pathlib.Path,
         stream_name: str | None = None,
-        probe_path: str | Path | None = None,
+        probe_path: str | pathlib.Path | None = None,
     ) -> list[str]:
         """Return the shank IDs of a session's recording.
 
@@ -165,7 +165,7 @@ class InputDataStep:
         shank_ids
             One ID per ``group``, or ``["0"]`` for a recording without groups.
         """
-        recording = load_recording(
+        recording = recording_io.load_recording(
             recording_path, stream_name=stream_name, probe_path=probe_path
         )
 

@@ -1,27 +1,21 @@
 """Validate pipeline configuration using SpikeInterface's declared parameters."""
 
-from typing import Annotated, Any
+import typing
 
-from pydantic import AfterValidator, ConfigDict, TypeAdapter, with_config
-from typing_extensions import TypedDict
+import pydantic
+import typing_extensions
 
-from spikesorted.validation.artifact_detection_validation import (
-    _validate_artifact_detection_config,
-)
-from spikesorted.validation.bad_channel_detection_validation import (
-    _validate_bad_channel_config,
-)
-from spikesorted.validation.combine_sessions_validation import CombineSessionsConfig
-from spikesorted.validation.preprocessing_validation import (
-    _validate_preprocessing_config,
-)
-from spikesorted.validation.raw_data_quality_metrics_validation import (
-    _validate_raw_data_quality_metrics_config,
+from spikesorted.validation import (
+    artifact_detection_validation,
+    bad_channel_detection_validation,
+    combine_sessions_validation,
+    preprocessing_validation,
+    raw_data_quality_metrics_validation,
 )
 
 
-@with_config(ConfigDict(extra="forbid", strict=True))
-class Config(TypedDict, total=False):
+@pydantic.with_config(pydantic.ConfigDict(extra="forbid", strict=True))
+class Config(typing_extensions.TypedDict, total=False):
     """Bring together the configuration validators for each step.
 
     Each implemented step validator defines its allowed options, types and
@@ -29,24 +23,38 @@ class Config(TypedDict, total=False):
     these definitions and raises an error when validation fails.
     """
 
-    bad_channel_detection: Annotated[
-        dict[str, Any], AfterValidator(_validate_bad_channel_config)
+    bad_channel_detection: typing.Annotated[
+        dict[str, typing.Any],
+        pydantic.AfterValidator(
+            bad_channel_detection_validation._validate_bad_channel_config
+        ),
     ]
-    raw_data_quality_metrics: Annotated[
-        dict[str, Any], AfterValidator(_validate_raw_data_quality_metrics_config)
+    raw_data_quality_metrics: typing.Annotated[
+        dict[str, typing.Any],
+        pydantic.AfterValidator(
+            raw_data_quality_metrics_validation._validate_raw_data_quality_metrics_config
+        ),
     ]
-    artifact_detection: Annotated[
-        dict[str, Any], AfterValidator(_validate_artifact_detection_config)
+    artifact_detection: typing.Annotated[
+        dict[str, typing.Any],
+        pydantic.AfterValidator(
+            artifact_detection_validation._validate_artifact_detection_config
+        ),
     ]
-    artifact_curation: Any
-    preprocessing: Annotated[Any, AfterValidator(_validate_preprocessing_config)]
-    combine_sessions: CombineSessionsConfig
-    sorting: Any
-    postprocessing: Any
-    curation: Any
+    artifact_curation: typing.Any
+    preprocessing: typing.Annotated[
+        typing.Any,
+        pydantic.AfterValidator(
+            preprocessing_validation._validate_preprocessing_config
+        ),
+    ]
+    combine_sessions: combine_sessions_validation.CombineSessionsConfig
+    sorting: typing.Any
+    postprocessing: typing.Any
+    curation: typing.Any
 
 
-_pipeline_config_adapter: TypeAdapter[Config] = TypeAdapter(Config)
+_pipeline_config_adapter: pydantic.TypeAdapter[Config] = pydantic.TypeAdapter(Config)
 
 
 def validate_config(config: object) -> Config:

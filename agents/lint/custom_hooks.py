@@ -6,14 +6,16 @@ status 1 if there are any.
 """
 
 import ast
+import collections.abc
+import pathlib
 import sys
-from collections.abc import Iterator
-from pathlib import Path
 
 PACKAGE_SOURCE = "src/spikesorted/"
 
 
-def check_no_resolve(path: Path, source: str) -> Iterator[tuple[int, str]]:
+def check_no_resolve(
+    path: pathlib.Path, source: str
+) -> collections.abc.Iterator[tuple[int, str]]:
     """Flag `.resolve()` calls in the package source.
 
     Paths must be absolute as given, which `output_path` validation enforces,
@@ -47,7 +49,9 @@ def check_no_resolve(path: Path, source: str) -> Iterator[tuple[int, str]]:
             )
 
 
-def check_step_module_name(path: Path, source: str) -> Iterator[tuple[int, str]]:
+def check_step_module_name(
+    path: pathlib.Path, source: str
+) -> collections.abc.Iterator[tuple[int, str]]:
     """Flag modules named `step.py` or `steps.py`.
 
     Step modules should say which step they hold, such as
@@ -91,7 +95,7 @@ def main(paths: list[str]) -> int:
     """
     found_problem = False
 
-    for path in map(Path, paths):
+    for path in map(pathlib.Path, paths):
         if path.suffix != ".py":
             continue
 

@@ -15,7 +15,7 @@ def get_combine_sessions_targets():
 
     if combine_sessions:
         for shank_id in SHANK_IDS:
-            for output_filepath in CombineSessionsStep.get_output_filepaths(
+            for output_filepath in combine_sessions_step.CombineSessionsStep.get_output_filepaths(
                 OUTPUT_PATH, shank_id
             ):
                 target_paths.append(output_filepath.as_posix())
@@ -37,7 +37,7 @@ def get_combine_sessions_input_paths(wildcards):
         One preprocessing folder per session, for the job's shank.
     """
     input_paths = []
-    for input_path in CombineSessionsStep.get_input_paths(
+    for input_path in combine_sessions_step.CombineSessionsStep.get_input_paths(
         OUTPUT_PATH, SESSION_NAMES, wildcards.shank_id
     ):
         input_paths.append(input_path.as_posix())
@@ -52,7 +52,7 @@ if "combine_sessions" in PIPELINE_CONFIG:
             get_combine_sessions_input_paths,
         output:
             directory(
-                CombineSessionsStep.get_output_filepaths(
+                combine_sessions_step.CombineSessionsStep.get_output_filepaths(
                     OUTPUT_PATH, "{shank_id}"
                 )
             ),
@@ -63,7 +63,7 @@ if "combine_sessions" in PIPELINE_CONFIG:
         run:
             si.set_global_job_kwargs(n_jobs=resources.get("cpus_per_task", threads))
 
-            CombineSessionsStep(
+            combine_sessions_step.CombineSessionsStep(
                 session_names=SESSION_NAMES,
                 shank_id=wildcards.shank_id,
                 config_path=config["config_path"],

@@ -13,7 +13,7 @@ def get_bad_channel_union_targets():
 
     if "bad_channel_detection" in PIPELINE_CONFIG and "combine_sessions" in PIPELINE_CONFIG:
         for shank_id in SHANK_IDS:
-            for output_filepath in BadChannelUnionStep.get_output_filepaths(
+            for output_filepath in bad_channel_union_step.BadChannelUnionStep.get_output_filepaths(
                 OUTPUT_PATH, shank_id
             ):
                 target_paths.append(output_filepath.as_posix())
@@ -35,7 +35,7 @@ def get_bad_channel_union_input_paths(wildcards):
         The bad channels and all channels CSVs for each session shank.
     """
     input_paths = []
-    for input_path in BadChannelUnionStep.get_input_paths(
+    for input_path in bad_channel_union_step.BadChannelUnionStep.get_input_paths(
         OUTPUT_PATH, SESSION_NAMES, wildcards.shank_id
     ):
         input_paths.append(input_path.as_posix())
@@ -50,7 +50,7 @@ if "bad_channel_detection" in PIPELINE_CONFIG and "combine_sessions" in PIPELINE
         input:
             get_bad_channel_union_input_paths,
         output:
-            BadChannelUnionStep.get_output_filepaths(
+            bad_channel_union_step.BadChannelUnionStep.get_output_filepaths(
                 OUTPUT_PATH, "{shank_id}"
             ),
         params:
@@ -59,7 +59,7 @@ if "bad_channel_detection" in PIPELINE_CONFIG and "combine_sessions" in PIPELINE
         run:
             si.set_global_job_kwargs(n_jobs=resources.get("cpus_per_task", threads))
 
-            BadChannelUnionStep(
+            bad_channel_union_step.BadChannelUnionStep(
                 session_names=SESSION_NAMES,
                 shank_id=wildcards.shank_id,
                 output_path=OUTPUT_PATH,

@@ -1,6 +1,6 @@
-"""Trace maps of detected bad channels."""
+"""Plots of detected bad channels."""
 
-from pathlib import Path
+import pathlib
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -12,9 +12,9 @@ TRACE_WINDOW_S = 5.0
 
 
 def plot_bad_channels(
-    recording: sic.BaseRecording, bad_channels: pd.DataFrame, plot_path: Path
+    recording: sic.BaseRecording, bad_channels: pd.DataFrame, plot_path: pathlib.Path
 ) -> None:
-    """Mark detected channels on a trace map centred on the recording midpoint.
+    """Plot the traces around the recording midpoint and mark the bad channels.
 
     Parameters
     ----------

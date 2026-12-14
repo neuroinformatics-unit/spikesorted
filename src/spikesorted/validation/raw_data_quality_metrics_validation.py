@@ -1,32 +1,32 @@
 """Validate raw-data quality metrics configuration."""
 
-from inspect import Parameter, signature
-from typing import Any, cast
+import inspect
+import typing
 
+import pydantic
 import spikeinterface.qualitycontrol as sqc
-from pydantic import ConfigDict, Field, create_model
 
-_raw_metric_constraints: dict[str, dict[str, Any]] = {
+_raw_metric_constraints: dict[str, dict[str, typing.Any]] = {
     "first_chunk_time_s": {"ge": 0, "allow_inf_nan": False},
     "chunk_size_s": {"gt": 0, "allow_inf_nan": False},
     "num_chunks": {"gt": 0},
     "rolling_rms_window_size_s": {"gt": 0, "allow_inf_nan": False},
 }
 
-RawDataQualityMetricsConfig = create_model(
+RawDataQualityMetricsConfig = pydantic.create_model(
     "RawDataQualityMetricsConfig",
-    __config__=ConfigDict(extra="forbid", strict=True),
-    **cast(
-        dict[str, Any],
+    __config__=pydantic.ConfigDict(extra="forbid", strict=True),
+    **typing.cast(
+        dict[str, typing.Any],
         {
             name: (
                 parameter.annotation,
-                Field(
+                pydantic.Field(
                     default=parameter.default,
                     **_raw_metric_constraints.get(name, {}),
                 ),
             )
-            for name, parameter in signature(
+            for name, parameter in inspect.signature(
                 sqc.raw_data_quality_metrics, eval_str=True
             ).parameters.items()
             # The step supplies raw AP data, folder and verbosity. Separate LFP
@@ -40,15 +40,15 @@ RawDataQualityMetricsConfig = create_model(
                 "verbose",
             }
             and parameter.kind
-            in (Parameter.POSITIONAL_OR_KEYWORD, Parameter.KEYWORD_ONLY)
+            in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
         },
     ),
 )
 
 
 def _validate_raw_data_quality_metrics_config(
-    config: dict[str, Any],
-) -> dict[str, Any]:
+    config: dict[str, typing.Any],
+) -> dict[str, typing.Any]:
     """Validate metric options while preserving the supplied dictionary."""
     RawDataQualityMetricsConfig.model_validate(config)
     return config

@@ -1,24 +1,24 @@
 """Validation for shared step constructor arguments."""
 
-from pathlib import Path
+import pathlib
 
-from pydantic import BaseModel, ConfigDict, field_validator
+import pydantic
 
 
-class _BaseStepArguments(BaseModel):
+class _BaseStepArguments(pydantic.BaseModel):
     """Validate shared constructor arguments without inspecting recording data."""
 
-    model_config = ConfigDict(strict=True, arbitrary_types_allowed=True)
+    model_config = pydantic.ConfigDict(strict=True, arbitrary_types_allowed=True)
 
     session_name: str
     shank_id: str
-    config_path: str | Path
-    output_path: str | Path
+    config_path: str | pathlib.Path
+    output_path: str | pathlib.Path
 
-    @field_validator("output_path")
+    @pydantic.field_validator("output_path")
     @classmethod
-    def validate_output_path(cls, value: str | Path) -> str | Path:
+    def validate_output_path(cls, value: str | pathlib.Path) -> str | pathlib.Path:
         """Require an absolute output path, preserving the supplied value."""
-        if not Path(value).is_absolute():
+        if not pathlib.Path(value).is_absolute():
             raise ValueError("output_path must be an absolute path.")
         return value
