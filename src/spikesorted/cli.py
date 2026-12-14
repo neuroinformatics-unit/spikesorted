@@ -45,10 +45,10 @@ PIPELINE_STEP_NAMES = (
 
 OTHER_COMMANDS_HELP = """\
 other commands:
-  spikesorted setup-project
+  spikesorted setup-project [--overwrite]
       Copy the default pipeline and Slurm configs into the current folder.
       Jobs run on the cpu partition, and sorting on the gpu partition.
-  spikesorted setup-project-swc
+  spikesorted setup-project-swc [--overwrite]
       The same, with a Slurm config for the SWC cluster.
   spikesorted print-step-names
       List the step names --until accepts.
@@ -903,8 +903,7 @@ def _copy_default_configs(
 ) -> int:
     """Copy the default pipeline config and a Slurm config to the current folder.
 
-    An existing file with the same name as a default config is never
-    overwritten.
+    Pass ``--overwrite`` to replace existing files with the same names.
 
     Parameters
     ----------
@@ -927,7 +926,12 @@ def _copy_default_configs(
             "into the current folder."
         ),
     )
-    setup_parser.parse_args(setup_arguments)
+    setup_parser.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="Replace existing copies of the pipeline and Slurm configs.",
+    )
+    setup_options = setup_parser.parse_args(setup_arguments)
 
     project_path = Path.cwd()
     default_config_paths = [
@@ -940,11 +944,10 @@ def _copy_default_configs(
         if (project_path / default_config_path.name).exists():
             existing_config_names.append(default_config_path.name)
 
-    if len(existing_config_names) > 0:
+    if existing_config_names and not setup_options.overwrite:
         setup_parser.error(
             f"These files already exist in {project_path}: "
-            f"{', '.join(existing_config_names)}. Move or rename them before "
-            "copying the defaults."
+            f"{', '.join(existing_config_names)}. Pass --overwrite to replace them."
         )
 
     for default_config_path in default_config_paths:
