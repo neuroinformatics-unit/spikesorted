@@ -22,7 +22,7 @@ def get_bad_channel_union_targets():
 
 
 def get_bad_channel_union_input_paths(wildcards):
-    """Return every session's bad-channel detection CSV for a union job.
+    """Return every session's bad-channel detection CSVs for a union job.
 
     Parameters
     ----------
@@ -32,7 +32,7 @@ def get_bad_channel_union_input_paths(wildcards):
     Returns
     -------
     input_paths
-        One bad-channel detection CSV per session, for the job's shank.
+        The bad-channel IDs and labels CSVs for the job's shank in each session.
     """
     input_paths = []
     for input_path in BadChannelUnionStep.get_input_paths(

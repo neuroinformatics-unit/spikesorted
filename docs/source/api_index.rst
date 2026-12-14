@@ -9,7 +9,6 @@ Pipeline
 Steps
 -----
 
-.. autoclass:: spikesorted.steps.bad_channel_detection.BadChannelDetectionStep
-   :members: run, perform_checks, get_output_filepaths, mem_required_per_core, mem_required_total, needs_gpu
-   :inherited-members:
+.. autoclass:: spikesorted.steps.bad_channel_detection.bad_channel_detection_step.BadChannelDetectionStep
+   :members: run, perform_checks, get_input_paths, get_output_filepaths
    :member-order: bysource

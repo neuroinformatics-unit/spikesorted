@@ -27,6 +27,7 @@ def plot_concatenation_points(recording, sessions, plots_path):
             recording,
             time_range=time_range,
             mode="map",
+            order_channel_by_depth=True,
             backend="matplotlib",
             return_in_uV=recording.has_scaleable_traces(),
         )

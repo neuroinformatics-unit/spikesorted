@@ -59,8 +59,8 @@ class BadChannelDetectionStep(BasePipelineStep):
     The following CSV files are saved for the session shank:
 
     ``bad_channel_ids.csv``
-        One row per detected bad channel, with ``channel_id``
-        and ``channel_id_dtype`` columns storing the identifier and NumPy dtype.
+        One row per detected bad channel, with columns ``channel_id``,
+        ``channel_id_dtype`` and ``label``.
 
     ``bad_channel_labels.csv``
         One row per recording channel, including good channels, with
@@ -177,7 +177,13 @@ class BadChannelDetectionStep(BasePipelineStep):
         # Save outputs
         channel_id_dtype = shank_recording.get_channel_ids().dtype.str
 
-        save_bad_channel_ids(shank_path, bad_channel_ids, channel_id_dtype)
+        bad_channel_indices = shank_recording.ids_to_indices(bad_channel_ids)
+        save_bad_channel_ids(
+            shank_path,
+            bad_channel_ids,
+            channel_id_dtype,
+            channel_labels[bad_channel_indices],
+        )
 
         save_bad_channel_labels(
             shank_path,

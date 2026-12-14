@@ -148,14 +148,17 @@ def load_bad_channel_union_ids(
     return load_bad_channel_ids(channel_ids_path)
 
 
-def save_bad_channel_ids(shank_path, bad_channel_ids, channel_id_dtype):
-    """Save IDs with a shared dtype or a dtype per ID for a session union."""
+def save_bad_channel_ids(shank_path, bad_channel_ids, channel_id_dtype, labels=None):
+    """Save bad channel IDs and dtypes, including labels for individual sessions."""
     bad_ids_df = pd.DataFrame(
         {
             "channel_id": bad_channel_ids,
             "channel_id_dtype": channel_id_dtype,
         }
     )
+    if labels is not None:
+        bad_ids_df["label"] = labels
+
     bad_ids_df.to_csv((shank_path / "bad_channel_ids.csv"), index=False)
 
 

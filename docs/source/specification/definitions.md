@@ -122,6 +122,10 @@ RMS summaries are stored as CSVs, and the computed metrics are used to generate 
 
 (outputs-raw-data-quality-plots)=
 ### `RAW_DATA_QUALITY_PLOTS`
+RMS and PSD heatmaps show channels in order of increasing probe depth coordinate
+from bottom to top. Channel IDs can appear out of numerical order. Without
+channel locations, the plots use recording order.
+
 Plots used for quality-assessment, saved as `.png`. These are computed from the `RAW_DATA_QUALITY_METRICS` as developed by the [IBL](https://doi.org/10.6084/m9.figshare.19705522).
 
 - **AP-band and LFP-band RMS**: a time x channel plot of RMS. Separate plots contrasting before and after preprocessing.
@@ -134,13 +138,13 @@ Outputs from the {ref}`detect bad channels step <pipeline-steps-detect-bad-chann
 
 (outputs-bad-channel-ids)=
 #### `BAD_CHANNEL_IDS`
-The channel IDs identified as bad by the detect-bad-channels step.
-
-**TODO:** Document cross-session bad-channel ID unions for concatenation and unit matching, including per-shank behavior, the `bad-channels-union` directory, and `sessions.yaml` alongside each union CSV listing the contributing session names and generation date.
+Each session's `bad_channel_ids.csv` lists the ID, NumPy dtype and label of each
+detected bad channel. See [bad-channel detection outputs](steps/bad-channel-detection.md)
+for the per-session and cross-session CSV formats.
 
 (outputs-bad-channel-labels)=
 #### `BAD_CHANNEL_LABELS`
-The bad-channel classification associated with each `BAD_CHANNEL_ID`.
+The classification of every channel in the recording, including good channels.
 
 (outputs-artefact-detection-plots)=
 ### `ARTEFACT_DETECTION_PLOTS`
@@ -148,7 +152,9 @@ A plot of a random selection of detected artefact periods denoted by a linear re
 
 (outputs-preprocess-step-plots)=
 ### `PREPROCESS_STEP_PLOTS`
-A plot of the data at each preprocessing stage.
+Raw and preprocessed trace maps show the start, middle and end of the recording.
+Channels follow the same depth order as the RMS and PSD heatmaps, with selected
+channel IDs on the vertical axis.
 
 (outputs-motion-correction-plots)=
 ### `MOTION_CORRECTION_PLOTS`
