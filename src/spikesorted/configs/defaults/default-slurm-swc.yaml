@@ -1,0 +1,12 @@
+jobs: 20
+
+# These nodes can allocate a Quadro P5000, including two mixed-GPU nodes.
+# They are excluded because the P5000 is too old for current PyTorch builds.
+slurm-exclude-failed-nodes: "gpu-380-10,gpu-380-12,gpu-380-14"
+
+default-resources:
+  slurm_partition: gpu
+  gres: "gpu:1"
+  cpus_per_task: 8
+  mem_mb: 40000
+  runtime: 1440

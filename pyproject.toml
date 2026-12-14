@@ -18,11 +18,12 @@ dependencies = [
     "submitit",
     # Support individual YAML files as execution profiles.
     "snakemake>=9.27.2",
+    "snakemake-executor-plugin-slurm",
     # SpykingCircus2 and Lupin are implemented in SpikeInterface.
     "numba",
     "hdbscan",
     "scikit-learn",
-    "torch",
+    "torch>=2.1.0",
     "kilosort",
     "mountainsort5",
     # Kilosort 2.5/3 require separate MATLAB/CUDA installations, not pip packages.
@@ -155,8 +156,8 @@ docstring-code-format = true # Also format code in docstrings
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-# SpikeInterface and Snakemake do not ship py.typed markers.
-module = ["spikeinterface", "spikeinterface.*", "snakemake", "snakemake.*"]
+# These packages do not ship py.typed markers.
+module = ["probeinterface", "spikeinterface", "spikeinterface.*", "snakemake", "snakemake.*"]
 ignore_missing_imports = true
 
 [tool.tox]

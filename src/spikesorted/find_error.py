@@ -100,7 +100,7 @@ def read_job_error(log_path: Path) -> JobError:
 
     log_lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
 
-    error_lines = []
+    error_lines: list[str] = []
     in_error = False
 
     for log_line in log_lines:
@@ -159,7 +159,7 @@ def _summarise_error(error_lines: list[str]) -> str:
 
 
 def format_job_error(slurm_job_id: str, job_error: JobError) -> str:
-    """Format a Slurm job's error for ``spikesorted find-error``.
+    """Format a Slurm job's error for ``spikesorted show-error``.
 
     Parameters
     ----------
@@ -171,7 +171,7 @@ def format_job_error(slurm_job_id: str, job_error: JobError) -> str:
     Returns
     -------
     error_text
-        The text ``spikesorted find-error`` prints.
+        The text ``spikesorted show-error`` prints.
     """
     rule_label = job_error.rule or "rule not recorded"
     wildcards_label = job_error.wildcards or "no wildcards"

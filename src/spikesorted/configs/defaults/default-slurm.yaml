@@ -1,8 +1,8 @@
 jobs: 20
 
+# Adjust partition names to match your cluster.
 default-resources:
-  slurm_partition: gpu
-  gres: "gpu:1"
+  slurm_partition: cpu
   cpus_per_task: 8
   mem_mb: 40000
   runtime: 1440

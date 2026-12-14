@@ -18,6 +18,10 @@ from pathlib import Path
 SNAKEFILE_PATH = Path(__file__).parent / "workflow" / "Snakefile"
 DEFAULT_CONFIGS_PATH = Path(__file__).parent / "configs" / "defaults"
 
+DEFAULT_PIPELINE_CONFIG_NAME = "np-standard-kilosort4.yaml"
+DEFAULT_SLURM_CONFIG_NAME = "default-slurm.yaml"
+DEFAULT_SWC_SLURM_CONFIG_NAME = "default-slurm-swc.yaml"
+
 # Top-level options of a Snakemake profile, used to recognise a Slurm config.
 SLURM_CONFIG_KEYS = (
     "executor",
@@ -39,12 +43,26 @@ PIPELINE_STEP_NAMES = (
     "postprocessing",
 )
 
+OTHER_COMMANDS_HELP = """\
+other commands:
+  spikesorted setup-default-project
+      Copy the default pipeline and Slurm configs into the current folder.
+      Jobs run on the cpu partition, and sorting on the gpu partition.
+  spikesorted setup-default-project-swc
+      The same, with a Slurm config for the SWC cluster.
+  spikesorted print-step-names
+      List the step names --until accepts.
+  spikesorted status --output-path OUTPUT_PATH
+      Show how the latest run in an output folder is going, or how it ended.
+  spikesorted show-log SLURM_JOB_ID
+      Print a Slurm job's log so far.
+  spikesorted show-error SLURM_JOB_ID
+      Print the error from a failed Slurm job's log.
+"""
+
 
 def main(argv: list[str] | None = None) -> int:
-    """Run the pipeline from the command line.
-
-    Runs the Snakemake workflow locally or on Slurm, passing the sessions
-    and config path as command-line arguments.
+    """Run the pipeline, or one of the other commands, from the command line.
 
     Parameters
     ----------
@@ -54,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     Returns
     -------
     exit_code
-        Snakemake's exit code.
+        The exit code of the command that was run.
 
     Examples
     --------
@@ -70,36 +88,108 @@ def main(argv: list[str] | None = None) -> int:
         spikesorted --sessions ses-001=/data/ses-001/recording \\
             --output-path /derivatives/sub-001
     """
-    arguments = sys.argv[1:] if argv is None else argv
-    subcommands = {
-        "status": _run_status_command,
-        "find-error": _run_find_error_command,
-        "show-log": _run_show_log_command,
-        "print-step-names": _run_print_step_names_command,
-        "setup-default-project": _run_setup_default_project_command,
-    }
-    if len(arguments) > 0 and arguments[0] in subcommands:
-        run_subcommand = subcommands[arguments[0]]
-        return run_subcommand(arguments[1:])
+    if argv is None:
+        arguments = sys.argv[1:]
+    else:
+        arguments = argv
 
+    commands = {
+        "setup-default-project": _run_setup_default_project_command,
+        "setup-default-project-swc": _run_setup_default_project_swc_command,
+        "print-step-names": _run_print_step_names_command,
+        "status": _run_status_command,
+        "show-log": _run_show_log_command,
+        "show-error": _run_show_error_command,
+    }
+    if len(arguments) > 0 and arguments[0] in commands:
+        run_command = commands[arguments[0]]
+        return run_command(arguments[1:])
+
+    return _run_pipeline_command(arguments)
+
+
+# --------------------------------------------------------------------------------------
+# Pipeline command
+# --------------------------------------------------------------------------------------
+
+
+def _run_pipeline_command(arguments: list[str]) -> int:
+    """Run the Snakemake workflow locally or on Slurm.
+
+    Parameters
+    ----------
+    arguments
+        The command-line arguments.
+
+    Returns
+    -------
+    exit_code
+        Snakemake's exit code, or the exit code of ``sbatch`` with ``--sbatch``.
+    """
+    parser = _build_pipeline_parser()
+    cli_arguments = parser.parse_args(arguments)
+
+    # Defer heavy imports until arguments are parsed, so basic calls like
+    # --help do not wait for the scientific libraries to import.
+    from spikesorted.steps.sorting.sorter_installation import ensure_sorter_installed
+    from spikesorted.utils.utils import load_pipeline_config
+
+    output_path = cli_arguments.output_path.absolute()
+
+    config_path, slurm_path = _get_config_paths(parser, cli_arguments)
+
+    # Validate the config and arguments before writing or submitting anything.
+    pipeline_config = load_pipeline_config(config_path)
+
+    _validate_until_steps(parser, cli_arguments.until or [], pipeline_config)
+
+    recording_paths = _get_recording_paths(parser, cli_arguments.sessions)
+
+    if cli_arguments.sbatch:
+        if slurm_path is None:
+            parser.error(
+                "--sbatch requires a Slurm config. Pass one with --slurm-path, or "
+                "keep one in the current folder when omitting --config-path."
+            )
+
+        return _submit_with_sbatch(arguments, output_path, slurm_path)
+
+    if not cli_arguments.dry_run:
+        print("Running spikesorted...")
+
+        # Check or install the sorter on this machine, before any job runs.
+        ensure_sorter_installed(pipeline_config["sorting"]["sorter"])
+
+    snakemake_command = _build_snakemake_command(
+        cli_arguments,
+        output_path,
+        config_path,
+        slurm_path,
+        recording_paths,
+        pipeline_config,
+    )
+
+    return _run_snakemake(snakemake_command, output_path)
+
+
+def _build_pipeline_parser() -> argparse.ArgumentParser:
+    """Return the parser for the command that runs the pipeline.
+
+    Returns
+    -------
+    parser
+        The parser, whose help also lists the other commands.
+    """
     parser = argparse.ArgumentParser(
         prog="spikesorted",
-        description="Run the spikesorted pipeline on one subject's sessions.",
-        epilog=(
-            "Without --config-path, the current folder must hold exactly one "
-            "pipeline YAML config. It may hold one Slurm YAML config, which "
-            "runs the pipeline on Slurm. "
-            "Inspect existing runs with: "
-            "spikesorted status --output-path OUTPUT_FOLDER. "
-            "Report a failed Slurm job's error with: "
-            "spikesorted find-error SLURM_JOB_ID --output-path OUTPUT_FOLDER. "
-            "Show a Slurm job's log so far with: "
-            "spikesorted show-log SLURM_JOB_ID --output-path OUTPUT_FOLDER. "
-            "Copy the default configs into the current folder with: "
-            "spikesorted setup-default-project. "
-            "List the step names --until accepts with: "
-            "spikesorted print-step-names"
+        description=(
+            "Run the spikesorted pipeline on one subject's sessions.\n\n"
+            "Without --config-path, the current folder must hold exactly one\n"
+            "pipeline YAML config. It may also hold one Slurm YAML config, which\n"
+            "runs the pipeline on Slurm."
         ),
+        epilog=OTHER_COMMANDS_HELP,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
         "--sessions",
@@ -147,8 +237,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--slurm-path",
         help=(
-            "Native Snakemake Slurm profile, passed through unchanged. "
-            "Requires --config-path."
+            "Path to the Slurm YAML config, a Snakemake profile that is passed "
+            "through unchanged. Requires --config-path."
         ),
     )
     parser.add_argument(
@@ -168,7 +258,7 @@ def main(argv: list[str] | None = None) -> int:
         "--n-jobs-local",
         type=int,
         default=1,
-        help="Number of local CPU workers (default: 1). Ignored with --slurm-path.",
+        help="Number of local CPU workers (default: 1). Ignored on Slurm.",
     )
     parser.add_argument(
         "--dry-run",
@@ -185,43 +275,40 @@ def main(argv: list[str] | None = None) -> int:
             "partition and runtime the job uses."
         ),
     )
-    cli_arguments = parser.parse_args(argv)
 
-    if cli_arguments.sbatch:
-        _, slurm_path = _get_config_paths(parser, cli_arguments)
+    return parser
 
-        if slurm_path is None:
-            parser.error(
-                "--sbatch requires a Slurm config. Pass one with --slurm-path, or "
-                "keep one in the current folder when omitting --config-path."
-            )
 
-        return _submit_with_sbatch(
-            arguments, cli_arguments.output_path.absolute(), slurm_path
-        )
+def _build_snakemake_command(
+    cli_arguments: argparse.Namespace,
+    output_path: Path,
+    config_path: Path,
+    slurm_path: str | None,
+    recording_paths: dict[str, str],
+    pipeline_config: Config,
+) -> list[str]:
+    """Return the Snakemake command that runs the workflow.
 
-    # Defer heavy imports until arguments are parsed, so basic calls like
-    # --help and --version do not take ages while scientific libs import
-    from spikesorted.steps.sorting.sorter_installation import ensure_sorter_installed
-    from spikesorted.utils.utils import load_pipeline_config
+    Parameters
+    ----------
+    cli_arguments
+        The parsed command-line arguments.
+    output_path
+        The subject folder, absolute.
+    config_path
+        Absolute path to the pipeline config.
+    slurm_path
+        The Slurm config, or None to run locally.
+    recording_paths
+        Session name to its absolute recording path.
+    pipeline_config
+        The loaded pipeline configuration.
 
-    output_path = cli_arguments.output_path.absolute()
-
-    config_path, slurm_path = _get_config_paths(parser, cli_arguments)
-
-    # Validate the config before writing anything.
-    pipeline_config = load_pipeline_config(config_path)
-
-    _validate_until_steps(parser, cli_arguments.until or [], pipeline_config)
-
-    if not cli_arguments.dry_run:
-        print("Running spikesorted...")
-
-        # Check or install the sorter on this machine, before any job runs.
-        ensure_sorter_installed(pipeline_config["sorting"]["sorter"])
-
-    recording_paths = _get_recording_paths(parser, cli_arguments.sessions)
-
+    Returns
+    -------
+    snakemake_command
+        The command and its arguments.
+    """
     execution_config = _get_execution_config(cli_arguments, slurm_path)
 
     snakemake_command = [
@@ -256,7 +343,7 @@ def main(argv: list[str] | None = None) -> int:
         until_steps = _get_until_steps(cli_arguments.until, pipeline_config)
         snakemake_command.extend(["--until", *until_steps])
 
-    return _run_snakemake(snakemake_command, output_path)
+    return snakemake_command
 
 
 def _run_snakemake(snakemake_command: list[str], output_path: Path) -> int:
@@ -311,134 +398,6 @@ def _run_snakemake(snakemake_command: list[str], output_path: Path) -> int:
     return subprocess.run(snakemake_command, check=False).returncode
 
 
-def _get_config_paths(
-    parser: argparse.ArgumentParser, cli_arguments: argparse.Namespace
-) -> tuple[Path, str | None]:
-    """Return the pipeline and Slurm config paths, passed or found.
-
-    Parameters
-    ----------
-    parser
-        The CLI parser, used to report an argument error.
-    cli_arguments
-        The parsed command-line arguments.
-
-    Returns
-    -------
-    config_path
-        Absolute path to the pipeline config.
-    slurm_path
-        The Slurm config, or None to run locally.
-    """
-    if cli_arguments.config_path is None:
-        if cli_arguments.slurm_path is not None:
-            parser.error(
-                "--slurm-path requires --config-path. Omit both to find the configs in "
-                "the current folder."
-            )
-        config_path, slurm_path = _find_configs_in_folder(parser, Path.cwd())
-    else:
-        config_path = cli_arguments.config_path.absolute()
-        slurm_path = cli_arguments.slurm_path
-
-    return config_path, slurm_path
-
-
-def _get_execution_config(
-    cli_arguments: argparse.Namespace, slurm_path: str | None
-) -> list[str]:
-    """Return the optional ``NAME=VALUE`` entries of the workflow's config.
-
-    Parameters
-    ----------
-    cli_arguments
-        The parsed command-line arguments.
-    slurm_path
-        The Slurm config, or None to run locally.
-
-    Returns
-    -------
-    execution_config
-        The stream name and probe file when given, the local worker count
-        for local runs, and the latest ``--until`` step, which limits the
-        recording checks to the steps that will run.
-    """
-    execution_config = []
-    if cli_arguments.stream_name is not None:
-        execution_config.append(f"stream_name={cli_arguments.stream_name}")
-    if cli_arguments.probe_path is not None:
-        probe_path = cli_arguments.probe_path.absolute()
-        execution_config.append(f"probe_path={probe_path.as_posix()}")
-    if slurm_path is None:
-        execution_config.append(f"n_jobs_local={cli_arguments.n_jobs_local}")
-
-    if cli_arguments.until:
-        last_step_index = max(
-            PIPELINE_STEP_NAMES.index(name) for name in cli_arguments.until
-        )
-        execution_config.append(f"last_step={PIPELINE_STEP_NAMES[last_step_index]}")
-
-    return execution_config
-
-
-def _get_recording_paths(
-    parser: argparse.ArgumentParser, session_arguments: list[str]
-) -> dict[str, str]:
-    """Return each session's recording path from the ``--sessions`` values.
-
-    Parameters
-    ----------
-    parser
-        The CLI parser, used to report an argument error.
-    session_arguments
-        The ``--sessions`` values.
-
-    Returns
-    -------
-    recording_paths
-        Session name to its absolute recording path, with forward slashes.
-    """
-    recording_paths = {}
-    for session_argument in session_arguments:
-        session_name, recording_path = _parse_session_argument(parser, session_argument)
-
-        if session_name in recording_paths:
-            parser.error(f"Session names must be unique: {session_name}")
-
-        recording_paths[session_name] = recording_path.as_posix()
-
-    return recording_paths
-
-
-def _get_until_steps(step_names: list[str], pipeline_config: Config) -> list[str]:
-    """Return the steps to pass to Snakemake's ``--until``.
-
-    Parameters
-    ----------
-    step_names
-        Validated, nonempty list of steps requested through ``--until``.
-    pipeline_config
-        The loaded pipeline configuration.
-
-    Returns
-    -------
-    until_steps
-        Requested steps, with raw data quality metrics included when enabled
-        and earlier, and bad channel detection replaced by the union when
-        sessions are combined.
-    """
-    combine_sessions = "combine_sessions" in pipeline_config
-
-    until_steps = []
-    for step_name in _include_raw_data_quality_metrics(step_names, pipeline_config):
-        if combine_sessions and step_name == "bad_channel_detection":
-            step_name = "bad_channel_union"
-
-        until_steps.append(step_name)
-
-    return until_steps
-
-
 def _submit_with_sbatch(
     arguments: list[str], output_path: Path, slurm_path: str
 ) -> int:
@@ -446,7 +405,7 @@ def _submit_with_sbatch(
 
     The job runs the same command without ``--sbatch``, using this Python
     environment and starting in the current folder. Its log is written with
-    the logs of the jobs it submits, where ``show-log`` and ``find-error``
+    the logs of the jobs it submits, where ``show-log`` and ``show-error``
     find it by the job's Slurm ID.
 
     Parameters
@@ -534,15 +493,48 @@ def _get_coordinator_sbatch_options(slurm_path: str) -> list[str]:
     return sbatch_options
 
 
+# --------------------------------------------------------------------------------------
+# Pipeline command: configs, sessions and --until
+# --------------------------------------------------------------------------------------
+
+
+def _get_config_paths(
+    parser: argparse.ArgumentParser, cli_arguments: argparse.Namespace
+) -> tuple[Path, str | None]:
+    """Return the pipeline and Slurm config paths, passed or found.
+
+    Parameters
+    ----------
+    parser
+        The CLI parser, used to report an argument error.
+    cli_arguments
+        The parsed command-line arguments.
+
+    Returns
+    -------
+    config_path
+        Absolute path to the pipeline config.
+    slurm_path
+        The Slurm config, or None to run locally.
+    """
+    if cli_arguments.config_path is None:
+        if cli_arguments.slurm_path is not None:
+            parser.error(
+                "--slurm-path requires --config-path. Omit both to find the "
+                "configs in the current folder."
+            )
+        config_path, slurm_path = _find_configs_in_folder(parser, Path.cwd())
+    else:
+        config_path = cli_arguments.config_path.absolute()
+        slurm_path = cli_arguments.slurm_path
+
+    return config_path, slurm_path
+
+
 def _find_configs_in_folder(
     parser: argparse.ArgumentParser, folder_path: Path
 ) -> tuple[Path, str | None]:
     """Find the pipeline config and optional Slurm config among a folder's YAML files.
-
-    Each ``.yaml`` or ``.yml`` file directly in the folder is read. A file with
-    a pipeline step section, such as ``preprocessing``, is a pipeline config.
-    A file with a Snakemake profile option, such as ``executor``, is a Slurm
-    config. Other YAML files are ignored.
 
     Parameters
     ----------
@@ -558,6 +550,57 @@ def _find_configs_in_folder(
     slurm_path
         Path to the single Slurm config, or None when the folder has none,
         in which case the pipeline runs locally.
+    """
+    pipeline_config_paths, slurm_config_paths = _sort_yaml_configs(folder_path)
+
+    if len(pipeline_config_paths) == 0:
+        parser.error(
+            f"No pipeline config found in {folder_path}. Copy the default "
+            "there with spikesorted setup-default-project, or pass --config-path."
+        )
+
+    if len(pipeline_config_paths) > 1:
+        pipeline_config_names = [path.name for path in pipeline_config_paths]
+        parser.error(
+            f"Found {len(pipeline_config_paths)} pipeline configs in "
+            f"{folder_path}: {', '.join(pipeline_config_names)}. Keep only one "
+            "there, or pass --config-path."
+        )
+
+    if len(slurm_config_paths) > 1:
+        slurm_config_names = [path.name for path in slurm_config_paths]
+        parser.error(
+            f"Found {len(slurm_config_paths)} Slurm configs in {folder_path}: "
+            f"{', '.join(slurm_config_names)}. Keep only one there, or pass "
+            "--config-path and --slurm-path."
+        )
+
+    slurm_path = None
+    if len(slurm_config_paths) == 1:
+        slurm_path = str(slurm_config_paths[0])
+
+    return pipeline_config_paths[0], slurm_path
+
+
+def _sort_yaml_configs(folder_path: Path) -> tuple[list[Path], list[Path]]:
+    """Sort a folder's YAML files into pipeline configs and Slurm configs.
+
+    Each ``.yaml`` or ``.yml`` file directly in the folder is read. A file with
+    a pipeline step section, such as ``preprocessing``, is a pipeline config.
+    A file with a Snakemake profile option, such as ``executor``, is a Slurm
+    config. Other YAML files are ignored.
+
+    Parameters
+    ----------
+    folder_path
+        The folder to search, absolute.
+
+    Returns
+    -------
+    pipeline_config_paths
+        The pipeline configs found.
+    slurm_config_paths
+        The Slurm configs found.
     """
     import yaml
 
@@ -582,34 +625,231 @@ def _find_configs_in_folder(
         elif len(yaml_contents.keys() & SLURM_CONFIG_KEYS) > 0:
             slurm_config_paths.append(yaml_path)
 
-    if len(pipeline_config_paths) != 1:
-        pipeline_config_names = [path.name for path in pipeline_config_paths]
+    return pipeline_config_paths, slurm_config_paths
+
+
+def _get_recording_paths(
+    parser: argparse.ArgumentParser, session_arguments: list[str]
+) -> dict[str, str]:
+    """Return each session's recording path from the ``--sessions`` values.
+
+    Parameters
+    ----------
+    parser
+        The CLI parser, used to report an argument error.
+    session_arguments
+        The ``--sessions`` values.
+
+    Returns
+    -------
+    recording_paths
+        Session name to its absolute recording path, with forward slashes.
+    """
+    recording_paths = {}
+    for session_argument in session_arguments:
+        session_name, recording_path = _parse_session_argument(parser, session_argument)
+
+        if session_name in recording_paths:
+            parser.error(
+                f"Session names must be unique, but {session_name} is given "
+                "more than once."
+            )
+
+        recording_paths[session_name] = recording_path.as_posix()
+
+    return recording_paths
+
+
+def _parse_session_argument(
+    parser: argparse.ArgumentParser, session_argument: str
+) -> tuple[str, Path]:
+    """Return the session name and recording path from one ``--sessions`` value.
+
+    Two modes are supported. Either, the session name is passed explicitly
+    e.g. my_session_name=C:/data/...
+
+    Otherwise, the session name is inferred from a path component with the
+    `ses-` key, in NeuroBlueprint style. A filename's suffix is removed.
+
+    Parameters
+    ----------
+    parser
+        The CLI parser, used to report an argument error.
+    session_argument
+        A ``NAME=PATH`` value, or a path containing exactly one component whose
+        name starts with ``ses-``, which is then used as the session name.
+
+    Returns
+    -------
+    session_name_and_path
+        The session name and the absolute recording path.
+    """
+    if "=" in session_argument:
+        session_name, named_recording_path = session_argument.split("=", 1)
+        return session_name, Path(named_recording_path).absolute()
+
+    recording_path = Path(session_argument).absolute()
+
+    session_names = []
+    for name in recording_path.parts:
+        if name.startswith("ses-"):
+            if name == recording_path.name and recording_path.is_file():
+                name = recording_path.stem
+
+            session_names.append(name)
+
+    if len(session_names) != 1:
         parser.error(
-            f"Expected exactly one pipeline config in {folder_path}, but found "
-            f"{len(pipeline_config_paths)} {pipeline_config_names}. "
-            "Keep one there, or pass --config-path."
+            f"Cannot take a session name from {session_argument}. Exactly one "
+            f"part of the path must start with 'ses-', but {len(session_names)} "
+            "parts do. Pass the session as NAME=PATH instead."
         )
 
-    if len(slurm_config_paths) > 1:
-        slurm_config_names = [path.name for path in slurm_config_paths]
-        parser.error(
-            f"Expected at most one Slurm config in {folder_path}, but found "
-            f"{len(slurm_config_paths)} {slurm_config_names}. "
-            "Keep one there, or pass --config-path and --slurm-path."
+    return session_names[0], recording_path
+
+
+def _validate_until_steps(
+    parser: argparse.ArgumentParser,
+    step_names: list[str],
+    pipeline_config: Config,
+) -> None:
+    """Check that the requested stopping steps are enabled in the config.
+
+    Snakemake performs these checks, but the error messages are confusing.
+
+    Parameters
+    ----------
+    parser
+        The CLI parser, used to report an argument error.
+    step_names
+        Steps requested through ``--until``.
+    pipeline_config
+        The loaded pipeline configuration.
+    """
+    for step_name in step_names:
+        if step_name == "input_data":
+            continue
+
+        required_sections = [step_name]
+        if step_name == "bad_channel_union":
+            required_sections = ["bad_channel_detection", "combine_sessions"]
+
+        for section_name in required_sections:
+            if section_name not in pipeline_config:
+                parser.error(
+                    f"Cannot stop at '{step_name}' with --until: your config has "
+                    f"no '{section_name}' section, so the step is not enabled. "
+                    "Add the section, or choose an enabled step."
+                )
+
+
+def _get_until_steps(step_names: list[str], pipeline_config: Config) -> list[str]:
+    """Return the steps to pass to Snakemake's ``--until``.
+
+    Parameters
+    ----------
+    step_names
+        Validated, nonempty list of steps requested through ``--until``.
+    pipeline_config
+        The loaded pipeline configuration.
+
+    Returns
+    -------
+    until_steps
+        Requested steps, with raw data quality metrics included when enabled
+        and earlier, and bad channel detection replaced by the union when
+        sessions are combined.
+    """
+    combine_sessions = "combine_sessions" in pipeline_config
+
+    until_steps = []
+    for step_name in _include_raw_data_quality_metrics(step_names, pipeline_config):
+        if combine_sessions and step_name == "bad_channel_detection":
+            step_name = "bad_channel_union"
+
+        until_steps.append(step_name)
+
+    return until_steps
+
+
+def _include_raw_data_quality_metrics(
+    step_names: list[str], pipeline_config: Config
+) -> list[str]:
+    """Include enabled raw data quality metrics when stopping at a later step.
+
+    Parameters
+    ----------
+    step_names
+        Validated, nonempty list of steps requested through ``--until``.
+    pipeline_config
+        The loaded pipeline configuration.
+
+    Returns
+    -------
+    until_steps
+        Requested steps, plus raw data quality metrics when enabled and earlier
+        than the latest requested step.
+    """
+    until_steps = list(step_names)
+    last_step_index = max(PIPELINE_STEP_NAMES.index(name) for name in step_names)
+    if (
+        "raw_data_quality_metrics" in pipeline_config
+        and "raw_data_quality_metrics" not in until_steps
+        and last_step_index > PIPELINE_STEP_NAMES.index("raw_data_quality_metrics")
+    ):
+        until_steps.append("raw_data_quality_metrics")
+
+    return until_steps
+
+
+def _get_execution_config(
+    cli_arguments: argparse.Namespace, slurm_path: str | None
+) -> list[str]:
+    """Return the optional ``NAME=VALUE`` entries of the workflow's config.
+
+    Parameters
+    ----------
+    cli_arguments
+        The parsed command-line arguments.
+    slurm_path
+        The Slurm config, or None to run locally.
+
+    Returns
+    -------
+    execution_config
+        The stream name and probe file when given, the local worker count
+        for local runs, and the latest ``--until`` step, which limits the
+        recording checks to the steps that will run.
+    """
+    execution_config = []
+    if cli_arguments.stream_name is not None:
+        execution_config.append(f"stream_name={cli_arguments.stream_name}")
+    if cli_arguments.probe_path is not None:
+        probe_path = cli_arguments.probe_path.absolute()
+        execution_config.append(f"probe_path={probe_path.as_posix()}")
+    if slurm_path is None:
+        execution_config.append(f"n_jobs_local={cli_arguments.n_jobs_local}")
+
+    if cli_arguments.until:
+        last_step_index = max(
+            PIPELINE_STEP_NAMES.index(name) for name in cli_arguments.until
         )
+        execution_config.append(f"last_step={PIPELINE_STEP_NAMES[last_step_index]}")
 
-    slurm_path = None
-    if len(slurm_config_paths) == 1:
-        slurm_path = str(slurm_config_paths[0])
+    return execution_config
 
-    return pipeline_config_paths[0], slurm_path
+
+# --------------------------------------------------------------------------------------
+# Other commands
+# --------------------------------------------------------------------------------------
 
 
 def _run_setup_default_project_command(setup_arguments: list[str]) -> int:
     """Copy the default pipeline and Slurm configs into the current folder.
 
-    The pipeline can then be run from that folder without ``--config-path``. An
-    existing file with the same name as a default config is never overwritten.
+    The pipeline can then be run from that folder without ``--config-path``.
+    The Slurm config runs jobs on the ``cpu`` partition and sorting on the
+    ``gpu`` partition.
 
     Parameters
     ----------
@@ -627,17 +867,73 @@ def _run_setup_default_project_command(setup_arguments: list[str]) -> int:
 
         spikesorted setup-default-project
     """
+    return _copy_default_configs(
+        setup_arguments, "setup-default-project", DEFAULT_SLURM_CONFIG_NAME
+    )
+
+
+def _run_setup_default_project_swc_command(setup_arguments: list[str]) -> int:
+    """Copy the default pipeline config and the SWC Slurm config.
+
+    They are copied into the current folder, like ``setup-default-project``.
+
+    Parameters
+    ----------
+    setup_arguments
+        The command-line arguments after ``setup-default-project-swc``.
+
+    Returns
+    -------
+    exit_code
+        Zero once the configs are copied.
+
+    Examples
+    --------
+    .. code-block:: console
+
+        spikesorted setup-default-project-swc
+    """
+    return _copy_default_configs(
+        setup_arguments, "setup-default-project-swc", DEFAULT_SWC_SLURM_CONFIG_NAME
+    )
+
+
+def _copy_default_configs(
+    setup_arguments: list[str], command_name: str, slurm_config_name: str
+) -> int:
+    """Copy the default pipeline config and a Slurm config to the current folder.
+
+    An existing file with the same name as a default config is never
+    overwritten.
+
+    Parameters
+    ----------
+    setup_arguments
+        The command-line arguments after the command's name.
+    command_name
+        The command's name, e.g. ``setup-default-project``.
+    slurm_config_name
+        File name of the default Slurm config to copy.
+
+    Returns
+    -------
+    exit_code
+        Zero once the configs are copied.
+    """
     setup_parser = argparse.ArgumentParser(
-        prog="spikesorted setup-default-project",
+        prog=f"spikesorted {command_name}",
         description=(
-            "Copy the default Kilosort4 pipeline config and Slurm config "
+            f"Copy {DEFAULT_PIPELINE_CONFIG_NAME} and {slurm_config_name} "
             "into the current folder."
         ),
     )
     setup_parser.parse_args(setup_arguments)
 
     project_path = Path.cwd()
-    default_config_paths = sorted(DEFAULT_CONFIGS_PATH.glob("*.yaml"))
+    default_config_paths = [
+        DEFAULT_CONFIGS_PATH / DEFAULT_PIPELINE_CONFIG_NAME,
+        DEFAULT_CONFIGS_PATH / slurm_config_name,
+    ]
 
     existing_config_names = []
     for default_config_path in default_config_paths:
@@ -646,8 +942,9 @@ def _run_setup_default_project_command(setup_arguments: list[str]) -> int:
 
     if len(existing_config_names) > 0:
         setup_parser.error(
-            f"{project_path} already contains {existing_config_names}. "
-            "Move or rename them before copying the defaults."
+            f"These files already exist in {project_path}: "
+            f"{', '.join(existing_config_names)}. Move or rename them before "
+            "copying the defaults."
         )
 
     for default_config_path in default_config_paths:
@@ -655,138 +952,6 @@ def _run_setup_default_project_command(setup_arguments: list[str]) -> int:
         print(f"Copied {default_config_path.name} to {project_path}")
 
     return 0
-
-
-def _run_find_error_command(find_error_arguments: list[str]) -> int:
-    """Print the error from a failed Slurm job's log.
-
-    Use the Slurm job ID from Snakemake's ``submitted with SLURM jobid`` or
-    ``Error in rule`` messages. The job's log is found in the output folders
-    at or below ``--output-path``, or the current folder when it is omitted, and
-    its Python error is printed without the rest of the log.
-
-    Parameters
-    ----------
-    find_error_arguments
-        The command-line arguments after ``find-error``.
-
-    Returns
-    -------
-    exit_code
-        Zero once the log is found and reported.
-
-    Examples
-    --------
-    .. code-block:: console
-
-        spikesorted find-error 4461771 --output-path /derivatives/sub-001
-    """
-    from spikesorted.find_error import format_job_error, read_job_error
-
-    slurm_job_id, log_path = _find_slurm_log_from_arguments(
-        find_error_arguments,
-        command_name="find-error",
-        description="Report the error from a failed Slurm job's log.",
-    )
-
-    job_error = read_job_error(log_path)
-    print(format_job_error(slurm_job_id, job_error))
-
-    return 0
-
-
-def _run_show_log_command(show_log_arguments: list[str]) -> int:
-    """Print a Slurm job's log as written so far.
-
-    Use the Slurm job ID from ``spikesorted status`` or Snakemake's
-    ``submitted with SLURM jobid`` message, for example to see what a
-    running job has printed.
-
-    Parameters
-    ----------
-    show_log_arguments
-        The command-line arguments after ``show-log``.
-
-    Returns
-    -------
-    exit_code
-        Zero once the log is found and printed.
-
-    Examples
-    --------
-    .. code-block:: console
-
-        spikesorted show-log 4461771 --output-path /derivatives/sub-001
-    """
-    _, log_path = _find_slurm_log_from_arguments(
-        show_log_arguments,
-        command_name="show-log",
-        description="Print a Slurm job's log as written so far.",
-    )
-
-    print(f"Log: {log_path}")
-    print()
-    print(log_path.read_text(encoding="utf-8", errors="replace"))
-
-    return 0
-
-
-def _find_slurm_log_from_arguments(
-    command_arguments: list[str], command_name: str, description: str
-) -> tuple[str, Path]:
-    """Parse a Slurm job ID and ``--output-path``, and find the job's log.
-
-    Shared by the commands that read one Slurm job's log.
-
-    Parameters
-    ----------
-    command_arguments
-        The command-line arguments after the command's name.
-    command_name
-        The command's name, e.g. ``find-error``.
-    description
-        The command's description for ``--help``.
-
-    Returns
-    -------
-    slurm_job_id
-        The Slurm job ID.
-    log_path
-        The job's log.
-    """
-    from spikesorted.find_error import find_slurm_log
-
-    command_parser = argparse.ArgumentParser(
-        prog=f"spikesorted {command_name}", description=description
-    )
-    command_parser.add_argument(
-        "slurm_job_id",
-        metavar="SLURM_JOB_ID",
-        help="Slurm job ID of the job, e.g. 4461771.",
-    )
-    command_parser.add_argument(
-        "--output-path",
-        type=Path,
-        default=Path.cwd(),
-        help=(
-            "The output folder the job was run for, or any folder above it "
-            "(default: the current folder)."
-        ),
-    )
-    parsed_arguments = command_parser.parse_args(command_arguments)
-
-    search_path = parsed_arguments.output_path.absolute()
-    slurm_job_id = parsed_arguments.slurm_job_id
-
-    log_path = find_slurm_log(search_path, slurm_job_id)
-    if log_path is None:
-        command_parser.error(
-            f"No log for Slurm job {slurm_job_id} in the output folders at or "
-            f"below {search_path}. Pass the output folder with --output-path. A "
-            "job waiting in the queue has no log yet."
-        )
-
-    return slurm_job_id, log_path
 
 
 def _run_print_step_names_command(print_arguments: list[str]) -> int:
@@ -864,118 +1029,136 @@ def _run_status_command(status_arguments: list[str]) -> int:
     return 0
 
 
-def _include_raw_data_quality_metrics(
-    step_names: list[str], pipeline_config: Config
-) -> list[str]:
-    """Include enabled raw data quality metrics when stopping at a later step.
+def _run_show_log_command(show_log_arguments: list[str]) -> int:
+    """Print a Slurm job's log as written so far.
+
+    Use the Slurm job ID from ``spikesorted status`` or Snakemake's
+    ``submitted with SLURM jobid`` message, for example to see what a
+    running job has printed.
 
     Parameters
     ----------
-    step_names
-        Validated, nonempty list of steps requested through ``--until``.
-    pipeline_config
-        The loaded pipeline configuration.
+    show_log_arguments
+        The command-line arguments after ``show-log``.
 
     Returns
     -------
-    until_steps
-        Requested steps, plus raw data quality metrics when enabled and earlier
-        than the latest requested step.
+    exit_code
+        Zero once the log is found and printed.
+
+    Examples
+    --------
+    .. code-block:: console
+
+        spikesorted show-log 4461771 --output-path /derivatives/sub-001
     """
-    until_steps = list(step_names)
-    last_step_index = max(PIPELINE_STEP_NAMES.index(name) for name in step_names)
-    if (
-        "raw_data_quality_metrics" in pipeline_config
-        and "raw_data_quality_metrics" not in until_steps
-        and last_step_index > PIPELINE_STEP_NAMES.index("raw_data_quality_metrics")
-    ):
-        until_steps.append("raw_data_quality_metrics")
+    _, log_path = _find_slurm_log_from_arguments(
+        show_log_arguments,
+        command_name="show-log",
+        description="Print a Slurm job's log as written so far.",
+    )
 
-    return until_steps
+    print(f"Log: {log_path}")
+    print()
+    print(log_path.read_text(encoding="utf-8", errors="replace"))
+
+    return 0
 
 
-def _validate_until_steps(
-    parser: argparse.ArgumentParser,
-    step_names: list[str],
-    pipeline_config: Config,
-) -> None:
-    """Check that the requested stopping steps are enabled in the config.
+def _run_show_error_command(show_error_arguments: list[str]) -> int:
+    """Print the error from a failed Slurm job's log.
 
-    Snakemake performs these checks, but the error messages are confusing.
+    Use the Slurm job ID from Snakemake's ``submitted with SLURM jobid`` or
+    ``Error in rule`` messages. The job's log is found in the output folders
+    at or below ``--output-path``, or the current folder when it is omitted, and
+    its Python error is printed without the rest of the log.
 
     Parameters
     ----------
-    parser
-        The CLI parser, used to report an argument error.
-    step_names
-        Steps requested through ``--until``.
-    pipeline_config
-        The loaded pipeline configuration.
+    show_error_arguments
+        The command-line arguments after ``show-error``.
+
+    Returns
+    -------
+    exit_code
+        Zero once the log is found and reported.
+
+    Examples
+    --------
+    .. code-block:: console
+
+        spikesorted show-error 4461771 --output-path /derivatives/sub-001
     """
-    for step_name in step_names:
-        if step_name == "input_data":
-            continue
+    from spikesorted.find_error import format_job_error, read_job_error
 
-        required_sections = [step_name]
-        if step_name == "bad_channel_union":
-            required_sections = ["bad_channel_detection", "combine_sessions"]
+    slurm_job_id, log_path = _find_slurm_log_from_arguments(
+        show_error_arguments,
+        command_name="show-error",
+        description="Report the error from a failed Slurm job's log.",
+    )
 
-        for section_name in required_sections:
-            if section_name not in pipeline_config:
-                parser.error(
-                    f"Cannot run until '{step_name}': this step is not enabled "
-                    f"in your config. Add a '{section_name}' section or "
-                    "choose an enabled step."
-                )
+    job_error = read_job_error(log_path)
+    print(format_job_error(slurm_job_id, job_error))
+
+    return 0
 
 
-def _parse_session_argument(
-    parser: argparse.ArgumentParser, session_argument: str
+def _find_slurm_log_from_arguments(
+    command_arguments: list[str], command_name: str, description: str
 ) -> tuple[str, Path]:
-    """Return the session name and recording path from one ``--sessions`` value.
+    """Parse a Slurm job ID and ``--output-path``, and find the job's log.
 
-    Two modes are supported. Either, the session name is passed explicitly
-    e.g. my_sesion_name=C:/data/...
-
-    Otherwise, the session name is inferred from a path component with the
-    `ses-` key, in NeuroBlueprint style. A filename's suffix is removed.
+    Shared by the commands that read one Slurm job's log.
 
     Parameters
     ----------
-    parser
-        The CLI parser, used to report an argument error.
-    session_argument
-        A ``NAME=PATH`` value, or a path containing exactly one component whose
-        name starts with ``ses-``, which is then used as the session name.
+    command_arguments
+        The command-line arguments after the command's name.
+    command_name
+        The command's name, e.g. ``show-error``.
+    description
+        The command's description for ``--help``.
 
     Returns
     -------
-    session_name_and_path
-        The session name and the absolute recording path.
+    slurm_job_id
+        The Slurm job ID.
+    log_path
+        The job's log.
     """
-    if "=" in session_argument:
-        session_name, named_recording_path = session_argument.split("=", 1)
-        return session_name, Path(named_recording_path).absolute()
+    from spikesorted.find_error import find_slurm_log
 
-    recording_path = Path(session_argument).absolute()
+    command_parser = argparse.ArgumentParser(
+        prog=f"spikesorted {command_name}", description=description
+    )
+    command_parser.add_argument(
+        "slurm_job_id",
+        metavar="SLURM_JOB_ID",
+        help="Slurm job ID of the job, e.g. 4461771.",
+    )
+    command_parser.add_argument(
+        "--output-path",
+        type=Path,
+        default=Path.cwd(),
+        help=(
+            "The output folder the job was run for, or any folder above it "
+            "(default: the current folder)."
+        ),
+    )
+    parsed_arguments = command_parser.parse_args(command_arguments)
 
-    session_names = []
-    for name in recording_path.parts:
-        if name.startswith("ses-"):
-            if name == recording_path.name and recording_path.is_file():
-                name = recording_path.stem
+    search_path = parsed_arguments.output_path.absolute()
+    slurm_job_id = parsed_arguments.slurm_job_id
 
-            session_names.append(name)
-
-    if len(session_names) != 1:
-        parser.error(
-            f"Cannot find a session name for {session_argument}: its path has "
-            f"{len(session_names)} components starting with 'ses-' "
-            f"{session_names}, but needs exactly one. Pass the session "
-            "explicitly as NAME=PATH."
+    log_path = find_slurm_log(search_path, slurm_job_id)
+    if log_path is None:
+        command_parser.error(
+            f"No log found for Slurm job {slurm_job_id} at or below "
+            f"{search_path}. A job still waiting in the queue has no log yet. "
+            "Otherwise, pass the job's output folder with --output-path."
         )
 
-    return session_names[0], recording_path
+    return slurm_job_id, log_path
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@ include README.md
 include AGENTS.md
 include TODO.md
 recursive-include examples *.py *.yaml
+recursive-include src/spikesorted/configs/defaults *.yaml
 recursive-include src/spikesorted/workflow Snakefile *.smk
 exclude .pre-commit-config.yaml
 

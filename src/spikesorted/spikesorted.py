@@ -169,7 +169,7 @@ def show_status(output_path: str | Path) -> int:
     return cli_main(["status", "--output-path", str(output_path)])
 
 
-def find_error(slurm_job_id: str | int, output_path: str | Path | None = None) -> int:
+def show_error(slurm_job_id: str | int, output_path: str | Path | None = None) -> int:
     """Print the error from a failed Slurm job's log.
 
     Use this when a run reports a failed Slurm job. The job's log is found
@@ -191,11 +191,11 @@ def find_error(slurm_job_id: str | int, output_path: str | Path | None = None) -
 
     Examples
     --------
-    >>> from spikesorted import find_error
+    >>> from spikesorted import show_error
 
-    >>> find_error(4461771, output_path="/ceph/project/derivatives/sub-001")
+    >>> show_error(4461771, output_path="/ceph/project/derivatives/sub-001")
     """
-    arguments = ["find-error", str(slurm_job_id)]
+    arguments = ["show-error", str(slurm_job_id)]
 
     if output_path is not None:
         arguments.extend(["--output-path", str(output_path)])
