@@ -4,6 +4,7 @@ from spikesorted.spikesorted import (
     show_error,
     print_step_names,
     run_spikesorted,
+    show_complete_config,
     show_log,
     show_status,
 )

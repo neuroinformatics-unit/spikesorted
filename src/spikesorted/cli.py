@@ -51,6 +51,8 @@ other commands:
       Copy the pipeline config. Add --slurm for the SWC GPU profile.
   spikesorted print-step-names
       List the step names --until accepts.
+  spikesorted show-complete-config
+      Print the complete pipeline example as YAML.
   spikesorted status OUTPUT_PATH
       Show how the latest run in an output folder is going, or how it ended.
   spikesorted show-log SLURM_JOB_ID
@@ -96,6 +98,7 @@ def main(argv: list[str] | None = None) -> int:
         "setup-project": _run_setup_project_command,
         "setup-project-swc": _run_setup_project_swc_command,
         "print-step-names": _run_print_step_names_command,
+        "show-complete-config": _run_show_complete_config_command,
         "status": _run_status_command,
         "show-log": _run_show_log_command,
         "show-error": _run_show_error_command,
@@ -940,6 +943,34 @@ def _copy_default_configs(
         shutil.copyfile(default_config_path, project_path / default_config_path.name)
         print(f"Copied {default_config_path.name} to {project_path}")
 
+    return 0
+
+
+def _run_show_complete_config_command(arguments: list[str]) -> int:
+    """Print the example YAML with its comments and formatting intact.
+
+    Parameters
+    ----------
+    arguments
+        Arguments after ``show-complete-config``.
+
+    Returns
+    -------
+    exit_code
+        Zero once the example is printed.
+    """
+    parser = argparse.ArgumentParser(
+        prog="spikesorted show-complete-config",
+        description="Print the complete pipeline example as YAML.",
+    )
+    parser.parse_args(arguments)
+
+    filename = "complete_pipepline.yaml"
+    example_path = Path(__file__).parents[2] / "examples" / filename
+    if not example_path.is_file():
+        example_path = Path(sys.prefix) / "share" / "spikesorted" / filename
+
+    print(example_path.read_text(encoding="utf-8"), end="")
     return 0
 
 

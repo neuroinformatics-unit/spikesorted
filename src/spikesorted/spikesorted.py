@@ -245,6 +245,24 @@ def show_log(slurm_job_id: str | int, output_path: str | Path | None = None) -> 
     return cli_main(arguments)
 
 
+def show_complete_config() -> int:
+    """Print the complete pipeline example as YAML.
+
+    Returns
+    -------
+    exit_code
+        Zero once the example is printed.
+
+    Examples
+    --------
+    >>> from spikesorted import show_complete_config
+    >>> show_complete_config()
+    """
+    from spikesorted.cli import main as cli_main
+
+    return cli_main(["show-complete-config"])
+
+
 def print_step_names() -> int:
     """Print the pipeline's step names, in the order the steps run.
 
