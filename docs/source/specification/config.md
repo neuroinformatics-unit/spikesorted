@@ -48,7 +48,15 @@ postprocessing:
     ms_before: 1.0
     ms_after: 2.0
 
-curation: {}
+curation:
+  bombcell: {}
+  unitrefine:
+    noise_neural_classifier: SpikeInterface/UnitRefine_noise_neural_classifier
+    sua_mua_classifier: SpikeInterface/UnitRefine_sua_mua_classifier
+  threshold_metrics:
+    thresholds:
+      presence_ratio:
+        greater: 0.9
 ```
 
 ## Config structure
