@@ -10,4 +10,5 @@ PIPELINE_STEP_NAMES = (
     "combine_sessions",
     "sorting",
     "postprocessing",
+    "curation",
 )
