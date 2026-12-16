@@ -99,5 +99,11 @@ def _validate_curation_config(
     config: dict[str, typing.Any],
 ) -> dict[str, typing.Any]:
     """Check SI options without inserting defaults or returning a model."""
+    if not config:
+        raise ValueError(
+            "curation must include at least one of: "
+            f"{', '.join(CurationConfigModel.model_fields)}."
+        )
+
     CurationConfigModel.model_validate(config)
     return config
