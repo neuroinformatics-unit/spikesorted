@@ -5,8 +5,8 @@ pipeline steps and features to streamline running the pipeline.
 
 ## Planned pipeline steps
 
-We plan to add three additional (optional) steps to the pipeline: artefact curation,
-unit matching, and curation.
+We plan to add two additional (optional) steps to the pipeline: artefact curation
+and unit matching.
 
 ```{raw} html
 :file: ../includes/full-pipeline.html

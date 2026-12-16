@@ -23,6 +23,9 @@ dependencies = [
     "numba",
     "hdbscan",
     "scikit-learn",
+    # UnitRefine curation loads skops models from HuggingFace.
+    "skops",
+    "huggingface_hub",
     "torch>=2.1.0",
     "kilosort==4.1.7",
     "mountainsort5==0.5.10",

@@ -30,6 +30,7 @@ from spikesorted.steps.artifact_detection import artifact_detection_step
 from spikesorted.steps.bad_channel_detection import bad_channel_detection_step
 from spikesorted.steps import bad_channel_union_step
 from spikesorted.steps import combine_sessions_step
+from spikesorted.steps import curation_step
 from spikesorted.steps import input_data_step
 from spikesorted.steps import postprocessing_step
 from spikesorted.steps import preprocessing_step
@@ -130,6 +131,7 @@ include: "preprocessing.smk"
 include: "combine_sessions.smk"
 include: "sorting.smk"
 include: "postprocessing.smk"
+include: "curation.smk"
 
 
 rule all:
@@ -143,4 +145,5 @@ rule all:
         get_combine_sessions_targets(),
         get_sorting_targets(),
         get_postprocessing_targets(),
+        get_curation_targets(),
     default_target: True

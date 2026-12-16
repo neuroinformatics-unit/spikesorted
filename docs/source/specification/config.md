@@ -48,7 +48,15 @@ postprocessing:
     ms_before: 1.0
     ms_after: 2.0
 
-curation: {}
+curation:
+  bombcell: {}
+  unitrefine:
+    noise_neural_classifier: SpikeInterface/UnitRefine_noise_neural_classifier
+    sua_mua_classifier: SpikeInterface/UnitRefine_sua_mua_classifier
+  threshold_metrics:
+    thresholds:
+      presence_ratio:
+        greater: 0.9
 ```
 
 ## Config structure
@@ -66,7 +74,7 @@ Only optional steps can be skipped.
 | `combine_sessions` | Combine preprocessed sessions for sorting. | Yes |
 | `sorting` | Run the selected spike sorter. | No |
 | `postprocessing` | Compute waveforms, templates, quality metrics, and other sorting analyzer extensions. | No |
-| `curation` | Curate sorted units through labeling, merging, and removal. | Yes |
+| `curation` | Label sorted units with Bombcell, UnitRefine and quality-metric thresholds. | No |
 
 ## Step parameters
 

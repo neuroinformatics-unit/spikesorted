@@ -58,3 +58,17 @@ postprocessing:
   compute_sparsity:
     method: radius
     radius_um: 100
+
+curation:  # Units are labelled, not removed. Remove any method not wanted.
+  bombcell: {}  # SpikeInterface's default Bombcell thresholds
+  unitrefine:  # HuggingFace repos or local model paths
+    noise_neural_classifier: SpikeInterface/UnitRefine_noise_neural_classifier
+    sua_mua_classifier: SpikeInterface/UnitRefine_sua_mua_classifier
+  threshold_metrics:
+    thresholds:
+      presence_ratio:
+        greater: 0.9
+      isi_violations_ratio:
+        less: 0.5
+      amplitude_cutoff:
+        less: 0.1

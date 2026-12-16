@@ -9,6 +9,7 @@ from spikesorted.validation import (
     artifact_detection_validation,
     bad_channel_detection_validation,
     combine_sessions_validation,
+    curation_validation,
     preprocessing_validation,
     raw_data_quality_metrics_validation,
 )
@@ -51,7 +52,10 @@ class Config(typing_extensions.TypedDict, total=False):
     combine_sessions: combine_sessions_validation.CombineSessionsConfig
     sorting: typing.Any
     postprocessing: typing.Any
-    curation: typing.Any
+    curation: typing.Annotated[
+        dict[str, typing.Any],
+        pydantic.AfterValidator(curation_validation._validate_curation_config),
+    ]
 
 
 _pipeline_config_adapter: pydantic.TypeAdapter[Config] = pydantic.TypeAdapter(Config)
@@ -93,6 +97,9 @@ def validate_config(config: object) -> Config:
 
     if "postprocessing" not in validated_config:
         raise ValueError("The config must include a postprocessing section.")
+
+    if "curation" not in validated_config:
+        raise ValueError("The config must include a curation section.")
 
     preprocessing_steps = validated_config["preprocessing"]
 
