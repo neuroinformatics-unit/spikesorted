@@ -54,7 +54,8 @@ RMS plots over time are automatically saved, as used for QC in the [IBL pipeline
 `spikesorted` saves quality metrics and plots to help you quickly assess
 the quality of each recording.
 
-Sorting outputs native SpikeInterface objects that can be
+Sorted units are automatically labelled with Bombcell, UnitRefine and
+quality-metric thresholds. Sorting outputs native SpikeInterface objects that can be
 opened in [spikeinterface-gui](https://spikeinterface-gui.readthedocs.io/en/latest/) for manual curation.
 
 </div>
@@ -110,6 +111,20 @@ postprocessing:
   compute_sparsity:
     method: radius
     radius_um: 100
+
+curation:  # Units are labelled, not removed
+  bombcell: {}
+  unitrefine:
+    noise_neural_classifier: SpikeInterface/UnitRefine_noise_neural_classifier
+    sua_mua_classifier: SpikeInterface/UnitRefine_sua_mua_classifier
+  threshold_metrics:
+    thresholds:
+      presence_ratio:
+        greater: 0.9
+      isi_violations_ratio:
+        less: 0.5
+      amplitude_cutoff:
+        less: 0.1
 ```
 
 </div>

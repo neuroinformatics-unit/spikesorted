@@ -66,7 +66,7 @@ Only optional steps can be skipped.
 | `combine_sessions` | Combine preprocessed sessions for sorting. | Yes |
 | `sorting` | Run the selected spike sorter. | No |
 | `postprocessing` | Compute waveforms, templates, quality metrics, and other sorting analyzer extensions. | No |
-| `curation` | Curate sorted units through labeling, merging, and removal. | Yes |
+| `curation` | Label sorted units with Bombcell, UnitRefine and quality-metric thresholds. | No |
 
 ## Step parameters
 

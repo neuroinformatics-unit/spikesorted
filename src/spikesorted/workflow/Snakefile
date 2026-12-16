@@ -116,11 +116,6 @@ onstart:
             disabled_output_dirs.append(
                 bad_channel_union_step.BadChannelUnionStep.get_output_filepaths(OUTPUT_PATH, shank_id)[0].parent
             )
-        if "curation" not in PIPELINE_CONFIG:
-            for session_name in SORTED_SESSION_NAMES:
-                disabled_output_dirs.extend(
-                    curation_step.CurationStep.get_output_filepaths(OUTPUT_PATH, session_name, shank_id)
-                )
 
     for output_dir in disabled_output_dirs:
         if output_dir.is_dir():

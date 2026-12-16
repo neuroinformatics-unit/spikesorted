@@ -98,6 +98,9 @@ def validate_config(config: object) -> Config:
     if "postprocessing" not in validated_config:
         raise ValueError("The config must include a postprocessing section.")
 
+    if "curation" not in validated_config:
+        raise ValueError("The config must include a curation section.")
+
     preprocessing_steps = validated_config["preprocessing"]
 
     if (
