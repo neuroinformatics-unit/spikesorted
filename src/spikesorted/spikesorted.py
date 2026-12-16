@@ -282,24 +282,6 @@ def show_log(
     return cli.main(arguments)
 
 
-def show_complete_config() -> int:
-    """Print the complete pipeline example as YAML.
-
-    Returns
-    -------
-    exit_code
-        Zero once the example is printed.
-
-    Examples
-    --------
-    >>> from spikesorted import show_complete_config
-    >>> show_complete_config()
-    """
-    from spikesorted import cli
-
-    return cli.main(["show-complete-config"])
-
-
 def print_step_names() -> int:
     """Print the pipeline's step names, in the order the steps run.
 

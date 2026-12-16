@@ -11,8 +11,12 @@ import numpy as np
 import spikeinterface.core as sic
 import yaml
 
+from spikesorted.steps import input_data_validation
 from spikesorted.utils import load_recording as recording_io
 from spikesorted.utils import output_paths
+
+if typing.TYPE_CHECKING:
+    from spikesorted.validation import config_validation
 
 
 @dataclasses.dataclass(frozen=True)
@@ -60,6 +64,46 @@ class InputDataStep:
 
     _step_name: typing.ClassVar[str] = "input_data"
 
+    @staticmethod
+    def validate_inputs(
+        recording_paths: dict[str, str | pathlib.Path],
+        pipeline_config: config_validation.Config,
+        last_step_name: str | None,
+        stream_name: str | None = None,
+        probe_path: str | pathlib.Path | None = None,
+    ) -> None:
+        """Check all sessions before workflow cleanup or jobs start.
+
+        Parameters
+        ----------
+        recording_paths
+            Recording paths keyed by session name.
+        pipeline_config
+            The validated pipeline configuration.
+        last_step_name
+            Latest requested step, or None for the complete workflow.
+        stream_name
+            Recording stream name, or None to select the AP stream automatically.
+        probe_path
+            A probe file to attach to the recordings, or None.
+        """
+        if "combine_sessions" in pipeline_config and len(recording_paths) < 2:
+            raise ValueError(
+                "combine_sessions requires at least two sessions, but only one was "
+                "provided. Remove combine_sessions from the config to run a single "
+                "session."
+            )
+
+        for session_name in sorted(recording_paths):
+            recording = recording_io.load_recording(
+                recording_paths[session_name],
+                stream_name=stream_name,
+                probe_path=probe_path,
+            )
+            input_data_validation.check_recording_requirements(
+                recording, session_name, pipeline_config, last_step_name
+            )
+
     @classmethod
     def get_output_filepaths(
         cls, output_path: str | pathlib.Path, session_name: str, shank_id: str
@@ -96,12 +140,7 @@ class InputDataStep:
             probe_path=self.probe_path,
         )
 
-        if recording.get_num_segments() != 1:
-            raise ValueError(
-                f"Only single-segment recordings are supported; "
-                f"session {self.session_name} has "
-                f"{recording.get_num_segments()} segments."
-            )
+        input_data_validation.check_num_segments(recording, self.session_name)
 
         shank_recording = _split_by_shank(recording)[self.shank_id]
 

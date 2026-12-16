@@ -85,9 +85,6 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 include-package-data = true
 
-[tool.setuptools.data-files]
-"share/spikesorted" = ["examples/complete_pipepline.yaml"]
-
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["spikesorted*"]
@@ -114,6 +111,8 @@ ignore = [
   "docs/source/",
   "agents/",
   "agents/**",
+  "examples/",
+  "examples/**",
 ]
 
 

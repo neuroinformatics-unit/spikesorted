@@ -314,3 +314,5 @@ venv/
 /tests/data/inventory.json
 
 /examples/outputs/
+/examples/derivatives/
+/examples/data/neuropixels-2010-spikeglx/rawdata/sub-001/ses-001/cocat-rec.json

@@ -35,9 +35,7 @@ from spikesorted.steps import postprocessing_step
 from spikesorted.steps import preprocessing_step
 from spikesorted.steps import raw_data_quality_metrics_step
 from spikesorted.steps.sorting import sorting_step
-from spikesorted.utils import load_recording as recording_io
 from spikesorted.utils import utils
-from spikesorted.validation import recording_validation
 
 # Snakemake runs jobs in worker threads, where an interactive backend such as
 # Tk fails when a step saves a plot.
@@ -54,22 +52,18 @@ PIPELINE_CONFIG = utils.load_pipeline_config(
 SESSION_RECORDING_PATHS = config["sessions"]
 SESSION_NAMES = tuple(sorted(SESSION_RECORDING_PATHS.keys()))
 
+if workflow.is_main_process:
+    input_data_step.InputDataStep.validate_inputs(
+        SESSION_RECORDING_PATHS,
+        PIPELINE_CONFIG,
+        config.get("last_step"),
+        stream_name=config.get("stream_name"),
+        probe_path=config.get("probe_path"),
+    )
+
 SESSION_SHANK_NAMES = []
 for session_name in SESSION_NAMES:
     recording_path = SESSION_RECORDING_PATHS[session_name]
-
-    # Jobs load this file again, the check is only needed before they start.
-    if workflow.is_main_process:
-        recording_validation.check_recording_requirements(
-            recording_io.load_recording(
-                recording_path,
-                stream_name=config.get("stream_name"),
-                probe_path=config.get("probe_path"),
-            ),
-            session_name,
-            PIPELINE_CONFIG,
-            config.get("last_step"),
-        )
 
     for shank_id in input_data_step.InputDataStep.get_shank_ids(
         recording_path,

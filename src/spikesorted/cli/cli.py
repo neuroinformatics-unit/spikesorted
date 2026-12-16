@@ -75,40 +75,6 @@ def _print_step_names(print_arguments: list[str]) -> int:
     return 0
 
 
-SHOW_COMPLETE_CONFIG_NAME = "show-complete-config"
-SHOW_COMPLETE_CONFIG_HELP = f"""\
-  spikesorted {SHOW_COMPLETE_CONFIG_NAME}
-      Print the complete pipeline example as YAML."""
-
-
-def _show_complete_config(arguments: list[str]) -> int:
-    """Print the example YAML with its comments and formatting intact.
-
-    Parameters
-    ----------
-    arguments
-        Arguments after ``show-complete-config``.
-
-    Returns
-    -------
-    exit_code
-        Zero once the example is printed.
-    """
-    parser = argparse.ArgumentParser(
-        prog=f"spikesorted {SHOW_COMPLETE_CONFIG_NAME}",
-        description="Print the complete pipeline example as YAML.",
-    )
-    parser.parse_args(arguments)
-
-    filename = "complete_pipepline.yaml"
-    example_path = pathlib.Path(__file__).parents[3] / "examples" / filename
-    if not example_path.is_file():
-        example_path = pathlib.Path(sys.prefix) / "share" / "spikesorted" / filename
-
-    print(example_path.read_text(encoding="utf-8"), end="")
-    return 0
-
-
 COMMAND_GROUPS = (
     (
         "other commands",
@@ -116,11 +82,6 @@ COMMAND_GROUPS = (
             (setup_project.NAME, setup_project.HELP, setup_project.run),
             (setup_project.SWC_NAME, setup_project.SWC_HELP, setup_project.run_swc),
             (PRINT_STEP_NAMES_NAME, PRINT_STEP_NAMES_HELP, _print_step_names),
-            (
-                SHOW_COMPLETE_CONFIG_NAME,
-                SHOW_COMPLETE_CONFIG_HELP,
-                _show_complete_config,
-            ),
         ),
     ),
     (

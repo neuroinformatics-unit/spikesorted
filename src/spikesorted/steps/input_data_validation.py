@@ -1,4 +1,4 @@
-"""Check a session's recording has what the configured steps need."""
+"""Recording checks owned by the input-data step."""
 
 from __future__ import annotations
 
@@ -46,6 +46,8 @@ def check_recording_requirements(
         The latest step requested through ``--until``, or None when the
         complete workflow runs. Steps after it are not checked.
     """
+    check_num_segments(recording, session_name)
+
     step_names = _get_step_names_to_run(pipeline_config, last_step_name)
 
     problems = []
@@ -90,6 +92,24 @@ def check_recording_requirements(
             f"configured steps:\n{problem_lines}\n"
             "Otherwise, remove the steps from the config or stop before them "
             "with --until."
+        )
+
+
+def check_num_segments(recording: sic.BaseRecording, session_name: str) -> None:
+    """Require one segment before preparing input data.
+
+    Parameters
+    ----------
+    recording
+        The session's full recording.
+    session_name
+        Name of the session, for the error message.
+    """
+    if recording.get_num_segments() != 1:
+        raise ValueError(
+            f"Only single-segment recordings are supported; "
+            f"session {session_name} has "
+            f"{recording.get_num_segments()} segments."
         )
 
 
