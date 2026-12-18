@@ -1,5 +1,6 @@
 """Install MATLAB Kilosort revisions for use with SpikeInterface."""
 
+import os
 import pathlib
 import shutil
 import subprocess
@@ -9,11 +10,13 @@ import typing
 import urllib.request
 import zipfile
 
+_KILOSORT_NAMES = {"kilosort2_5": "Kilosort 2.5", "kilosort3": "Kilosort 3"}
+
 
 def get_sorter_installation_path(
     sorter_name: typing.Literal["kilosort2_5", "kilosort3"],
 ) -> pathlib.Path:
-    """Return the shared location used to install and discover the sorter."""
+    """Return the location reserved for SpikeSorted-managed installations."""
     return pathlib.Path.home() / ".spikesorted" / "sorters" / sorter_name
 
 
@@ -32,6 +35,7 @@ def install_kilosort(
         "kilosort3": "c43f52452e474024a75ffed4152bce1ebede4eed",  # kilosort3
     }
     commit = commits[sorter_name]
+    display_name = _KILOSORT_NAMES[sorter_name]
 
     matlab = shutil.which("matlab")
     if matlab is None:
@@ -48,10 +52,12 @@ def install_kilosort(
     with tempfile.TemporaryDirectory() as download_folder:
         download_path = pathlib.Path(download_folder)
         archive_path = download_path / "kilosort.zip"
+        print(f"Downloading {display_name} (commit {commit[:7]})...", flush=True)
         urllib.request.urlretrieve(
             f"https://github.com/MouseLand/Kilosort/archive/{commit}.zip",
             archive_path,
         )
+        print(f"Extracting {display_name}...", flush=True)
         with zipfile.ZipFile(archive_path) as archive:
             archive.extractall(download_path)
         shutil.copytree(
@@ -60,8 +66,9 @@ def install_kilosort(
             dirs_exist_ok=True,
         )
 
+    print("Compiling CUDA MEX files using MATLAB...", flush=True)
     subprocess.run(
-        [*matlab_command, "-batch", "mexGPUall"],
+        [*matlab_command, "-batch", "echo on; mexGPUall; echo off"],
         cwd=sorter_path / "CUDA",
         check=True,
     )
@@ -69,6 +76,7 @@ def install_kilosort(
         raise FileNotFoundError(f"Kilosort MEX build is incomplete at {sorter_path}.")
 
     _set_kilosort_path(sorter_name, sorter_path)
+    print(f"{display_name} installed successfully.", flush=True)
 
     return sorter_path
 
@@ -77,10 +85,26 @@ def ensure_kilosort_installed(
     sorter_name: typing.Literal["kilosort2_5", "kilosort3"],
 ) -> bool:
     """Reuse a built installation or install it, then register it with SI."""
+    if _register_kilosort_from_environment(sorter_name):
+        return True
+
     sorter_path = get_sorter_installation_path(sorter_name)
-    if sorter_path.is_dir() and _has_kilosort_mex_files(sorter_name, sorter_path):
+    display_name = _KILOSORT_NAMES[sorter_name]
+    has_installation_folder = sorter_path.is_dir()
+    if has_installation_folder and _has_kilosort_mex_files(sorter_name, sorter_path):
+        print(
+            f"Using existing {display_name} installation at {sorter_path}", flush=True
+        )
         _set_kilosort_path(sorter_name, sorter_path)
     else:
+        print(f"Checking {display_name} installation...", flush=True)
+        if has_installation_folder:
+            print(
+                f"Incomplete {display_name} installation. Retrying at {sorter_path}",
+                flush=True,
+            )
+        else:
+            print(f"{display_name} not found. Installing to {sorter_path}", flush=True)
         install_kilosort(sorter_name)
     return True
 
@@ -90,8 +114,9 @@ def ensure_sorter_installed(sorter_name: str) -> None:
 
     Run by the ``spikesorted`` command before any job starts, on the machine
     the command is launched from. ``kilosort2_5`` and ``kilosort3`` are
-    downloaded and built when missing. Any other sorter must already be
-    installed in the environment.
+    downloaded and built when missing unless their installation path is
+    supplied via KILOSORT2_5_PATH or KILOSORT3_PATH. Any other sorter must
+    already be installed in the environment.
 
     Parameters
     ----------
@@ -125,6 +150,9 @@ def register_installed_kilosort(
     sorter_name
         The MATLAB Kilosort version to register.
     """
+    if _register_kilosort_from_environment(sorter_name):
+        return
+
     sorter_path = get_sorter_installation_path(sorter_name)
     if not (sorter_path.is_dir() and _has_kilosort_mex_files(sorter_name, sorter_path)):
         raise FileNotFoundError(
@@ -132,6 +160,37 @@ def register_installed_kilosort(
             "with the `spikesorted` command, which installs it before starting."
         )
     _set_kilosort_path(sorter_name, sorter_path)
+
+
+def _register_kilosort_from_environment(
+    sorter_name: typing.Literal["kilosort2_5", "kilosort3"],
+) -> bool:
+    """Register an explicit installation without attempting to repair it."""
+    variable = f"{sorter_name.upper()}_PATH"
+    value = os.environ.get(variable)
+    if value is None:
+        return False
+
+    from spikeinterface.sorters.external import kilosort2_5, kilosort3
+
+    sorter_path = pathlib.Path(value).expanduser().absolute()
+    display_name = _KILOSORT_NAMES[sorter_name]
+    sorter = kilosort2_5 if sorter_name == "kilosort2_5" else kilosort3
+    if (
+        not value
+        or not sorter.check_if_installed(str(sorter_path))
+        or not _has_kilosort_mex_files(sorter_name, sorter_path)
+    ):
+        raise FileNotFoundError(
+            f"{variable}={value!r} does not point to a complete {display_name} "
+            f"installation. Set {variable} to the root containing the MATLAB "
+            "scripts and compiled MEX files in CUDA/, or unset it to use "
+            "automatic installation."
+        )
+
+    print(f"Using {display_name} from {variable} at {sorter_path}", flush=True)
+    _set_kilosort_path(sorter_name, sorter_path)
+    return True
 
 
 def _has_kilosort_mex_files(sorter_name, sorter_path) -> bool:
@@ -157,7 +216,7 @@ def _has_kilosort_mex_files(sorter_name, sorter_path) -> bool:
 
 
 def _set_kilosort_path(sorter_name, sorter_path) -> None:
-    """Register the managed installation for this process and its subprocesses."""
+    """Register the installation for this process and its subprocesses."""
     # Defer heavy SI import for functions called from entry points
     import spikeinterface.sorters as ss
 
