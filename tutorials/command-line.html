@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Run spikesorted through the command line &#8212; spikesorted</title>
+    <title>Command line &#8212; spikesorted</title>
   
   
   
@@ -26,22 +26,22 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/landing.css?v=e0f94530" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/docs.css?v=53dc9d5a" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/docs.css?v=8616337e" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=3234700a"></script>
+    <script src="../_static/documentation_options.js?v=5dc564de"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
@@ -52,7 +52,7 @@
     <link rel="canonical" href="https://neuroinformatics.dev/spikesorted/tutorials/command-line.html" />
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Run spikesorted through the Python API" href="python-api.html" />
+    <link rel="next" title="Python API" href="python-api.html" />
     <link rel="prev" title="Tutorials" href="index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
@@ -125,7 +125,7 @@
   
   
   
-    <p class="title logo__title">spikesorted.</p>
+    <p class="title logo__title">spikesorted</p>
   
 </a></div>
     
@@ -262,6 +262,10 @@
   
 
   
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
 </div>
 
     </header>
@@ -387,12 +391,8 @@
      aria-label="Section Navigation">
   <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
   <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
-<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Run spikesorted through the command line</a></li>
-<li class="toctree-l1"><a class="reference internal" href="python-api.html">Run spikesorted through the Python API</a></li>
-<li class="toctree-l1"><a class="reference internal" href="data-loading.html">Custom data loading with SpikeInterface</a></li>
-<li class="toctree-l1"><a class="reference internal" href="multiple-sessions.html">Processing multiple sessions</a></li>
-<li class="toctree-l1"><a class="reference internal" href="quality-metrics.html">How to interpret quality metrics</a></li>
-<li class="toctree-l1"><a class="reference internal" href="pipeline-overview.html">Pipeline overview</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Command line</a></li>
+<li class="toctree-l1"><a class="reference internal" href="python-api.html">Python API</a></li>
 </ul>
 </div>
 </nav></div>
@@ -436,7 +436,7 @@
     
     <li class="breadcrumb-item"><a href="index.html" class="nav-link">Tutorials</a></li>
     
-    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Run spikesorted through the command line</span></li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Command line</span></li>
   </ul>
 </nav>
 </div>
@@ -453,9 +453,176 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section class="tex2jax_ignore mathjax_ignore" id="run-spikesorted-through-the-command-line">
-<h1>Run spikesorted through the command line<a class="headerlink" href="#run-spikesorted-through-the-command-line" title="Link to this heading">#</a></h1>
-<p>Coming soon…</p>
+  <section class="tex2jax_ignore mathjax_ignore" id="command-line">
+<h1>Command line<a class="headerlink" href="#command-line" title="Link to this heading">#</a></h1>
+<p>Run <code class="docutils literal notranslate"><span class="pre">spikesorted</span></code> from your terminal, either locally or on a Slurm cluster.
+You can also use the <a class="reference internal" href="python-api.html"><span class="std std-doc">Python API</span></a>.</p>
+<section id="prepare-a-project">
+<h2>Prepare a project<a class="headerlink" href="#prepare-a-project" title="Link to this heading">#</a></h2>
+<p>Each run processes one subject. You can include one or more recording
+sessions in the same run.</p>
+<ul class="simple">
+<li><p><strong>Recording sessions</strong> (<code class="docutils literal notranslate"><span class="pre">--sessions</span></code>): one path per session, in the order you want to process them.</p></li>
+<li><p><strong>Output folder</strong> (<code class="docutils literal notranslate"><span class="pre">--output-path</span></code>): where to save results for this subject.</p></li>
+<li><p><strong>Pipeline config</strong> (<code class="docutils literal notranslate"><span class="pre">--config-path</span></code>): a YAML file that specifies the steps and sorter.</p></li>
+<li><p><strong>Slurm profile</strong> (<code class="docutils literal notranslate"><span class="pre">--slurm</span></code>): a YAML file that sets cluster resources for Slurm runs only.</p></li>
+</ul>
+<p>With absolute paths, you can run the pipeline locally from any directory.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>spikesorted<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--sessions<span class="w"> </span>/ceph/project/my-project/rawdata/sub-001/ses-001/ephys<span class="w"> </span><span class="se">\</span>
+<span class="w">               </span>/ceph/project/my-project/rawdata/sub-001/ses-002/ephys<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--output-path<span class="w"> </span>/ceph/project/my-project/derivatives/sub-001<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--config-path<span class="w"> </span>/ceph/project/my-project/np-standard-kilosort4.yaml
+</pre></div>
+</div>
+<p>This command is quite verbose. A convenient way to keep commands shorter
+is to run them from your project root.</p>
+<p>You can then use paths relative to the current directory, and <code class="docutils literal notranslate"><span class="pre">spikesorted</span></code>
+will automatically find the pipeline config and Slurm profile there.</p>
+<p>For example, in a project like this:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>my-project/
+└── rawdata/
+    └── sub-001/
+        ├── ses-001/ephys/
+        └── ses-002/ephys/
+</pre></div>
+</div>
+<p>Change into the project root, <code class="docutils literal notranslate"><span class="pre">my-project/</span></code>.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">cd</span><span class="w"> </span>/ceph/project/my-project
+</pre></div>
+</div>
+<p>Run <code class="docutils literal notranslate"><span class="pre">spikesorted</span> <span class="pre">setup-project</span></code> to copy the default pipeline config.
+Add <code class="docutils literal notranslate"><span class="pre">--slurm</span></code> to also copy the default Slurm profile.</p>
+<p>At SWC, use the following command to copy both the pipeline config and
+the SWC Slurm profile.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>spikesorted<span class="w"> </span>setup-project-swc<span class="w"> </span>--slurm
+</pre></div>
+</div>
+<p>You can now edit the two YAML files to suit your recordings and cluster resources.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>my-project/
+├── np-standard-kilosort4.yaml
+├── default-slurm-swc.yaml
+└── rawdata/
+    └── sub-001/
+        ├── ses-001/ephys/
+        └── ses-002/ephys/
+</pre></div>
+</div>
+<div class="note admonition">
+<p class="admonition-title">Automatic config discovery</p>
+<p><code class="docutils literal notranslate"><span class="pre">spikesorted</span></code> will automatically find your pipeline config and, with <code class="docutils literal notranslate"><span class="pre">--slurm</span></code>,
+your Slurm profile if there’s only one of each in the current directory.</p>
+</div>
+<p>From the project root, use relative paths to run both sessions on Slurm.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>spikesorted<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--sessions<span class="w"> </span>rawdata/sub-001/ses-001/ephys<span class="w"> </span><span class="se">\</span>
+<span class="w">               </span>rawdata/sub-001/ses-002/ephys<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--output-path<span class="w"> </span>derivatives/sub-001<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--slurm
+</pre></div>
+</div>
+<p>Omit <code class="docutils literal notranslate"><span class="pre">--slurm</span></code> to run locally.</p>
+<p><strong>Session names</strong></p>
+<p>If a path contains exactly one <a class="reference external" href="https://neuroblueprint.neuroinformatics.dev/latest/specification.html">NeuroBlueprint</a>-formatted session name (<code class="docutils literal notranslate"><span class="pre">ses-&lt;id&gt;</span></code>),
+<code class="docutils literal notranslate"><span class="pre">spikesorted</span></code> uses it to name the output folder for that session.
+Otherwise, specify a name
+explicitly with <code class="docutils literal notranslate"><span class="pre">NAME=PATH</span></code>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>spikesorted<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--sessions<span class="w"> </span><span class="nv">my_session_name</span><span class="o">=</span>/path/to/recording<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--output-path<span class="w"> </span>derivatives/sub-001<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--slurm
+</pre></div>
+</div>
+</section>
+<section id="running-with-slurm">
+<h2>Running with Slurm<a class="headerlink" href="#running-with-slurm" title="Link to this heading">#</a></h2>
+<section id="inspect-slurm-progress-and-logs">
+<h3>Inspect Slurm progress and logs<a class="headerlink" href="#inspect-slurm-progress-and-logs" title="Link to this heading">#</a></h3>
+<p>When running with Slurm, the pipeline will spawn multiple jobs,
+which can be hard to keep track of. <code class="docutils literal notranslate"><span class="pre">spikesorted</span></code> provides a number of
+convenience commands for checking on your job.</p>
+<p>To see the progress of the latest run, use:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>spikesorted<span class="w"> </span>status<span class="w"> </span>derivatives/sub-001
+</pre></div>
+</div>
+<p>The example output will look like:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Slurm 4503215 (input_data): COMPLETED
+Slurm 4503320 (bad_channel_detection): COMPLETED
+Slurm 4503375 (raw_data_quality_metrics): COMPLETED
+Slurm 4503374 (preprocessing): COMPLETED
+Slurm 4503376 (sorting): RUNNING
+Some of this run's Slurm jobs are still queued or running.
+</pre></div>
+</div>
+<p>The Slurm job IDs can then be used to inspect the progress (or failure)
+of individual jobs.</p>
+<p>To inspect the logs of a running or finished Slurm job, use:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>spikesorted<span class="w"> </span>show-log<span class="w"> </span>&lt;job_id&gt;
+</pre></div>
+</div>
+<p>The Slurm job IDs can then be used to inspect the progress (or failure)
+of individual jobs.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>spikesorted<span class="w"> </span>show-last-run<span class="w"> </span>sorting<span class="w"> </span>--output-path<span class="w"> </span>derivatives/sub-001
+</pre></div>
+</div>
+<p>If a job fails, extract its Python error with:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>spikesorted<span class="w"> </span>show-error<span class="w"> </span><span class="m">4461771</span>
+</pre></div>
+</div>
+<p>If the run is finished and you cannot easily access the Slurm ID,
+run from the output folder (or passing <code class="docutils literal notranslate"><span class="pre">--output-path</span></code>):</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>spikesorted<span class="w"> </span>show-last-run<span class="w"> </span>sorting
+</pre></div>
+</div>
+<p>or any other step. To see the list of steps, use:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>spikesorted<span class="w"> </span>print-step-names
+</pre></div>
+</div>
+</section>
+<section id="submit-the-coordinator-with-sbatch">
+<h3>Submit the coordinator with sbatch<a class="headerlink" href="#submit-the-coordinator-with-sbatch" title="Link to this heading">#</a></h3>
+<p>When running with <code class="docutils literal notranslate"><span class="pre">--slurm</span></code>, the pipeline will use the current node to
+control job execution. This is nice as you can see the running logs,
+but can be problematic if you disconnect from the HPC as the job will
+die.</p>
+<p>For a run that can continue independently of your interactive session, add
+<code class="docutils literal notranslate"><span class="pre">--sbatch</span></code>. This submits the coordinator as a separate Slurm job and returns
+after submission, so you can query progress from the same terminal:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>spikesorted<span class="w"> </span>--sessions<span class="w"> </span>rawdata/sub-001/ses-001<span class="w"> </span>rawdata/sub-001/ses-002<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--output-path<span class="w"> </span>derivatives/sub-001<span class="w"> </span>--sbatch
+</pre></div>
+</div>
+<p>You can then query the run using the commands above.</p>
+</section>
+<section id="other-optional-arguments">
+<h3>Other optional arguments<a class="headerlink" href="#other-optional-arguments" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Option</p></th>
+<th class="head"><p>Purpose</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--probe-path</span> <span class="pre">PATH</span></code></p></td>
+<td><p>Attach a probe from a ProbeInterface <code class="docutils literal notranslate"><span class="pre">.json</span></code> or <code class="docutils literal notranslate"><span class="pre">.prb</span></code> file to all input recordings.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--stream-name</span> <span class="pre">NAME</span></code></p></td>
+<td><p>Select a recording stream explicitly when automatic detection is insufficient.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--until</span> <span class="pre">STEP</span></code></p></td>
+<td><p>Stop after the named step; use <code class="docutils literal notranslate"><span class="pre">print-step-names</span></code> for accepted names.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--dry-run</span></code></p></td>
+<td><p>Preview the jobs without executing them.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--rerun-incomplete</span></code></p></td>
+<td><p>Rerun jobs whose outputs Snakemake marked incomplete.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
 </section>
 
 
@@ -469,6 +636,30 @@
             
             
               
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prepare-a-project">Prepare a project</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#running-with-slurm">Running with Slurm</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#inspect-slurm-progress-and-logs">Inspect Slurm progress and logs</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#submit-the-coordinator-with-sbatch">Submit the coordinator with sbatch</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#other-optional-arguments">Other optional arguments</a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
             
           </div>
           <footer class="bd-footer-content">
@@ -480,8 +671,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
   </footer>

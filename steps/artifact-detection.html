@@ -26,22 +26,22 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/landing.css?v=e0f94530" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/docs.css?v=53dc9d5a" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/docs.css?v=8616337e" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=3234700a"></script>
+    <script src="../_static/documentation_options.js?v=5dc564de"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
@@ -52,6 +52,8 @@
     <link rel="canonical" href="https://neuroinformatics.dev/spikesorted/steps/artifact-detection.html" />
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Specification" href="../specification/index.html" />
+    <link rel="prev" title="Raw data quality metrics" href="raw-data-quality-metrics.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
@@ -123,7 +125,7 @@
   
   
   
-    <p class="title logo__title">spikesorted.</p>
+    <p class="title logo__title">spikesorted</p>
   
 </a></div>
     
@@ -158,7 +160,7 @@
 </li>
 
 
-<li class="nav-item ">
+<li class="nav-item current active">
   <a class="nav-link nav-internal" href="index.html">
     Pipeline Steps
   </a>
@@ -260,6 +262,10 @@
   
 
   
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
 </div>
 
     </header>
@@ -270,10 +276,8 @@
       
       
       
-        
-      
       <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
-      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
         
 
   
@@ -309,7 +313,7 @@
 </li>
 
 
-<li class="nav-item ">
+<li class="nav-item current active">
   <a class="nav-link nav-internal" href="index.html">
     Pipeline Steps
   </a>
@@ -380,6 +384,21 @@
     
   </div>
   
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="pipeline-steps.html">Bad-channel detection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="raw-data-quality-metrics.html">Raw data quality metrics</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Artifact detection</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
   
   <div class="sidebar-primary-items__end sidebar-primary__section">
       <div class="sidebar-primary-item">
@@ -415,6 +434,9 @@
         <i class="fa-solid fa-house"></i>
       </a>
     </li>
+    
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">Pipeline Steps</a></li>
+    
     <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Artifact detection</span></li>
   </ul>
 </nav>
@@ -434,7 +456,87 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="artifact-detection">
 <h1>Artifact detection<a class="headerlink" href="#artifact-detection" title="Link to this heading">#</a></h1>
-<p>Coming soon…</p>
+<section id="overview">
+<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">#</a></h2>
+<p>This optional step identifies periods containing saturation artifacts in each
+session’s raw recording, separately for each shank. It uses SpikeInterface’s
+<code class="docutils literal notranslate"><span class="pre">detect_artifact_periods()</span></code> with the <code class="docutils literal notranslate"><span class="pre">saturation</span></code> method, before preprocessing.</p>
+<p>Detection records the affected intervals. The subsequent preprocessing step
+uses these intervals through <code class="docutils literal notranslate"><span class="pre">silence_periods</span></code> to replace the affected data
+according to the chosen mode. Detection itself does not silence the recording.</p>
+<p>The original specification also describes detecting other artifact classes from
+a filtered recording. Currently, this pipeline implements saturation detection
+only; envelope detection is not supported.</p>
+</section>
+<section id="inputs">
+<h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>A single-segment recording for one session and shank, loaded from the input
+data step’s recording JSON and metadata YAML.</p></li>
+<li><p>An <code class="docutils literal notranslate"><span class="pre">artifact_detection</span></code> config section containing <code class="docutils literal notranslate"><span class="pre">saturation</span></code> settings.</p></li>
+<li><p>Bad-channel results, when <a class="reference internal" href="pipeline-steps.html"><span class="std std-doc">bad-channel detection</span></a> is enabled.</p></li>
+</ul>
+<p>Detected bad channels are removed before artifact detection. When
+<code class="docutils literal notranslate"><span class="pre">combine_sessions</span></code> is enabled, the union of bad channels across the included
+sessions is removed. Artifact detection still runs separately for each session.</p>
+</section>
+<section id="outputs">
+<h2>Outputs<a class="headerlink" href="#outputs" title="Link to this heading">#</a></h2>
+<p>The step always writes two files, including when no artifacts are detected.</p>
+<section id="event-periods-csv">
+<span id="event_periodscsv"></span><h3><code class="docutils literal notranslate"><span class="pre">event_periods.csv</span></code><a class="headerlink" href="#event-periods-csv" title="Link to this heading">#</a></h3>
+<p>One row per detected period:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Column</p></th>
+<th class="head"><p>Contents</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">start_sample_index</span></code></p></td>
+<td><p>Start of the period in recording samples.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">end_sample_index</span></code></p></td>
+<td><p>End of the period in recording samples.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">start_time</span></code></p></td>
+<td><p>Corresponding start time in seconds.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stop_time</span></code></p></td>
+<td><p>Corresponding stop time in seconds.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">label</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SATURATION</span></code> for the currently supported detection method.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>When no artifacts are detected, the CSV contains its column headers and no
+data rows. Preprocessing reads this file to obtain the periods to silence.</p>
+</section>
+<section id="artifact-detection-report-png">
+<span id="artifact_detection_reportpng"></span><h3><code class="docutils literal notranslate"><span class="pre">artifact_detection_report.png</span></code><a class="headerlink" href="#artifact-detection-report-png" title="Link to this heading">#</a></h3>
+<p>A single report image shows the total number of detected periods and traces
+around up to six examples, selected evenly across the ordered detections.
+Highlighted regions mark the detected intervals. The examples use a shared
+window width based on the longest selected artifact, allowing their durations
+to be compared.</p>
+<p>If no artifacts are detected, the report instead states <strong>No artifacts detected</strong>.
+The report therefore has a predictable filename and is available after every
+successful run.</p>
+</section>
+</section>
+<section id="checks">
+<h2>Checks<a class="headerlink" href="#checks" title="Link to this heading">#</a></h2>
+<p>Config validation requires saturation settings with an explicit numeric
+<code class="docutils literal notranslate"><span class="pre">saturation_threshold_uV</span></code>, checks SpikeInterface argument types and rejects
+unsupported settings, including envelope detection, before any jobs run.
+Config validation requires <code class="docutils literal notranslate"><span class="pre">artifact_detection</span></code> and
+<code class="docutils literal notranslate"><span class="pre">preprocessing.silence_periods</span></code> to be configured together. When using a
+bad-channel union, its contributing sessions must match the current session list.</p>
+<p>See the <a class="reference internal" href="../specification/config.html#artifact-detection"><span class="std std-ref">config specification</span></a>
+for this step’s configuration section.</p>
+</section>
 </section>
 
 
@@ -448,6 +550,31 @@
             
             
               
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#overview">Overview</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inputs">Inputs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs">Outputs</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#event-periods-csv"><code class="docutils literal notranslate"><span class="pre">event_periods.csv</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#artifact-detection-report-png"><code class="docutils literal notranslate"><span class="pre">artifact_detection_report.png</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#checks">Checks</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
             
           </div>
           <footer class="bd-footer-content">
@@ -459,8 +586,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
   </footer>

@@ -26,22 +26,22 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/landing.css?v=e0f94530" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/docs.css?v=53dc9d5a" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/docs.css?v=8616337e" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=3234700a"></script>
+    <script src="../_static/documentation_options.js?v=5dc564de"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
@@ -127,7 +127,7 @@
   
   
   
-    <p class="title logo__title">spikesorted.</p>
+    <p class="title logo__title">spikesorted</p>
   
 </a></div>
     
@@ -604,13 +604,14 @@
 <span id="bad-channel-detection-outputs"></span><span id="bad_channel_detection_outputs"></span><h3><code class="docutils literal notranslate"><span class="pre">BAD_CHANNEL_DETECTION_OUTPUTS</span></code><a class="headerlink" href="#outputs-bad-channel-detection-outputs" title="Link to this heading">#</a></h3>
 <p>Outputs from the <a class="reference internal" href="../steps/pipeline-steps.html#pipeline-steps-detect-bad-channels"><span class="std std-ref">detect bad channels step</span></a>.</p>
 <section id="outputs-bad-channel-ids">
-<span id="bad-channel-ids"></span><span id="bad_channel_ids"></span><h4><code class="docutils literal notranslate"><span class="pre">BAD_CHANNEL_IDS</span></code><a class="headerlink" href="#outputs-bad-channel-ids" title="Link to this heading">#</a></h4>
-<p>The channel IDs identified as bad by the detect-bad-channels step.</p>
-<p><strong>TODO:</strong> Document cross-session bad-channel ID unions for concatenation and unit matching, including per-shank behavior, the <code class="docutils literal notranslate"><span class="pre">session_unions</span></code> directory, and <code class="docutils literal notranslate"><span class="pre">sessions.yaml</span></code> alongside each union CSV listing the contributing session names and generation date.</p>
+<span id="bad-channels-csv"></span><span id="bad_channelscsv"></span><h4><code class="docutils literal notranslate"><span class="pre">bad_channels.csv</span></code><a class="headerlink" href="#outputs-bad-channel-ids" title="Link to this heading">#</a></h4>
+<p>The detected bad channels for a session shank, with columns <code class="docutils literal notranslate"><span class="pre">channel_id</span></code>,
+<code class="docutils literal notranslate"><span class="pre">label</span></code> and <code class="docutils literal notranslate"><span class="pre">channel_id_dtype</span></code>. The cross-session union omits <code class="docutils literal notranslate"><span class="pre">label</span></code>.</p>
 </section>
 <section id="outputs-bad-channel-labels">
-<span id="bad-channel-labels"></span><span id="bad_channel_labels"></span><h4><code class="docutils literal notranslate"><span class="pre">BAD_CHANNEL_LABELS</span></code><a class="headerlink" href="#outputs-bad-channel-labels" title="Link to this heading">#</a></h4>
-<p>The bad-channel classification associated with each <code class="docutils literal notranslate"><span class="pre">BAD_CHANNEL_ID</span></code>.</p>
+<span id="all-channels-csv"></span><span id="all_channelscsv"></span><h4><code class="docutils literal notranslate"><span class="pre">all_channels.csv</span></code><a class="headerlink" href="#outputs-bad-channel-labels" title="Link to this heading">#</a></h4>
+<p>Every channel in the session shank, including good channels, with the same
+three columns. See <a class="reference internal" href="steps/bad-channel-detection.html"><span class="std std-doc">bad-channel detection outputs</span></a>.</p>
 </section>
 </section>
 <section id="outputs-artefact-detection-plots">
@@ -711,8 +712,8 @@ in the filename.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs-raw-data-quality-metrics"><code class="docutils literal notranslate"><span class="pre">RAW_DATA_QUALITY_METRICS</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs-raw-data-quality-plots"><code class="docutils literal notranslate"><span class="pre">RAW_DATA_QUALITY_PLOTS</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs-bad-channel-detection-outputs"><code class="docutils literal notranslate"><span class="pre">BAD_CHANNEL_DETECTION_OUTPUTS</span></code></a><ul class="nav section-nav flex-column">
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs-bad-channel-ids"><code class="docutils literal notranslate"><span class="pre">BAD_CHANNEL_IDS</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs-bad-channel-labels"><code class="docutils literal notranslate"><span class="pre">BAD_CHANNEL_LABELS</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs-bad-channel-ids"><code class="docutils literal notranslate"><span class="pre">bad_channels.csv</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs-bad-channel-labels"><code class="docutils literal notranslate"><span class="pre">all_channels.csv</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs-artefact-detection-plots"><code class="docutils literal notranslate"><span class="pre">ARTEFACT_DETECTION_PLOTS</span></code></a></li>
@@ -740,8 +741,8 @@ in the filename.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
   </footer>

@@ -26,22 +26,22 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/landing.css?v=e0f94530" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/docs.css?v=53dc9d5a" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/docs.css?v=8616337e" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=3234700a"></script>
+    <script src="../_static/documentation_options.js?v=5dc564de"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
@@ -53,7 +53,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Pipeline Steps" href="../steps/index.html" />
-    <link rel="prev" title="Pipeline overview" href="../tutorials/pipeline-overview.html" />
+    <link rel="prev" title="Python API" href="../tutorials/python-api.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
@@ -125,7 +125,7 @@
   
   
   
-    <p class="title logo__title">spikesorted.</p>
+    <p class="title logo__title">spikesorted</p>
   
 </a></div>
     
@@ -448,9 +448,6 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="config">
 <h1>Config<a class="headerlink" href="#config" title="Link to this heading">#</a></h1>
-<p>The example configs use <code class="docutils literal notranslate"><span class="pre">output.structure:</span> <span class="pre">neuroblueprint</span></code>. Change this to
-<code class="docutils literal notranslate"><span class="pre">by_session</span></code> or <code class="docutils literal notranslate"><span class="pre">by_step</span></code> to select a different
-<a class="reference internal" href="../specification/on-disk-structure.html"><span class="std std-doc">output folder layout</span></a>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p>These configs are display only. Finalised configuration files coming soon.</p>
@@ -506,6 +503,10 @@ after generation.</p>
 <li><p>High-pass spatial filtering</p></li>
 <li><p>Bad channel interpolation</p></li>
 </ul>
+<p>For Neuropixels 2.0, replace <code class="docutils literal notranslate"><span class="pre">&lt;USER_SUPPLIED_THRESHOLD_UV&gt;</span></code> in the downloaded
+config with a numeric <code class="docutils literal notranslate"><span class="pre">saturation_threshold_uV</span></code> appropriate for your recording,
+in microvolts, before running the pipeline. The placeholder is not a supported
+config value. Automatic threshold lookup from metadata is not implemented.</p>
 </div>
   <p>This config is available by default in <code>spikesorted</code> as <code id="config-name"></code>.</p>
   <p>For example, to use it with the command-line interface, try:</p>
@@ -514,10 +515,7 @@ after generation.</p>
   <button class="ss-config-button" id="config-save" type="button">Save</button>
 </section>
 <div id="config-source-np-standard-kilosort4" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -570,10 +568,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-np-standard-kilosort4-concat" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -629,10 +624,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-np-standard-kilosort4-unitmatch" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -694,10 +686,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-standard-kilosort4" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -749,10 +738,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-standard-kilosort4-concat" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -807,10 +793,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-standard-kilosort4-unitmatch" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -871,10 +854,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-np1-ibl-kilosort2_5" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -884,7 +864,7 @@ after generation.</p>
 <span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="s">'coherence+psd'</span>
 
 <span class="nt">artifact_detection</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">detect_saturation_periods</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">saturation</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">saturation_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1200.0</span><span class="w">  </span><span class="c1"># NP1 saturation voltage</span>
 <span class="w">    </span><span class="nt">diff_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300.0</span><span class="w">         </span><span class="c1"># Determined by IBL</span>
 <span class="w">    </span><span class="nt">proportion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.2</span>
@@ -933,10 +913,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-np1-ibl-kilosort2_5-concat" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -946,7 +923,7 @@ after generation.</p>
 <span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="s">'coherence+psd'</span>
 
 <span class="nt">artifact_detection</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">detect_saturation_periods</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">saturation</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">saturation_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1200.0</span><span class="w">  </span><span class="c1"># NP1 saturation voltage</span>
 <span class="w">    </span><span class="nt">diff_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300.0</span><span class="w">         </span><span class="c1"># Determined by IBL</span>
 <span class="w">    </span><span class="nt">proportion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.2</span>
@@ -998,10 +975,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-np1-ibl-kilosort2_5-unitmatch" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -1011,7 +985,7 @@ after generation.</p>
 <span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="s">'coherence+psd'</span>
 
 <span class="nt">artifact_detection</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">detect_saturation_periods</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">saturation</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">saturation_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1200.0</span><span class="w">  </span><span class="c1"># NP1 saturation voltage</span>
 <span class="w">    </span><span class="nt">diff_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300.0</span><span class="w">         </span><span class="c1"># Determined by IBL</span>
 <span class="w">    </span><span class="nt">proportion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.2</span>
@@ -1069,10 +1043,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-np2-ibl-kilosort2_5" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -1082,8 +1053,9 @@ after generation.</p>
 <span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="s">'coherence+psd'</span>
 
 <span class="nt">artifact_detection</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">detect_saturation_periods</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">saturation_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">from_metadata</span><span class="w">  </span><span class="c1"># NP2 saturation depends on probe</span>
+<span class="w">  </span><span class="nt">saturation</span><span class="p">:</span>
+<span class="w">    </span><span class="c1"># Required: replace this placeholder with a numeric threshold in microvolts.</span>
+<span class="w">    </span><span class="nt">saturation_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;USER_SUPPLIED_THRESHOLD_UV&gt;</span>
 <span class="w">    </span><span class="nt">diff_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span><span class="w">  </span><span class="c1"># Disabled pending NP2 validation</span>
 <span class="w">    </span><span class="nt">proportion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.2</span>
 
@@ -1131,10 +1103,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-np2-ibl-kilosort2_5-concat" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -1144,8 +1113,9 @@ after generation.</p>
 <span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="s">'coherence+psd'</span>
 
 <span class="nt">artifact_detection</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">detect_saturation_periods</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">saturation_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">from_metadata</span><span class="w">  </span><span class="c1"># NP2 saturation depends on probe</span>
+<span class="w">  </span><span class="nt">saturation</span><span class="p">:</span>
+<span class="w">    </span><span class="c1"># Required: replace this placeholder with a numeric threshold in microvolts.</span>
+<span class="w">    </span><span class="nt">saturation_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;USER_SUPPLIED_THRESHOLD_UV&gt;</span>
 <span class="w">    </span><span class="nt">diff_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span><span class="w">  </span><span class="c1"># Disabled pending NP2 validation</span>
 <span class="w">    </span><span class="nt">proportion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.2</span>
 
@@ -1196,10 +1166,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-np2-ibl-kilosort2_5-unitmatch" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -1209,8 +1176,9 @@ after generation.</p>
 <span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="s">'coherence+psd'</span>
 
 <span class="nt">artifact_detection</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">detect_saturation_periods</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">saturation_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">from_metadata</span><span class="w">  </span><span class="c1"># NP2 saturation depends on probe</span>
+<span class="w">  </span><span class="nt">saturation</span><span class="p">:</span>
+<span class="w">    </span><span class="c1"># Required: replace this placeholder with a numeric threshold in microvolts.</span>
+<span class="w">    </span><span class="nt">saturation_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;USER_SUPPLIED_THRESHOLD_UV&gt;</span>
 <span class="w">    </span><span class="nt">diff_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span><span class="w">  </span><span class="c1"># Disabled pending NP2 validation</span>
 <span class="w">    </span><span class="nt">proportion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.2</span>
 
@@ -1267,10 +1235,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-np-standard-lupin" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -1324,10 +1289,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-np-standard-lupin-concat" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -1384,10 +1346,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-np-standard-lupin-unitmatch" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -1450,10 +1409,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-standard-lupin" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -1506,10 +1462,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-standard-lupin-concat" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -1565,10 +1518,7 @@ after generation.</p>
 </div>
 </div>
 <div id="config-source-standard-lupin-unitmatch" hidden>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
-
-<span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">  </span><span class="nt">num_chunks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
@@ -1674,8 +1624,8 @@ after generation.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
   </footer>

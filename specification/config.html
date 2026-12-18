@@ -26,22 +26,22 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/landing.css?v=e0f94530" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/docs.css?v=53dc9d5a" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/docs.css?v=8616337e" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=3234700a"></script>
+    <script src="../_static/documentation_options.js?v=5dc564de"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
@@ -125,7 +125,7 @@
   
   
   
-    <p class="title logo__title">spikesorted.</p>
+    <p class="title logo__title">spikesorted</p>
   
 </a></div>
     
@@ -467,8 +467,8 @@
 <h1>Config specification<a class="headerlink" href="#config-specification" title="Link to this heading">#</a></h1>
 <p>This specification defines the structure and valid contents of the <a class="reference internal" href="../configs/index.html"><span class="std std-doc">Config file</span></a>.</p>
 <p>An example including every step, with a subset of available arguments for each, is shown below:</p>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">output</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">neuroblueprint</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">bad_channel_detection</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="s">'coherence+psd'</span>
 
 <span class="nt">raw_data_quality_metrics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">chunk_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
@@ -476,17 +476,13 @@
 <span class="w">  </span><span class="nt">rolling_rms_window_size_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
 <span class="w">  </span><span class="nt">quick_metrics_only</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 
-<span class="nt">bad_channel_detection</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="s">'coherence+psd'</span>
-
 <span class="nt">artifact_detection</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">detect_saturation_periods</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">saturation</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">saturation_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1200.0</span><span class="w">  </span><span class="c1"># NP1 saturation voltage</span>
 <span class="w">    </span><span class="nt">diff_threshold_uV</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300.0</span><span class="w">         </span><span class="c1"># Determined by IBL</span>
 <span class="w">    </span><span class="nt">proportion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.2</span>
 
 <span class="nt">preprocessing</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">save_recording</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 <span class="w">  </span><span class="nt">highpass_filter</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">freq_min</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300.0</span>
 <span class="w">  </span><span class="nt">phase_shift</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span>
@@ -494,10 +490,11 @@
 <span class="w">  </span><span class="nt">highpass_spatial_filter</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span>
 <span class="w">  </span><span class="nt">silence_periods</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">zeros</span>
+<span class="w">  </span><span class="nt">save_preprocessed_copy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 
 <span class="nt">combine_sessions</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">concatenate</span>
-<span class="w">  </span><span class="nt">save_recording</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">save_preprocessed_copy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 
 <span class="nt">sorting</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">sorter</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kilosort2_5</span>
@@ -529,12 +526,12 @@ Only optional steps can be skipped.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">raw_data_quality_metrics</span></code></p></td>
-<td><p>Compute quality metrics for the raw recording.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bad_channel_detection</span></code></p></td>
+<td><p>Identify and classify bad channels.</p></td>
 <td><p>Yes</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bad_channel_detection</span></code></p></td>
-<td><p>Identify and classify bad channels.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">raw_data_quality_metrics</span></code></p></td>
+<td><p>Compute quality metrics for the raw recording.</p></td>
 <td><p>Yes</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">artifact_detection</span></code></p></td>
@@ -564,97 +561,70 @@ Only optional steps can be skipped.</p>
 </tbody>
 </table>
 </div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>It is best practice to include all applicable steps, especially raw data quality
-metrics and bad channel detection.</p>
-</div>
-</section>
-<section id="output-layout">
-<h2>Output layout<a class="headerlink" href="#output-layout" title="Link to this heading">#</a></h2>
-<p>The optional <code class="docutils literal notranslate"><span class="pre">output</span></code> section controls folder organisation; it is not a pipeline step.
-Set <code class="docutils literal notranslate"><span class="pre">output.structure</span></code> to <code class="docutils literal notranslate"><span class="pre">neuroblueprint</span></code> (the default), <code class="docutils literal notranslate"><span class="pre">by_session</span></code>, or <code class="docutils literal notranslate"><span class="pre">by_step</span></code>.
-Omitting <code class="docutils literal notranslate"><span class="pre">output</span></code> or <code class="docutils literal notranslate"><span class="pre">structure</span></code> selects <code class="docutils literal notranslate"><span class="pre">neuroblueprint</span></code>.</p>
-<p>Pass the subject directory, for example <code class="docutils literal notranslate"><span class="pre">results/sub-001</span></code>, as <code class="docutils literal notranslate"><span class="pre">output_path</span></code>.
-See <a class="reference internal" href="on-disk-structure.html"><span class="std std-doc">Structure on disk</span></a> for folder trees and session-union paths.</p>
 </section>
 <section id="step-parameters">
 <h2>Step parameters<a class="headerlink" href="#step-parameters" title="Link to this heading">#</a></h2>
-<section id="recording-saves-and-session-combination">
-<h3>Recording saves and session combination<a class="headerlink" href="#recording-saves-and-session-combination" title="Link to this heading">#</a></h3>
-<p>Set <code class="docutils literal notranslate"><span class="pre">preprocessing.save_recording</span></code> and <code class="docutils literal notranslate"><span class="pre">combine_sessions.save_recording</span></code>
-independently. Both default to <code class="docutils literal notranslate"><span class="pre">false</span></code>. Set the first to <code class="docutils literal notranslate"><span class="pre">false</span></code> and the second
-to <code class="docutils literal notranslate"><span class="pre">true</span></code> to write recording data only after concatenation. With <code class="docutils literal notranslate"><span class="pre">false</span></code>, the
-step saves recording metadata and plots without writing the trace data.
-These settings replace the Python <code class="docutils literal notranslate"><span class="pre">save_preprocessed_copy</span></code> argument.</p>
-<p><code class="docutils literal notranslate"><span class="pre">combine_sessions.method:</span> <span class="pre">concatenate</span></code> concatenates sessions in their supplied
-order, separately for each shank. It uses the preprocessing outputs when that
-step runs. Outputs use the session name <code class="docutils literal notranslate"><span class="pre">combined_sessions</span></code> in the selected
-folder layout. Each join has a one-second trace image, clipped to
-the adjacent session lengths, with the boundary marked.</p>
-</section>
 <section id="bad-channel-detection">
 <h3>Bad channel detection<a class="headerlink" href="#bad-channel-detection" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">coherence+psd</span></code> is the IBL bad-channel detection algorithm, described in the
+<a class="reference external" href="https://doi.org/10.6084/m9.figshare.19705522">IBL spike-sorting white paper</a>.</p>
 <p>All supported parameters and their descriptions can be found in the
 <a class="reference external" href="https://spikeinterface.readthedocs.io/en/stable/api.html#spikeinterface.preprocessing.detect_bad_channels">SpikeInterface documentation</a> (version <code class="docutils literal notranslate"><span class="pre">0.105.3</span></code>).</p>
-<p>The key parameters are listed below.</p>
-<p><code class="docutils literal notranslate"><span class="pre">method</span></code></p>
-<p>This selects the bad channel detection method to use. <code class="docutils literal notranslate"><span class="pre">coherence+psd</span></code>,
-the method of the IBL’s bad channel detection is recommended.</p>
-<p>The key thresholds for this method can be adjusted to change detection sensitivity.
-The defaults are designed for Neuropixels 1.0 probes.</p>
+<p>The key parameters are listed below. The thresholds and other settings apply to
+<code class="docutils literal notranslate"><span class="pre">coherence+psd</span></code>, with defaults designed for Neuropixels 1.0 probes.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
-<tr class="row-odd"><th class="head"><p>Threshold</p></th>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
 <th class="head"><p>Default</p></th>
 <th class="head"><p>Description</p></th>
 <th class="head"><p>Effect of lowering the threshold</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">psd_hf_threshold</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">method</span></code></p></td>
+<td><p>Must be specified</p></td>
+<td><p>Selects the bad channel detection method. <code class="docutils literal notranslate"><span class="pre">coherence+psd</span></code>, the IBL method, is recommended.</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">psd_hf_threshold</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.02</span></code> µV²/Hz</p></td>
 <td><p>Flags channels whose mean power spectral density above 80% of the Nyquist frequency exceeds this threshold.</p></td>
 <td><p>More sensitive to high-frequency noise.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dead_channel_threshold</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dead_channel_threshold</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-0.5</span></code></p></td>
 <td><p>Flags channels whose similarity to the probe-wide median signal, after subtracting the local trend across channels, falls below this threshold.</p></td>
 <td><p>Less sensitive to dead channels.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">noisy_channel_threshold</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">noisy_channel_threshold</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">1.0</span></code></p></td>
-<td><p>Flags channels whose similarity to the probe-wide median signal, after subtracting the local trend across channels, exceeds this threshold.</p></td>
+<td><p>Flags channels whose similarity to the probe-wide median signal, after subtracting the local trend across channels, exceeds this threshold. Either this criterion or <code class="docutils literal notranslate"><span class="pre">psd_hf_threshold</span></code> can flag a channel as noisy. Both do not need to be met.</p></td>
 <td><p>More sensitive to noisy channels.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">outside_channel_threshold</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">outside_channel_threshold</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-0.75</span></code></p></td>
 <td><p>Flags contiguous channels at the selected probe ends where the local similarity trend falls below this threshold plus one.</p></td>
 <td><p>Less sensitive to channels outside the brain.</p></td>
 </tr>
-</tbody>
-</table>
-</div>
-<p>Either noise criterion can flag a channel as noisy; both do not need to be met.</p>
-<div class="pst-scrollable-table-container"><table class="table">
-<thead>
-<tr class="row-odd"><th class="head"><p>Setting</p></th>
-<th class="head"><p>Default</p></th>
-<th class="head"><p>Description</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">n_neighbors</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">n_neighbors</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">11</span></code></p></td>
 <td><p>Window size, in channels, for the median filter used to estimate the local similarity trend. It must be odd. A smaller window may help for lower-density probes.</p></td>
+<td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">outside_channels_location</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">outside_channels_location</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">top</span></code></p></td>
 <td><p>Specifies whether outside-brain channels can be detected at the <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">bottom</span></code>, or <code class="docutils literal notranslate"><span class="pre">both</span></code> ends of the probe.</p></td>
+<td><p>—</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+</section>
+<section id="raw-data-quality-metrics">
+<h3>Raw data quality metrics<a class="headerlink" href="#raw-data-quality-metrics" title="Link to this heading">#</a></h3>
+</section>
+<section id="artifact-detection">
+<h3>Artifact detection<a class="headerlink" href="#artifact-detection" title="Link to this heading">#</a></h3>
 </section>
 </section>
 </section>
@@ -683,10 +653,10 @@ The defaults are designed for Neuropixels 1.0 probes.</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config-structure">Config structure</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#output-layout">Output layout</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-parameters">Step parameters</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#recording-saves-and-session-combination">Recording saves and session combination</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bad-channel-detection">Bad channel detection</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#raw-data-quality-metrics">Raw data quality metrics</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#artifact-detection">Artifact detection</a></li>
 </ul>
 </li>
 </ul>
@@ -705,8 +675,8 @@ The defaults are designed for Neuropixels 1.0 probes.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
   </footer>

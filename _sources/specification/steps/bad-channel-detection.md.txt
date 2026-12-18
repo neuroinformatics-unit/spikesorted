@@ -8,30 +8,26 @@ file, the union of bad channels across sessions is also saved for each shank.
 
 ## Outputs
 
-### `BAD_CHANNEL_IDS`
+### Per-session CSVs
 
-The channel IDs identified as bad by the detect-bad-channels step.
+For each shank, `all_channels.csv` lists every channel in recording order.
+`bad_channels.csv` contains the subset identified as bad by SpikeInterface.
+If no channels are flagged, `bad_channels.csv` contains only the header.
 
-Saved as `bad_channel_ids.csv`, with one row per detected bad channel:
-
-| Column | Contents |
-| --- | --- |
-| `channel_id` | The channel identifier from the input recording. |
-
-If no bad channels are detected, the file contains only the `channel_id` header.
-
-### `BAD_CHANNEL_LABELS`
-
-The classification associated with each channel ID.
-
-Saved as `bad_channel_labels.csv`, with one row for every channel in the input recording:
+Both files use the same columns in this order.
 
 | Column | Contents |
 | --- | --- |
 | `channel_id` | The channel identifier from the input recording. |
-| `label` | The classification returned by the configured SpikeInterface bad-channel detection method. |
+| `label` | SpikeInterface's classification for this session, such as `good`, `dead`, `noise` or `out`. |
+| `channel_id_dtype` | The NumPy data type of the channel identifier. |
 
-If no bad channels are detected, the file still contains every channel, each labeled `good`.
+### `bad_channels.png`
+
+Red arrows on the left mark detected channels by ID and classification.
+The plot shows the middle five seconds of the high-pass filtered recording,
+or the entire recording if it is shorter. Channels follow probe depth order
+when locations are available.
 
 ### Bad channels union
 
@@ -39,13 +35,12 @@ The union of all bad channels detected across included sessions. It defines a
 shared set of bad channels across the sessions being combined.
 
 The bad channel unions are saved under
-`bad_channel_detection/session_unions/shank_<shank_id>/`.
-The shank folder is omitted when recordings are not split by shank.
+`bad-channels-union/shank-<shank_id>/`.
 
 | File | Contents |
 | --- | --- |
-| `bad_channel_ids.csv` | One `channel_id` column, with one row per unique bad channel ID across the sessions. |
+| `bad_channels.csv` | One row per unique bad channel across sessions, with columns `channel_id` and `channel_id_dtype`. |
 | `sessions.yaml` | A `sessions` list naming the contributing sessions and a `date` field recording the generation date as `YYYY-MM-DD`. |
 
-If no bad channels are detected in any session, the union CSV contains only
-the `channel_id` header.
+Labels can differ across sessions, so the union omits the `label` column.
+If the union is empty, the CSV contains only the header.

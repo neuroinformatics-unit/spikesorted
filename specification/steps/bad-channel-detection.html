@@ -26,22 +26,22 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/landing.css?v=e0f94530" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/docs.css?v=53dc9d5a" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/docs.css?v=8616337e" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=3234700a"></script>
+    <script src="../../_static/documentation_options.js?v=5dc564de"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
@@ -125,7 +125,7 @@
   
   
   
-    <p class="title logo__title">spikesorted.</p>
+    <p class="title logo__title">spikesorted</p>
   
 </a></div>
     
@@ -474,29 +474,12 @@ subject, session or shank folder of the <code class="docutils literal notranslat
 file, the union of bad channels across sessions is also saved for each shank.</p>
 <section id="outputs">
 <h2>Outputs<a class="headerlink" href="#outputs" title="Link to this heading">#</a></h2>
-<section id="bad-channel-ids">
-<span id="bad_channel_ids"></span><h3><code class="docutils literal notranslate"><span class="pre">BAD_CHANNEL_IDS</span></code><a class="headerlink" href="#bad-channel-ids" title="Link to this heading">#</a></h3>
-<p>The channel IDs identified as bad by the detect-bad-channels step.</p>
-<p>Saved as <code class="docutils literal notranslate"><span class="pre">bad_channel_ids.csv</span></code>, with one row per detected bad channel:</p>
-<div class="pst-scrollable-table-container"><table class="table">
-<thead>
-<tr class="row-odd"><th class="head"><p>Column</p></th>
-<th class="head"><p>Contents</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">channel_id</span></code></p></td>
-<td><p>The channel identifier from the input recording.</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>If no bad channels are detected, the file contains only the <code class="docutils literal notranslate"><span class="pre">channel_id</span></code> header.</p>
-</section>
-<section id="bad-channel-labels">
-<span id="bad_channel_labels"></span><h3><code class="docutils literal notranslate"><span class="pre">BAD_CHANNEL_LABELS</span></code><a class="headerlink" href="#bad-channel-labels" title="Link to this heading">#</a></h3>
-<p>The classification associated with each channel ID.</p>
-<p>Saved as <code class="docutils literal notranslate"><span class="pre">bad_channel_labels.csv</span></code>, with one row for every channel in the input recording:</p>
+<section id="per-session-csvs">
+<h3>Per-session CSVs<a class="headerlink" href="#per-session-csvs" title="Link to this heading">#</a></h3>
+<p>For each shank, <code class="docutils literal notranslate"><span class="pre">all_channels.csv</span></code> lists every channel in recording order.
+<code class="docutils literal notranslate"><span class="pre">bad_channels.csv</span></code> contains the subset identified as bad by SpikeInterface.
+If no channels are flagged, <code class="docutils literal notranslate"><span class="pre">bad_channels.csv</span></code> contains only the header.</p>
+<p>Both files use the same columns in this order.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Column</p></th>
@@ -508,20 +491,28 @@ file, the union of bad channels across sessions is also saved for each shank.</p
 <td><p>The channel identifier from the input recording.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">label</span></code></p></td>
-<td><p>The classification returned by the configured SpikeInterface bad-channel detection method.</p></td>
+<td><p>SpikeInterface’s classification for this session, such as <code class="docutils literal notranslate"><span class="pre">good</span></code>, <code class="docutils literal notranslate"><span class="pre">dead</span></code>, <code class="docutils literal notranslate"><span class="pre">noise</span></code> or <code class="docutils literal notranslate"><span class="pre">out</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">channel_id_dtype</span></code></p></td>
+<td><p>The NumPy data type of the channel identifier.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>If no bad channels are detected, the file still contains every channel, each labeled <code class="docutils literal notranslate"><span class="pre">good</span></code>.</p>
+</section>
+<section id="bad-channels-png">
+<span id="bad_channelspng"></span><h3><code class="docutils literal notranslate"><span class="pre">bad_channels.png</span></code><a class="headerlink" href="#bad-channels-png" title="Link to this heading">#</a></h3>
+<p>Red arrows on the left mark detected channels by ID and classification.
+The plot shows the middle five seconds of the high-pass filtered recording,
+or the entire recording if it is shorter. Channels follow probe depth order
+when locations are available.</p>
 </section>
 <section id="bad-channels-union">
 <h3>Bad channels union<a class="headerlink" href="#bad-channels-union" title="Link to this heading">#</a></h3>
 <p>The union of all bad channels detected across included sessions. It defines a
 shared set of bad channels across the sessions being combined.</p>
 <p>The bad channel unions are saved under
-<code class="docutils literal notranslate"><span class="pre">bad_channel_detection/session_unions/shank_&lt;shank_id&gt;/</span></code>.
-The shank folder is omitted when recordings are not split by shank.</p>
+<code class="docutils literal notranslate"><span class="pre">bad-channels-union/shank-&lt;shank_id&gt;/</span></code>.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>File</p></th>
@@ -529,8 +520,8 @@ The shank folder is omitted when recordings are not split by shank.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bad_channel_ids.csv</span></code></p></td>
-<td><p>One <code class="docutils literal notranslate"><span class="pre">channel_id</span></code> column, with one row per unique bad channel ID across the sessions.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bad_channels.csv</span></code></p></td>
+<td><p>One row per unique bad channel across sessions, with columns <code class="docutils literal notranslate"><span class="pre">channel_id</span></code> and <code class="docutils literal notranslate"><span class="pre">channel_id_dtype</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sessions.yaml</span></code></p></td>
 <td><p>A <code class="docutils literal notranslate"><span class="pre">sessions</span></code> list naming the contributing sessions and a <code class="docutils literal notranslate"><span class="pre">date</span></code> field recording the generation date as <code class="docutils literal notranslate"><span class="pre">YYYY-MM-DD</span></code>.</p></td>
@@ -538,8 +529,8 @@ The shank folder is omitted when recordings are not split by shank.</p>
 </tbody>
 </table>
 </div>
-<p>If no bad channels are detected in any session, the union CSV contains only
-the <code class="docutils literal notranslate"><span class="pre">channel_id</span></code> header.</p>
+<p>Labels can differ across sessions, so the union omits the <code class="docutils literal notranslate"><span class="pre">label</span></code> column.
+If the union is empty, the CSV contains only the header.</p>
 </section>
 </section>
 </section>
@@ -568,8 +559,8 @@ the <code class="docutils literal notranslate"><span class="pre">channel_id</spa
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs">Outputs</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bad-channel-ids"><code class="docutils literal notranslate"><span class="pre">BAD_CHANNEL_IDS</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bad-channel-labels"><code class="docutils literal notranslate"><span class="pre">BAD_CHANNEL_LABELS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#per-session-csvs">Per-session CSVs</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bad-channels-png"><code class="docutils literal notranslate"><span class="pre">bad_channels.png</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bad-channels-union">Bad channels union</a></li>
 </ul>
 </li>
@@ -589,8 +580,8 @@ the <code class="docutils literal notranslate"><span class="pre">channel_id</spa
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
   </footer>

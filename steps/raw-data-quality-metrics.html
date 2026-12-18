@@ -26,22 +26,22 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/landing.css?v=e0f94530" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/docs.css?v=53dc9d5a" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/docs.css?v=8616337e" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=3234700a"></script>
+    <script src="../_static/documentation_options.js?v=5dc564de"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
@@ -52,6 +52,8 @@
     <link rel="canonical" href="https://neuroinformatics.dev/spikesorted/steps/raw-data-quality-metrics.html" />
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Artifact detection" href="artifact-detection.html" />
+    <link rel="prev" title="Bad-channel detection" href="pipeline-steps.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
@@ -123,7 +125,7 @@
   
   
   
-    <p class="title logo__title">spikesorted.</p>
+    <p class="title logo__title">spikesorted</p>
   
 </a></div>
     
@@ -158,7 +160,7 @@
 </li>
 
 
-<li class="nav-item ">
+<li class="nav-item current active">
   <a class="nav-link nav-internal" href="index.html">
     Pipeline Steps
   </a>
@@ -260,6 +262,10 @@
   
 
   
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
 </div>
 
     </header>
@@ -270,10 +276,8 @@
       
       
       
-        
-      
       <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
-      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
         
 
   
@@ -309,7 +313,7 @@
 </li>
 
 
-<li class="nav-item ">
+<li class="nav-item current active">
   <a class="nav-link nav-internal" href="index.html">
     Pipeline Steps
   </a>
@@ -380,6 +384,21 @@
     
   </div>
   
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="pipeline-steps.html">Bad-channel detection</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Raw data quality metrics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="artifact-detection.html">Artifact detection</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
   
   <div class="sidebar-primary-items__end sidebar-primary__section">
       <div class="sidebar-primary-item">
@@ -415,6 +434,9 @@
         <i class="fa-solid fa-house"></i>
       </a>
     </li>
+    
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">Pipeline Steps</a></li>
+    
     <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Raw data quality metrics</span></li>
   </ul>
 </nav>
@@ -434,7 +456,117 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="raw-data-quality-metrics">
 <h1>Raw data quality metrics<a class="headerlink" href="#raw-data-quality-metrics" title="Link to this heading">#</a></h1>
-<p>Coming soon…</p>
+<section id="overview">
+<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">#</a></h2>
+<p>Raw data quality metrics and plots are useful for determining if the quality of the
+recorded data is sufficient for accurate spike sorting. They provide scalar-valued
+statistics which describe the noise in the recording, and it’s spread across channels,
+alongside plots of the noise and frequency power for visual inspection.</p>
+<p>These metrics are based on the <a class="reference external" href="https://doi.org/10.6084/m9.figshare.19705522">IBL spike-sorting white paper</a>
+and are computed by SpikeInterface.</p>
+</section>
+<section id="outputs">
+<h2>Outputs<a class="headerlink" href="#outputs" title="Link to this heading">#</a></h2>
+<p>They key outputs of the data quality metrics are:</p>
+<section id="rms-per-channel">
+<h3>RMS per channel.<a class="headerlink" href="#rms-per-channel" title="Link to this heading">#</a></h3>
+<p>This is the root mean squared (RMS) for the signal for each channel, which can be interpreted
+as the noise floor. Spikes smaller than this value will be difficult to detect.
+Standard for NP probes (XXX) and others (XXX).</p>
+<p>This and the RMS spread is computed from non-conseuctive chunks sampled from the data.</p>
+</section>
+<section id="rms-spread-over-channels">
+<h3>RMS spread over channels<a class="headerlink" href="#rms-spread-over-channels" title="Link to this heading">#</a></h3>
+<p>This is a measure of how different the RMS is across all channels. Ideally, the
+RMS of the recording channels will be similar across the probe (although this
+may depend on where the probe is inserted in the brain). Ideally, the ratio
+of 10-90 RMS to the average RMS across channels would not be more than XXX.
+Alone this may not indicate a problem but large spread across channels would
+warrant a closer look at the raw traces, RMS plots and PSD and sorting output.
+This is especially important in case sections of the probe have large RMS and poor results.</p>
+</section>
+<section id="rolling-rms-plots">
+<h3>Rolling RMS Plots<a class="headerlink" href="#rolling-rms-plots" title="Link to this heading">#</a></h3>
+<p>This plot is for visual inspection of the recording RMS, from consecutive chunks. This is useful
+for identifying time periods of the recording where the noise might be transiently
+high. It can be compaerd against amplitude plots in manual curation of sorting outputs
+to explain why low-amplitude spikes form units may be missing, or periods where drift correction
+did not perform well.</p>
+</section>
+<section id="channel-x-frequency-psd-plot">
+<h3>Channel x Frequency PSD Plot<a class="headerlink" href="#channel-x-frequency-psd-plot" title="Link to this heading">#</a></h3>
+<p>The power spectral density (PSD) plot shows how signal power is
+distributed across frequencies for each channel. It complements
+RMS: channels with similar overall amplitudes can have very different frequency content.</p>
+<p>Look for narrow frequency bands that may indicate periodic interference,
+unusually broad increases in power, and channels whose spectra differ
+markedly from their neighbours. Comparing raw and preprocessed views
+also helps assess how filtering and referencing change the signal.</p>
+<p>Because the PSD averages sampled chunks, it summarizes frequency
+content rather than showing when a disturbance occurred.</p>
+</section>
+<section id="sampled-rms-and-power-spectral-density">
+<h3>Sampled RMS and power spectral density<a class="headerlink" href="#sampled-rms-and-power-spectral-density" title="Link to this heading">#</a></h3>
+<p>Short chunks are sampled uniformly across the recording. By default, 30 chunks
+of one second are used. For each channel, the step computes the RMS after
+subtracting the chunk’s mean, then takes the median across chunks. The 10th and
+90th percentiles of these channel medians summarize amplitude variation across
+the probe.</p>
+<p>The step also averages Hann-windowed periodograms from the sampled chunks to
+estimate the power spectral density (PSD) for each channel. The PSD plots show
+how signal power is distributed across frequencies.</p>
+</section>
+<section id="rolling-rms">
+<h3>Rolling RMS<a class="headerlink" href="#rolling-rms" title="Link to this heading">#</a></h3>
+<p>Rolling RMS uses consecutive windows across the recording, three seconds long
+by default, to show changes in amplitude over time. Unlike the sampled metrics,
+this requires processing the full recording. The current implementation computes
+it for the preprocessed AP view by default; <code class="docutils literal notranslate"><span class="pre">quick_metrics_only</span></code> skips it.</p>
+</section>
+<section id="raw-and-preprocessed-views">
+<h3>Raw and preprocessed views<a class="headerlink" href="#raw-and-preprocessed-views" title="Link to this heading">#</a></h3>
+<p>Metrics are computed for both the raw AP recording and a preprocessed view.
+Currently, SpikeInterface creates this view using a 300 Hz high-pass filter and
+common median reference. It does not use the pipeline’s configured preprocessing
+steps. Separate LFP inputs and spike-rate metrics are not currently supported.</p>
+</section>
+</section>
+<section id="inputs">
+<h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>A single-segment AP recording for one session and shank, loaded from the input
+data step’s recording JSON and metadata YAML.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">raw_data_quality_metrics</span></code> config section.</p></li>
+<li><p>Bad-channel results, when <a class="reference internal" href="pipeline-steps.html"><span class="std std-doc">bad-channel detection</span></a> is enabled.</p></li>
+</ul>
+<p>Detected bad channels are removed before computing either view. When
+<code class="docutils literal notranslate"><span class="pre">combine_sessions</span></code> is enabled, the union of bad channels across the included
+sessions is removed. Metrics are still computed separately for each session.</p>
+</section>
+<section id="id1">
+<span id="outputs-1"></span><h2>Outputs<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>File</p></th>
+<th class="head"><p>Contents</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">raw_ap_recording.csv</span></code></p></td>
+<td><p>RMS summaries for the raw AP recording.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">preprocessed_ap_recording.csv</span></code></p></td>
+<td><p>RMS summaries for the preprocessed AP view.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">raw_data_quality_metrics_seg_0.png</span></code></p></td>
+<td><p>Quality plots for the recording’s only segment.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>See <a class="reference internal" href="../specification/definitions.html#outputs-raw-data-quality-metrics"><span class="std std-ref">Raw data quality metrics</span></a> and
+<a class="reference internal" href="../specification/definitions.html#outputs-raw-data-quality-plots"><span class="std std-ref">Raw data quality plots</span></a> for more details.</p>
+</section>
 </section>
 
 
@@ -448,6 +580,36 @@
             
             
               
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#overview">Overview</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs">Outputs</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rms-per-channel">RMS per channel.</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rms-spread-over-channels">RMS spread over channels</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rolling-rms-plots">Rolling RMS Plots</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#channel-x-frequency-psd-plot">Channel x Frequency PSD Plot</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sampled-rms-and-power-spectral-density">Sampled RMS and power spectral density</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rolling-rms">Rolling RMS</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#raw-and-preprocessed-views">Raw and preprocessed views</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inputs">Inputs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">Outputs</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
             
           </div>
           <footer class="bd-footer-content">
@@ -459,8 +621,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
   </footer>

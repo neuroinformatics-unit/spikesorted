@@ -6,36 +6,11 @@
 :::{grid-item-card} Run spikesorted through the command line
 :link: command-line
 :link-type: doc
-
-Coming soon...
 :::
 
 :::{grid-item-card} Run spikesorted through the Python API
 :link: python-api
 :link-type: doc
-
-Coming soon...
-:::
-
-:::{grid-item-card} Custom data loading with SpikeInterface
-:link: data-loading
-:link-type: doc
-
-Coming soon...
-:::
-
-:::{grid-item-card} Processing multiple sessions
-:link: multiple-sessions
-:link-type: doc
-
-Coming soon...
-:::
-
-:::{grid-item-card} How to interpret quality metrics
-:link: quality-metrics
-:link-type: doc
-
-Coming soon...
 :::
 
 ::::
@@ -46,8 +21,4 @@ Coming soon...
 
 command-line
 python-api
-data-loading
-multiple-sessions
-quality-metrics
-pipeline-overview
 ```

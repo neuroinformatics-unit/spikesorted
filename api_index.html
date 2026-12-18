@@ -26,22 +26,22 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="_static/css/landing.css?v=e0f94530" />
-    <link rel="stylesheet" type="text/css" href="_static/css/docs.css?v=53dc9d5a" />
+    <link rel="stylesheet" type="text/css" href="_static/css/docs.css?v=8616337e" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=3234700a"></script>
+    <script src="_static/documentation_options.js?v=5dc564de"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
@@ -124,7 +124,7 @@
   
   
   
-    <p class="title logo__title">spikesorted.</p>
+    <p class="title logo__title">spikesorted</p>
   
 </a></div>
     
@@ -449,163 +449,108 @@
 <h1>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h1>
 <section id="pipeline">
 <h2>Pipeline<a class="headerlink" href="#pipeline" title="Link to this heading">#</a></h2>
-<dl class="py class">
-<dt class="sig sig-object py" id="spikesorted.Pipeline">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">spikesorted.</span></span><span class="sig-name descname"><span class="pre">Pipeline</span></span><span class="sig-paren">(</span>
+<dl class="py function">
+<dt class="sig sig-object py" id="spikesorted.run_spikesorted">
+<span class="sig-prename descclassname"><span class="pre">spikesorted.</span></span><span class="sig-name descname"><span class="pre">run_spikesorted</span></span><span class="sig-paren">(</span>
 
 <dl>
 <dd><em class="sig-param"><span class="n"><span class="pre">recordings</span></span></em>,</dd>
 <dd><em class="sig-param"><span class="n"><span class="pre">config_path</span></span></em>,</dd>
 <dd><em class="sig-param"><span class="n"><span class="pre">output_path</span></span></em>,</dd>
-<dd><em class="sig-param"><span class="n"><span class="pre">start_at_step</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>,</dd>
-<dd><em class="sig-param"><span class="n"><span class="pre">stop_after_step</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>,</dd>
-<dd><em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>,</dd>
-<dd><em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>,</dd>
-<dd><em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>,</dd>
+<dd><em class="sig-param"><span class="n"><span class="pre">until</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>,</dd>
+<dd><em class="sig-param"><span class="n"><span class="pre">dry_run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>,</dd>
+<dd><em class="sig-param"><span class="n"><span class="pre">n_jobs_local</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>,</dd>
+<dd><em class="sig-param"><span class="n"><span class="pre">slurm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>,</dd>
+<dd><em class="sig-param"><span class="n"><span class="pre">stream_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>,</dd>
+<dd><em class="sig-param"><span class="n"><span class="pre">probe_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>,</dd>
+<dd><em class="sig-param"><span class="n"><span class="pre">rerun_incomplete</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>,</dd>
 </dl>
 
-<span class="sig-paren">)</span><a class="reference internal" href="_modules/spikesorted/pipeline/pipeline.html#Pipeline"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#spikesorted.Pipeline" title="Link to this definition">#</a></dt>
-<dd><p>Electrophysiology analysis pipeline.</p>
+<span class="sig-paren">)</span><a class="reference internal" href="_modules/spikesorted/spikesorted.html#run_spikesorted"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#spikesorted.run_spikesorted" title="Link to this definition">#</a></dt>
+<dd><p>Run the pipeline on saved recordings.</p>
+<p>Pass a list of paths or <code class="docutils literal notranslate"><span class="pre">(path,</span> <span class="pre">session_name)</span></code> tuples, one per session.
+For a bare path, the session name is inferred from its single <code class="docutils literal notranslate"><span class="pre">ses-</span></code>
+path component. Use a tuple when the name cannot be inferred.</p>
+<p>Each path points to a supported raw recording, SpikeInterface metadata,
+or a saved SpikeInterface recording folder.</p>
+<p>To use custom SpikeInterface recording objects, first dump their metadata
+to disk with <code class="docutils literal notranslate"><span class="pre">recording.dump_to_json(...)</span></code> and pass that file’s path.
+This requires <code class="docutils literal notranslate"><span class="pre">recording.check_serializability(&quot;json&quot;)</span></code> to be True.
+Otherwise, save the data with <code class="docutils literal notranslate"><span class="pre">recording.save(...)</span></code> and pass the saved
+folder. See the concatenated-recording example below.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>recordings</strong> (<span class="sphinx_autodoc_typehints-type">RecordingInput | <code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code>[RecordingInput]</span>)</p></li>
-<li><p><strong>config_path</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></span>)</p></li>
-<li><p><strong>output_path</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></span>)</p></li>
-<li><p><strong>start_at_step</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p></li>
-<li><p><strong>stop_after_step</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p></li>
-<li><p><strong>overwrite</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
-<li><p><strong>n_jobs</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></span>)</p></li>
-<li><p><strong>verbose</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
+<li><p><strong>recordings</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>] | <code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>] | <code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>) – Paths or pairs of recording path and session name. Paths may point to SpikeGLX
+or Open Ephys recordings, SpikeInterface JSON/pickle metadata, or
+saved SpikeInterface recording folders.</p></li>
+<li><p><strong>config_path</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>) – Path to the pipeline YAML configuration, or None to find it in the
+current folder.</p></li>
+<li><p><strong>output_path</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></span>) – The subject folder where outputs are written.</p></li>
+<li><p><strong>until</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>) – <p>Run all enabled pipeline steps up to and including this step, even
+when they are independent branches. For example, <code class="docutils literal notranslate"><span class="pre">artifact_detection</span></code>
+includes <code class="docutils literal notranslate"><span class="pre">raw_data_quality_metrics</span></code> when configured. None runs the
+complete workflow.</p>
+<p><code class="docutils literal notranslate"><span class="pre">bad_channel_detection</span></code> runs detection for each session and shank.
+Use <code class="docutils literal notranslate"><span class="pre">bad_channel_union</span></code> to also combine the bad-channel lists across
+sessions when <code class="docutils literal notranslate"><span class="pre">combine_sessions</span></code> is enabled. This does not concatenate
+recordings; that happens in <code class="docutils literal notranslate"><span class="pre">combine_sessions</span></code>, after preprocessing.</p>
+</p></li>
+<li><p><strong>dry_run</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>) – Whether to list the jobs without executing them.</p></li>
+<li><p><strong>n_jobs_local</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></span>) – Number of local CPU workers. Defaults to 1. Ignored on Slurm.</p></li>
+<li><p><strong>slurm</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></span>) – False runs locally. True finds a single Slurm YAML profile in the
+current folder. Pass a profile path to select it explicitly.</p></li>
+<li><p><strong>stream_name</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>) – Recording stream name, applied to all sessions. None selects the SpikeGLX
+AP stream or a unique Open Ephys stream ending in <code class="docutils literal notranslate"><span class="pre">-AP</span></code>. Other Open
+Ephys streams require an explicit name. Ignored for saved SI recordings.</p></li>
+<li><p><strong>probe_path</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>) – A probeinterface <code class="docutils literal notranslate"><span class="pre">.json</span></code> or <code class="docutils literal notranslate"><span class="pre">.prb</span></code> file to attach to all sessions’
+recordings. Use when the recordings have no probe, for example Open
+Ephys recordings that are not Neuropixels. None keeps the probe each
+recording was loaded with.</p></li>
+<li><p><strong>rerun_incomplete</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>) – Rerun jobs whose outputs Snakemake marked as incomplete.</p></li>
 </ul>
 </dd>
-</dl>
-<dl class="py method">
-<dt class="sig sig-object py" id="spikesorted.Pipeline.run">
-<span class="sig-name descname"><span class="pre">run</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/spikesorted/pipeline/pipeline.html#Pipeline.run"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#spikesorted.Pipeline.run" title="Link to this definition">#</a></dt>
-<dd><p>Run selected steps, returning recordings when stopping after preprocessing.</p>
-<p>Sorting and postprocessing inputs must already be preprocessed.</p>
-<dl class="field-list simple">
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Snakemake’s exit code, with zero indicating success.</p>
+</dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">BaseRecording</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">BaseRecording</span></code>], <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>]] | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></span></p>
 </dd>
 </dl>
-</dd></dl>
-
-</dd></dl>
-
-</section>
-<section id="steps">
-<h2>Steps<a class="headerlink" href="#steps" title="Link to this heading">#</a></h2>
-<dl class="py class">
-<dt class="sig sig-object py" id="spikesorted.steps.bad_channel_detection.BadChannelDetectionStep">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">spikesorted.steps.bad_channel_detection.</span></span><span class="sig-name descname"><span class="pre">BadChannelDetectionStep</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">recordings</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/spikesorted/steps/bad_channel_detection/bad_channel_detection_step.html#BadChannelDetectionStep"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#spikesorted.steps.bad_channel_detection.BadChannelDetectionStep" title="Link to this definition">#</a></dt>
-<dd><p>Detect bad channels for each recording session and shank.</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">run()</span></code> method wraps SpikeInterface’s <code class="docutils literal notranslate"><span class="pre">detect_bad_channels()</span></code>.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>recordings</strong> (<span class="sphinx_autodoc_typehints-type">RecordingInput | <code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code>[RecordingInput]</span>) – A recording, a dictionary mapping shank IDs to recordings, or a
-tuple of (recording or shank dictionary, session name). Supply a
-list of these objects to process multiple sessions.</p></li>
-<li><p><strong>config_path</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></span>) – Path to the YAML pipeline configuration file containing the
-<code class="docutils literal notranslate"><span class="pre">bad_channel_detection</span></code> settings.</p></li>
-<li><p><strong>output_path</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></span>) – Root output directory under which the step saves outputs for
-each session and shank.</p></li>
-<li><p><strong>overwrite</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>) – Whether to overwrite existing output CSV files. Default is False.</p></li>
-</ul>
-</dd>
-</dl>
-<div class="admonition seealso">
-<p class="admonition-title">See also</p>
-<p><code class="xref py py-obj docutils literal notranslate"><span class="pre">BasePipelineStep</span></code>, <code class="xref py py-obj docutils literal notranslate"><span class="pre">spikeinterface.preprocessing.detect_bad_channels</span></code></p>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">spikeinterface</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">si</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">spikesorted</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_spikesorted</span>
+</pre></div>
 </div>
-<p class="rubric">Notes</p>
-<p>The following CSV files are saved for each session and shank:</p>
-<dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">bad_channel_ids.csv</span></code></dt><dd><p>One row per detected bad channel, with <code class="docutils literal notranslate"><span class="pre">channel_id</span></code>
-and <code class="docutils literal notranslate"><span class="pre">channel_id_dtype</span></code> columns storing the identifier and NumPy dtype.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">bad_channel_labels.csv</span></code></dt><dd><p>One row per recording channel, including good channels, with
-columns <code class="docutils literal notranslate"><span class="pre">channel_id</span></code>, <code class="docutils literal notranslate"><span class="pre">label</span></code> and <code class="docutils literal notranslate"><span class="pre">channel_id_dtype</span></code>.
-Labels are supplied by SpikeInterface’s <code class="docutils literal notranslate"><span class="pre">detect_bad_channels()</span></code>.</p>
-</dd>
-</dl>
-<p>Both files include column headers and omit the DataFrame index.</p>
-<dl class="py method">
-<dt class="sig sig-object py" id="spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.run">
-<span class="sig-name descname"><span class="pre">run</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/spikesorted/steps/bad_channel_detection/bad_channel_detection_step.html#BadChannelDetectionStep.run"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.run" title="Link to this definition">#</a></dt>
-<dd><p>Check inputs, high-pass at 300 Hz, and run IBL bad-channel detection.</p>
-<p>Save channel IDs, labels, detection metrics, and associated plots.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>verbose</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.perform_checks">
-<span class="sig-name descname"><span class="pre">perform_checks</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/spikesorted/steps/bad_channel_detection/bad_channel_detection_step.html#BadChannelDetectionStep.perform_checks"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.perform_checks" title="Link to this definition">#</a></dt>
-<dd><p>Check the bad-channel detection input:</p>
-<ul class="simple">
-<li><p>checks required bad channel detection method is passed</p></li>
-<li><p>throw a warning for low-coutn channels</p></li>
-<li><p>raise if <cite>overwrite=False</cite> and output already exists.</p></li>
-</ul>
-<dl class="field-list simple">
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.needs_gpu">
-<span class="sig-name descname"><span class="pre">needs_gpu</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/spikesorted/steps/bad_channel_detection/bad_channel_detection_step.html#BadChannelDetectionStep.needs_gpu"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.needs_gpu" title="Link to this definition">#</a></dt>
-<dd><p>Report whether the configured detection method requires a GPU.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.create_bad_channel_labels_union">
-<span class="sig-name descname"><span class="pre">create_bad_channel_labels_union</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/spikesorted/steps/bad_channel_detection/bad_channel_detection_step.html#BadChannelDetectionStep.create_bad_channel_labels_union"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.create_bad_channel_labels_union" title="Link to this definition">#</a></dt>
-<dd><p>Create a CSV which contains the union of all bad channel IDs across sessions.</p>
-<p>When working with multiple sessions, and concatenating or unit-matching, the
-same set of channels must be included on all used recordings. This function
-uses the individual sessions bad channel detection outputs on disk to create
-a union of all bad channel labels.</p>
-<p>Outputs use “session_unions” as the session name in the configured layout.
-A sessions.yaml beside each CSV records the contributing session names and date.</p>
-<p>This step will throw an error if the set of sessions / shanks on disk
-does not exactly match those in <cite>recordings</cite>, as this may indicate the
-project has gotten out of sync.</p>
-</dd></dl>
-
-<dl class="py property">
-<dt class="sig sig-object py" id="spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.config">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">config</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">PipelineConfig</span></span><a class="headerlink" href="#spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.config" title="Link to this definition">#</a></dt>
-<dd><p>Return the dictionary loaded at construction, without rereading disk.</p>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.get_first_recording">
-<span class="sig-name descname"><span class="pre">get_first_recording</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.get_first_recording" title="Link to this definition">#</a></dt>
-<dd><p>Return the first loaded recording from session/shank containers.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseRecording</span></code></span></p>
-</dd>
-</dl>
-</dd></dl>
-
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">recording_1</span> <span class="o">=</span> <span class="n">si</span><span class="o">.</span><span class="n">read_spikeglx</span><span class="p">(</span><span class="s2">"/data/recording1"</span><span class="p">,</span> <span class="n">stream_id</span><span class="o">=</span><span class="s2">"imec0.ap"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">recording_2</span> <span class="o">=</span> <span class="n">si</span><span class="o">.</span><span class="n">read_spikeglx</span><span class="p">(</span><span class="s2">"/data/recording2"</span><span class="p">,</span> <span class="n">stream_id</span><span class="o">=</span><span class="s2">"imec0.ap"</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">concat_recording</span> <span class="o">=</span> <span class="n">si</span><span class="o">.</span><span class="n">concatenate_recordings</span><span class="p">([</span><span class="n">recording_1</span><span class="p">,</span> <span class="n">recording_2</span><span class="p">])</span>
+</pre></div>
+</div>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">metadata_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"/data/concatenated_recording.json"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">concat_recording</span><span class="o">.</span><span class="n">dump_to_json</span><span class="p">(</span><span class="n">metadata_path</span><span class="p">,</span> <span class="n">include_properties</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">run_spikesorted</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">recordings</span><span class="o">=</span><span class="p">[(</span><span class="n">metadata_path</span><span class="p">,</span> <span class="s2">"concat-session"</span><span class="p">)],</span>
+<span class="gp">... </span>    <span class="n">config_path</span><span class="o">=</span><span class="s2">"config.yaml"</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">output_path</span><span class="o">=</span><span class="s2">"/derivatives/sub-001"</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">until</span><span class="o">=</span><span class="s2">"preprocessing"</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">dry_run</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">run_spikesorted</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">recordings</span><span class="o">=</span><span class="p">[(</span><span class="s2">"/ceph/project/rawdata/ses-001"</span><span class="p">,</span> <span class="s2">"ses-001"</span><span class="p">)],</span>
+<span class="gp">... </span>    <span class="n">config_path</span><span class="o">=</span><span class="s2">"config.yaml"</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">output_path</span><span class="o">=</span><span class="s2">"/ceph/project/derivatives/sub-001"</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">slurm</span><span class="o">=</span><span class="s2">"examples/slurm_swc.yaml"</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">)</span>
+</pre></div>
+</div>
 </dd></dl>
 
 </section>
@@ -635,22 +580,7 @@ project has gotten out of sync.</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pipeline">Pipeline</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#spikesorted.Pipeline"><code class="docutils literal notranslate"><span class="pre">Pipeline</span></code></a><ul class="nav section-nav flex-column">
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#spikesorted.Pipeline.run"><code class="docutils literal notranslate"><span class="pre">Pipeline.run()</span></code></a></li>
-</ul>
-</li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#steps">Steps</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#spikesorted.steps.bad_channel_detection.BadChannelDetectionStep"><code class="docutils literal notranslate"><span class="pre">BadChannelDetectionStep</span></code></a><ul class="nav section-nav flex-column">
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.run"><code class="docutils literal notranslate"><span class="pre">BadChannelDetectionStep.run()</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.perform_checks"><code class="docutils literal notranslate"><span class="pre">BadChannelDetectionStep.perform_checks()</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.needs_gpu"><code class="docutils literal notranslate"><span class="pre">BadChannelDetectionStep.needs_gpu()</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.create_bad_channel_labels_union"><code class="docutils literal notranslate"><span class="pre">BadChannelDetectionStep.create_bad_channel_labels_union()</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.config"><code class="docutils literal notranslate"><span class="pre">BadChannelDetectionStep.config</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#spikesorted.steps.bad_channel_detection.BadChannelDetectionStep.get_first_recording"><code class="docutils literal notranslate"><span class="pre">BadChannelDetectionStep.get_first_recording()</span></code></a></li>
-</ul>
-</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#spikesorted.run_spikesorted"><code class="docutils literal notranslate"><span class="pre">run_spikesorted()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -669,8 +599,8 @@ project has gotten out of sync.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
   </footer>
