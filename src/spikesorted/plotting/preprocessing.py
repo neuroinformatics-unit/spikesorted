@@ -11,6 +11,7 @@ def plot_preprocessing(recording, processed, plots_path):
     plots_path.mkdir(parents=False, exist_ok=True)
 
     start = recording.get_start_time()
+    end = recording.get_end_time()
     duration = recording.get_duration()
 
     all_windows = [min(1.0, duration), min(0.1, duration)]
@@ -19,9 +20,9 @@ def plot_preprocessing(recording, processed, plots_path):
         middle_start = start + (duration - window) / 2
 
         time_ranges = {
-            "start": (start, start + window),
-            "middle": (middle_start, middle_start + window),
-            "end": (start + duration - window, start + duration),
+            "start": (start, min(start + window, end)),
+            "middle": (middle_start, min(middle_start + window, end)),
+            "end": (max(start, end - window), end),
         }
 
         plot_number = 0
@@ -33,6 +34,7 @@ def plot_preprocessing(recording, processed, plots_path):
                     current,
                     time_range=time_range,
                     mode="map",
+                    order_channel_by_depth=True,
                     backend="matplotlib",
                     return_in_uV=recording.has_scaleable_traces(),
                 )

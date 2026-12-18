@@ -18,13 +18,14 @@ dependencies = [
     "submitit",
     # Support individual YAML files as execution profiles.
     "snakemake>=9.27.2",
+    "snakemake-executor-plugin-slurm; sys_platform == 'linux'",
     # SpykingCircus2 and Lupin are implemented in SpikeInterface.
     "numba",
     "hdbscan",
     "scikit-learn",
-    "torch",
-    "kilosort",
-    "mountainsort5",
+    "torch>=2.1.0",
+    "kilosort==4.1.7",
+    "mountainsort5==0.5.10",
     # Kilosort 2.5/3 require separate MATLAB/CUDA installations, not pip packages.
 ]
 
@@ -46,7 +47,7 @@ classifiers = [
 spikesorted = "spikesorted.cli:main"
 
 [project.optional-dependencies]
-slurm = ["snakemake-executor-plugin-slurm"]
+slurm = ["snakemake-executor-plugin-slurm; sys_platform == 'linux'"]
 dev = [
   "pytest",
   "pytest-cov",
@@ -110,6 +111,8 @@ ignore = [
   "docs/source/",
   "agents/",
   "agents/**",
+  "examples/",
+  "examples/**",
 ]
 
 
@@ -155,8 +158,13 @@ docstring-code-format = true # Also format code in docstrings
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-# SpikeInterface and Snakemake do not ship py.typed markers.
-module = ["spikeinterface", "spikeinterface.*", "snakemake", "snakemake.*"]
+# These packages do not ship py.typed markers.
+module = ["probeinterface", "spikeinterface", "spikeinterface.*", "snakemake", "snakemake.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# The isolated mypy hook does not install PyTorch.
+module = "torch"
 ignore_missing_imports = true
 
 [tool.tox]

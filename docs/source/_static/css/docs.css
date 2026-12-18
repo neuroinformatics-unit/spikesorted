@@ -70,3 +70,26 @@ html[data-theme="dark"] .ss-yaml .p { color: #d4d4d4; }
 
 /* Keep API signature parameters upright. */
 .sig-param { font-style: normal; }
+
+/* Command-line and Python tutorials */
+#command-line > #prepare-a-project > ul,
+#python-api > section > ul {
+  padding-left: 1.3rem;
+  margin-block: 1.25rem;
+}
+#command-line > #prepare-a-project > ul > li,
+#python-api > section > ul > li {
+  padding-left: .3rem;
+  margin-block: .55rem;
+}
+#command-line > #prepare-a-project > ul > li::marker,
+#python-api > section > ul > li::marker {
+  color: var(--pst-color-primary);
+}
+#command-line > #prepare-a-project .highlight-bash pre,
+#python-api .highlight-python pre {
+  padding: 1rem;
+  font-size: .85rem;
+  line-height: 1.65;
+  background: var(--pst-color-surface);
+}

@@ -15,13 +15,13 @@ def get_postprocessing_targets():
 
     if combine_sessions:
         for shank_id in SHANK_IDS:
-            for output_filepath in PostprocessingStep.get_output_filepaths(
-                OUTPUT_PATH, CombineSessionsStep.combined_session_name, shank_id
+            for output_filepath in postprocessing_step.PostprocessingStep.get_output_filepaths(
+                OUTPUT_PATH, combine_sessions_step.CombineSessionsStep.combined_session_name, shank_id
             ):
                 target_paths.append(output_filepath.as_posix())
     else:
         for session_shank in SESSION_SHANK_NAMES:
-            for output_filepath in PostprocessingStep.get_output_filepaths(
+            for output_filepath in postprocessing_step.PostprocessingStep.get_output_filepaths(
                 OUTPUT_PATH, session_shank["session"], session_shank["shank"]
             ):
                 target_paths.append(output_filepath.as_posix())
@@ -44,7 +44,7 @@ def get_postprocessing_input_paths(wildcards):
         recording it was sorted from.
     """
     input_paths = []
-    for input_path in PostprocessingStep.get_input_paths(
+    for input_path in postprocessing_step.PostprocessingStep.get_input_paths(
         OUTPUT_PATH, PIPELINE_CONFIG, wildcards.session_name, wildcards.shank_id
     ):
         input_paths.append(input_path.as_posix())
@@ -56,7 +56,7 @@ rule postprocessing:
         get_postprocessing_input_paths,
     output:
         directory(
-            PostprocessingStep.get_output_filepaths(
+            postprocessing_step.PostprocessingStep.get_output_filepaths(
                 OUTPUT_PATH, "{session_name}", "{shank_id}"
             )
         ),
@@ -68,7 +68,7 @@ rule postprocessing:
     run:
         si.set_global_job_kwargs(n_jobs=resources.get("cpus_per_task", threads))
 
-        PostprocessingStep(
+        postprocessing_step.PostprocessingStep(
             session_name=wildcards.session_name,
             shank_id=wildcards.shank_id,
             config_path=config["config_path"],

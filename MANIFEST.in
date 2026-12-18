@@ -2,7 +2,7 @@ include LICENSE
 include README.md
 include AGENTS.md
 include TODO.md
-recursive-include examples *.py *.yaml
+recursive-include src/spikesorted/configs/defaults *.yaml
 recursive-include src/spikesorted/workflow Snakefile *.smk
 exclude .pre-commit-config.yaml
 
@@ -11,3 +11,4 @@ recursive-exclude * *.py[co]
 recursive-exclude docs *
 recursive-exclude tests *
 recursive-exclude agents *
+recursive-exclude examples *

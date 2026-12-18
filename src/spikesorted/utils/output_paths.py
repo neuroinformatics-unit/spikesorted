@@ -1,6 +1,6 @@
 """Shared output layout for pipeline writers and loaders."""
 
-from pathlib import Path
+import pathlib
 
 
 def get_step_output_folder_path(output_path, step_name, session_name, shank_id):
@@ -25,6 +25,6 @@ def get_step_output_folder_path(output_path, step_name, session_name, shank_id):
     step_path
         The step's output folder.
     """
-    return Path(output_path).joinpath(
+    return pathlib.Path(output_path).joinpath(
         session_name, "ephys", f"shank-{shank_id}", step_name
     )

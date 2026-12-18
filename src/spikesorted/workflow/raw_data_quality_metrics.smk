@@ -13,7 +13,7 @@ def get_raw_data_quality_metrics_targets():
 
     if "raw_data_quality_metrics" in PIPELINE_CONFIG:
         for session_shank in SESSION_SHANK_NAMES:
-            for output_filepath in RawDataQualityMetricsStep.get_output_filepaths(
+            for output_filepath in raw_data_quality_metrics_step.RawDataQualityMetricsStep.get_output_filepaths(
                 OUTPUT_PATH, session_shank["session"], session_shank["shank"]
             ):
                 target_paths.append(output_filepath.as_posix())
@@ -36,7 +36,7 @@ def get_raw_data_quality_metrics_input_paths(wildcards):
         the config includes ``bad_channel_detection``.
     """
     input_paths = []
-    for input_path in RawDataQualityMetricsStep.get_input_paths(
+    for input_path in raw_data_quality_metrics_step.RawDataQualityMetricsStep.get_input_paths(
         OUTPUT_PATH, PIPELINE_CONFIG, wildcards.session_name, wildcards.shank_id
     ):
         input_paths.append(input_path.as_posix())
@@ -50,7 +50,7 @@ if "raw_data_quality_metrics" in PIPELINE_CONFIG:
         input:
             get_raw_data_quality_metrics_input_paths,
         output:
-            RawDataQualityMetricsStep.get_output_filepaths(
+            raw_data_quality_metrics_step.RawDataQualityMetricsStep.get_output_filepaths(
                 OUTPUT_PATH, "{session_name}", "{shank_id}"
             ),
         params:
@@ -59,7 +59,7 @@ if "raw_data_quality_metrics" in PIPELINE_CONFIG:
         run:
             si.set_global_job_kwargs(n_jobs=resources.get("cpus_per_task", threads))
 
-            RawDataQualityMetricsStep(
+            raw_data_quality_metrics_step.RawDataQualityMetricsStep(
                 session_name=wildcards.session_name,
                 session_names=SESSION_NAMES,
                 shank_id=wildcards.shank_id,

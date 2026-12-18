@@ -2,30 +2,25 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar
+import dataclasses
+import pathlib
+import typing
 
 import pandas as pd
 import spikeinterface as si
 import spikeinterface.preprocessing as spre
 
-from spikesorted.plotting.artifact_detection import save_artifact_report
-from spikesorted.steps.bad_channel_detection.utils import (
-    get_bad_channel_input_paths,
-    remove_bad_channels,
-)
-from spikesorted.steps.base import BasePipelineStep
-from spikesorted.steps.input_data_step import InputDataStep
-from spikesorted.utils.output_paths import get_step_output_folder_path
-from spikesorted.utils.utils import message_user
+from spikesorted.plotting import artifact_detection as artifact_plots
+from spikesorted.steps import base, input_data_step
+from spikesorted.steps.bad_channel_detection import utils as bad_channel_utils
+from spikesorted.utils import output_paths, utils
 
-if TYPE_CHECKING:
-    from spikesorted.validation.config_validation import Config
+if typing.TYPE_CHECKING:
+    from spikesorted.validation import config_validation
 
 
-@dataclass(frozen=True)
-class ArtifactDetectionStep(BasePipelineStep):
+@dataclasses.dataclass(frozen=True)
+class ArtifactDetectionStep(base.BasePipelineStep):
     """Detect artifact periods for one session and shank.
 
     The ``run()`` method wraps SpikeInterface's ``detect_artifact_periods()``
@@ -81,12 +76,12 @@ class ArtifactDetectionStep(BasePipelineStep):
 
     session_names: tuple[str, ...] = ()
 
-    _step_name: ClassVar[str] = "artifact_detection"
+    _step_name: typing.ClassVar[str] = "artifact_detection"
 
     @classmethod
     def get_output_filepaths(
-        cls, output_path: str | Path, session_name: str, shank_id: str
-    ) -> list[Path]:
+        cls, output_path: str | pathlib.Path, session_name: str, shank_id: str
+    ) -> list[pathlib.Path]:
         """Return the artifact periods CSV and report PNG.
 
         Parameters
@@ -104,7 +99,7 @@ class ArtifactDetectionStep(BasePipelineStep):
             The periods CSV followed by the report, both written even when
             no artifacts are detected.
         """
-        shank_path = get_step_output_folder_path(
+        shank_path = output_paths.get_step_output_folder_path(
             output_path, cls._step_name, session_name, shank_id
         )
         return [
@@ -115,11 +110,11 @@ class ArtifactDetectionStep(BasePipelineStep):
     @classmethod
     def get_input_paths(
         cls,
-        output_path: str | Path,
-        config: Config,
+        output_path: str | pathlib.Path,
+        config: config_validation.Config,
         session_name: str,
         shank_id: str,
-    ) -> list[Path]:
+    ) -> list[pathlib.Path]:
         """Return the paths this step waits for, for a session shank.
 
         Parameters
@@ -139,11 +134,13 @@ class ArtifactDetectionStep(BasePipelineStep):
             The session shank's recording JSON and metadata YAML, plus the
             detection CSV or union CSV and session metadata when enabled.
         """
-        input_paths = InputDataStep.get_output_filepaths(
+        input_paths = input_data_step.InputDataStep.get_output_filepaths(
             output_path, session_name, shank_id
         )
         input_paths.extend(
-            get_bad_channel_input_paths(output_path, config, session_name, shank_id)
+            bad_channel_utils.get_bad_channel_input_paths(
+                output_path, config, session_name, shank_id
+            )
         )
         return input_paths
 
@@ -164,7 +161,7 @@ class ArtifactDetectionStep(BasePipelineStep):
         )
         shank_path = periods_path.parent
         shank_id_message = f", shank {self.shank_id}" if self.shank_id else ""
-        message_user(
+        utils.message_user(
             f"Running artifact detection for session {self.session_name}"
             + shank_id_message,
             verbose,
@@ -173,14 +170,14 @@ class ArtifactDetectionStep(BasePipelineStep):
         shank_path.mkdir(parents=True, exist_ok=True)
 
         shank_recording = si.load(
-            InputDataStep.get_output_filepaths(
+            input_data_step.InputDataStep.get_output_filepaths(
                 self.output_path, self.session_name, self.shank_id
             )[0]
         )
 
-        shank_recording = remove_bad_channels(
+        shank_recording = bad_channel_utils.remove_bad_channels(
             shank_recording,
-            get_bad_channel_input_paths(
+            bad_channel_utils.get_bad_channel_input_paths(
                 self.output_path, self.config, self.session_name, self.shank_id
             ),
             self.session_names,
@@ -197,9 +194,9 @@ class ArtifactDetectionStep(BasePipelineStep):
             periods_path, periods, shank_recording, "SATURATION"
         )
 
-        save_artifact_report(shank_recording, periods, report_path)
+        artifact_plots.save_artifact_report(shank_recording, periods, report_path)
 
-        message_user(
+        utils.message_user(
             f"Artifact periods saved to: {periods_path}",
             verbose,
         )

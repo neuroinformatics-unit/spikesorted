@@ -133,14 +133,14 @@ Plots used for quality-assessment, saved as `.png`. These are computed from the 
 Outputs from the {ref}`detect bad channels step <pipeline-steps-detect-bad-channels>`.
 
 (outputs-bad-channel-ids)=
-#### `BAD_CHANNEL_IDS`
-The channel IDs identified as bad by the detect-bad-channels step.
-
-**TODO:** Document cross-session bad-channel ID unions for concatenation and unit matching, including per-shank behavior, the `bad-channels-union` directory, and `sessions.yaml` alongside each union CSV listing the contributing session names and generation date.
+#### `bad_channels.csv`
+The detected bad channels for a session shank, with columns `channel_id`,
+`label` and `channel_id_dtype`. The cross-session union omits `label`.
 
 (outputs-bad-channel-labels)=
-#### `BAD_CHANNEL_LABELS`
-The bad-channel classification associated with each `BAD_CHANNEL_ID`.
+#### `all_channels.csv`
+Every channel in the session shank, including good channels, with the same
+three columns. See [bad-channel detection outputs](steps/bad-channel-detection.md).
 
 (outputs-artefact-detection-plots)=
 ### `ARTEFACT_DETECTION_PLOTS`

@@ -2,18 +2,18 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar
+import dataclasses
+import pathlib
+import typing
 
-from spikesorted.utils.utils import load_pipeline_config
-from spikesorted.validation.base_step_validation import _BaseStepArguments
+from spikesorted.utils import utils
+from spikesorted.validation import base_step_validation
 
-if TYPE_CHECKING:
-    from spikesorted.validation.config_validation import Config
+if typing.TYPE_CHECKING:
+    from spikesorted.validation import config_validation
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class BasePipelineStep:
     """The base PipelineStep that defines methods and sets up shared attributes.
 
@@ -32,18 +32,20 @@ class BasePipelineStep:
 
     session_name: str
     shank_id: str
-    config_path: str | Path
-    output_path: str | Path
+    config_path: str | pathlib.Path
+    output_path: str | pathlib.Path
 
-    _step_name: ClassVar[str]
+    _step_name: typing.ClassVar[str]
 
-    _highpass_freq_min: ClassVar[float] = 300
+    _highpass_freq_min: typing.ClassVar[float] = 300
 
-    _config: Config = field(init=False, repr=False, compare=False)
+    _config: config_validation.Config = dataclasses.field(
+        init=False, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         """Validate all attributes and store loaded / computed attributes."""
-        _BaseStepArguments.model_validate(
+        base_step_validation._BaseStepArguments.model_validate(
             {
                 "session_name": self.session_name,
                 "shank_id": self.shank_id,
@@ -51,18 +53,18 @@ class BasePipelineStep:
                 "output_path": self.output_path,
             }
         )
-        loaded_config = load_pipeline_config(self.config_path)
+        loaded_config = utils.load_pipeline_config(self.config_path)
         object.__setattr__(self, "_config", loaded_config)
 
     @property
-    def config(self) -> Config:
+    def config(self) -> config_validation.Config:
         """Return the dictionary loaded at construction, without rereading disk."""
         return self._config
 
     @classmethod
     def get_output_filepaths(
-        cls, output_path: str | Path, session_name: str, shank_id: str
-    ) -> list[Path]:
+        cls, output_path: str | pathlib.Path, session_name: str, shank_id: str
+    ) -> list[pathlib.Path]:
         """Return the output paths this step writes for a session shank.
 
         Parameters

@@ -2,28 +2,23 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar
+import dataclasses
+import pathlib
+import typing
 
 import spikeinterface as si
 import spikeinterface.qualitycontrol as sqc
 
-from spikesorted.steps.bad_channel_detection.utils import (
-    get_bad_channel_input_paths,
-    remove_bad_channels,
-)
-from spikesorted.steps.base import BasePipelineStep
-from spikesorted.steps.input_data_step import InputDataStep
-from spikesorted.utils.output_paths import get_step_output_folder_path
-from spikesorted.utils.utils import message_user
+from spikesorted.steps import base, input_data_step
+from spikesorted.steps.bad_channel_detection import utils as bad_channel_utils
+from spikesorted.utils import output_paths, utils
 
-if TYPE_CHECKING:
-    from spikesorted.validation.config_validation import Config
+if typing.TYPE_CHECKING:
+    from spikesorted.validation import config_validation
 
 
-@dataclass(frozen=True)
-class RawDataQualityMetricsStep(BasePipelineStep):
+@dataclasses.dataclass(frozen=True)
+class RawDataQualityMetricsStep(base.BasePipelineStep):
     """Compute and save raw-data quality metrics for one session and shank.
 
     The ``run()`` method wraps SpikeInterface's ``raw_data_quality_metrics()``,
@@ -67,12 +62,12 @@ class RawDataQualityMetricsStep(BasePipelineStep):
 
     session_names: tuple[str, ...] = ()
 
-    _step_name: ClassVar[str] = "raw_data_quality_metrics"
+    _step_name: typing.ClassVar[str] = "raw_data_quality_metrics"
 
     @classmethod
     def get_output_filepaths(
-        cls, output_path: str | Path, session_name: str, shank_id: str
-    ) -> list[Path]:
+        cls, output_path: str | pathlib.Path, session_name: str, shank_id: str
+    ) -> list[pathlib.Path]:
         """Return the quality plot and raw and preprocessed AP summary CSVs.
 
         Parameters
@@ -90,7 +85,7 @@ class RawDataQualityMetricsStep(BasePipelineStep):
             The segment-zero PNG, raw AP CSV and preprocessed AP CSV.
             Input data requires single-segment recordings.
         """
-        shank_path = get_step_output_folder_path(
+        shank_path = output_paths.get_step_output_folder_path(
             output_path, cls._step_name, session_name, shank_id
         )
         return [
@@ -102,11 +97,11 @@ class RawDataQualityMetricsStep(BasePipelineStep):
     @classmethod
     def get_input_paths(
         cls,
-        output_path: str | Path,
-        config: Config,
+        output_path: str | pathlib.Path,
+        config: config_validation.Config,
         session_name: str,
         shank_id: str,
-    ) -> list[Path]:
+    ) -> list[pathlib.Path]:
         """Return the paths this step waits for, for a session shank.
 
         Parameters
@@ -128,12 +123,14 @@ class RawDataQualityMetricsStep(BasePipelineStep):
             the shank's union CSV and session metadata with ``combine_sessions``,
             otherwise the session shank's bad-channel detection CSV.
         """
-        input_paths = InputDataStep.get_output_filepaths(
+        input_paths = input_data_step.InputDataStep.get_output_filepaths(
             output_path, session_name, shank_id
         )
 
         input_paths.extend(
-            get_bad_channel_input_paths(output_path, config, session_name, shank_id)
+            bad_channel_utils.get_bad_channel_input_paths(
+                output_path, config, session_name, shank_id
+            )
         )
         return input_paths
 
@@ -154,21 +151,21 @@ class RawDataQualityMetricsStep(BasePipelineStep):
         )[0].parent
 
         shank_id_message = f", shank {self.shank_id}" if self.shank_id else ""
-        message_user(
+        utils.message_user(
             f"Running raw-data quality metrics for session {self.session_name}"
             + shank_id_message,
             verbose,
         )
 
         shank_recording = si.load(
-            InputDataStep.get_output_filepaths(
+            input_data_step.InputDataStep.get_output_filepaths(
                 self.output_path, self.session_name, self.shank_id
             )[0]
         )
 
-        shank_recording = remove_bad_channels(
+        shank_recording = bad_channel_utils.remove_bad_channels(
             shank_recording,
-            get_bad_channel_input_paths(
+            bad_channel_utils.get_bad_channel_input_paths(
                 self.output_path, self.config, self.session_name, self.shank_id
             ),
             self.session_names,
@@ -178,7 +175,7 @@ class RawDataQualityMetricsStep(BasePipelineStep):
             shank_recording, folder=shank_path, verbose=verbose, **metrics_kwargs
         )
 
-        message_user(
+        utils.message_user(
             f"Raw-data quality metrics saved to: {shank_path}",
             verbose,
         )

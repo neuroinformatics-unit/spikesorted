@@ -2,25 +2,24 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar
+import dataclasses
+import pathlib
+import typing
+import warnings
 
 import spikeinterface as si
 import spikeinterface.sorters as ss
 
-from spikesorted.steps.base import BasePipelineStep
-from spikesorted.steps.combine_sessions_step import CombineSessionsStep
-from spikesorted.steps.preprocessing_step import PreprocessingStep
-from spikesorted.steps.sorting.sorter_installation import register_installed_kilosort
-from spikesorted.utils.output_paths import get_step_output_folder_path
+from spikesorted.steps import base, combine_sessions_step, preprocessing_step
+from spikesorted.steps.sorting import sorter_installation
+from spikesorted.utils import output_paths
 
-if TYPE_CHECKING:
-    from spikesorted.validation.config_validation import Config
+if typing.TYPE_CHECKING:
+    from spikesorted.validation import config_validation
 
 
-@dataclass(frozen=True)
-class SortingStep(BasePipelineStep):
+@dataclasses.dataclass(frozen=True)
+class SortingStep(base.BasePipelineStep):
     """Sort one preprocessed recording with the configured sorter.
 
     The ``run()`` method wraps SpikeInterface's ``run_sorter()``. Without
@@ -59,12 +58,12 @@ class SortingStep(BasePipelineStep):
     ... ).run()
     """
 
-    _step_name: ClassVar[str] = "sorting"
+    _step_name: typing.ClassVar[str] = "sorting"
 
     @classmethod
     def get_output_filepaths(
-        cls, output_path: str | Path, session_name: str, shank_id: str
-    ) -> list[Path]:
+        cls, output_path: str | pathlib.Path, session_name: str, shank_id: str
+    ) -> list[pathlib.Path]:
         """Return the output paths this step writes for a session shank.
 
         Parameters
@@ -82,7 +81,7 @@ class SortingStep(BasePipelineStep):
             A list containing the session shank's folder for this step.
         """
         return [
-            get_step_output_folder_path(
+            output_paths.get_step_output_folder_path(
                 output_path, cls._step_name, session_name, shank_id
             )
         ]
@@ -90,11 +89,11 @@ class SortingStep(BasePipelineStep):
     @classmethod
     def get_input_paths(
         cls,
-        output_path: str | Path,
-        config: Config,
+        output_path: str | pathlib.Path,
+        config: config_validation.Config,
         session_name: str,
         shank_id: str,
-    ) -> list[Path]:
+    ) -> list[pathlib.Path]:
         """Return the folder this step waits for, for a session shank.
 
         Parameters
@@ -116,10 +115,14 @@ class SortingStep(BasePipelineStep):
             folder.
         """
         if "combine_sessions" in config:
-            return [CombineSessionsStep.get_output_filepaths(output_path, shank_id)[0]]
+            return [
+                combine_sessions_step.CombineSessionsStep.get_output_filepaths(
+                    output_path, shank_id
+                )[0]
+            ]
         else:
             return [
-                PreprocessingStep.get_output_filepaths(
+                preprocessing_step.PreprocessingStep.get_output_filepaths(
                     output_path, session_name, shank_id
                 )[0]
             ]
@@ -153,14 +156,28 @@ class SortingStep(BasePipelineStep):
         )
 
     def perform_checks(self) -> None:
-        """Check preprocessing compatibility and register MATLAB Kilosort."""
+        """Check preprocessing and the selected sorter's runtime requirements."""
         super().perform_checks()
 
         self._check_preprocessing_config()
 
         sorter_name = self.config["sorting"]["sorter"]
-        if sorter_name in ("kilosort2_5", "kilosort3"):
-            register_installed_kilosort(sorter_name)
+        if sorter_name == "kilosort2_5":
+            sorter_installation.register_installed_kilosort("kilosort2_5")
+        elif sorter_name == "kilosort3":
+            sorter_installation.register_installed_kilosort("kilosort3")
+        elif sorter_name == "kilosort4":
+            import torch
+
+            if torch.cuda.is_available():
+                print("Kilosort4 will run on the GPU.", flush=True)
+            else:
+                warnings.warn(
+                    "No GPU is available to PyTorch, so Kilosort4 will run on "
+                    "the CPU, which is much slower. Check that the job was "
+                    "given a GPU and that PyTorch is installed with CUDA support.",
+                    stacklevel=2,
+                )
 
     def _check_preprocessing_config(self) -> None:
         """Check for duplicated preprocessing between the pipeline and sorter."""

@@ -1,14 +1,14 @@
 """Validate combine sessions configuration."""
 
-from typing import Literal, NotRequired
+import typing
 
-from pydantic import ConfigDict, with_config
-from typing_extensions import TypedDict
+import pydantic
+import typing_extensions
 
 
-@with_config(ConfigDict(extra="forbid", strict=True))
-class CombineSessionsConfig(TypedDict):
+@pydantic.with_config(pydantic.ConfigDict(extra="forbid", strict=True))
+class CombineSessionsConfig(typing_extensions.TypedDict):
     """Concatenate sessions, optionally saving the combined recording."""
 
-    method: Literal["concatenate"]
-    save_preprocessed_copy: NotRequired[bool]
+    method: typing.Literal["concatenate"]
+    save_preprocessed_copy: typing.NotRequired[bool]

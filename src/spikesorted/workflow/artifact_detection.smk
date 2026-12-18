@@ -13,7 +13,7 @@ def get_artifact_detection_targets():
 
     if "artifact_detection" in PIPELINE_CONFIG:
         for session_shank in SESSION_SHANK_NAMES:
-            for output_filepath in ArtifactDetectionStep.get_output_filepaths(
+            for output_filepath in artifact_detection_step.ArtifactDetectionStep.get_output_filepaths(
                 OUTPUT_PATH, session_shank["session"], session_shank["shank"]
             ):
                 target_paths.append(output_filepath.as_posix())
@@ -36,7 +36,7 @@ def get_artifact_detection_input_paths(wildcards):
         the config includes ``bad_channel_detection``.
     """
     input_paths = []
-    for input_path in ArtifactDetectionStep.get_input_paths(
+    for input_path in artifact_detection_step.ArtifactDetectionStep.get_input_paths(
         OUTPUT_PATH, PIPELINE_CONFIG, wildcards.session_name, wildcards.shank_id
     ):
         input_paths.append(input_path.as_posix())
@@ -50,7 +50,7 @@ if "artifact_detection" in PIPELINE_CONFIG:
         input:
             get_artifact_detection_input_paths,
         output:
-            ArtifactDetectionStep.get_output_filepaths(
+            artifact_detection_step.ArtifactDetectionStep.get_output_filepaths(
                 OUTPUT_PATH, "{session_name}", "{shank_id}"
             ),
         params:
@@ -59,7 +59,7 @@ if "artifact_detection" in PIPELINE_CONFIG:
         run:
             si.set_global_job_kwargs(n_jobs=resources.get("cpus_per_task", threads))
 
-            ArtifactDetectionStep(
+            artifact_detection_step.ArtifactDetectionStep(
                 session_name=wildcards.session_name,
                 session_names=SESSION_NAMES,
                 shank_id=wildcards.shank_id,

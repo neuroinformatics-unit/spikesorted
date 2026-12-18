@@ -12,7 +12,7 @@ def get_preprocessing_targets():
     target_paths = []
 
     for session_shank in SESSION_SHANK_NAMES:
-        for output_filepath in PreprocessingStep.get_output_filepaths(
+        for output_filepath in preprocessing_step.PreprocessingStep.get_output_filepaths(
             OUTPUT_PATH, session_shank["session"], session_shank["shank"]
         ):
             target_paths.append(output_filepath.as_posix())
@@ -36,7 +36,7 @@ def get_preprocessing_input_paths(wildcards):
         input data files.
     """
     input_paths = []
-    for input_path in PreprocessingStep.get_input_paths(
+    for input_path in preprocessing_step.PreprocessingStep.get_input_paths(
         OUTPUT_PATH, PIPELINE_CONFIG, wildcards.session_name, wildcards.shank_id
     ):
         input_paths.append(input_path.as_posix())
@@ -48,7 +48,7 @@ rule preprocessing:
         get_preprocessing_input_paths,
     output:
         directory(
-            PreprocessingStep.get_output_filepaths(
+            preprocessing_step.PreprocessingStep.get_output_filepaths(
                 OUTPUT_PATH, "{session_name}", "{shank_id}"
             )
         ),
@@ -59,7 +59,7 @@ rule preprocessing:
     run:
         si.set_global_job_kwargs(n_jobs=resources.get("cpus_per_task", threads))
 
-        PreprocessingStep(
+        preprocessing_step.PreprocessingStep(
             session_name=wildcards.session_name,
             session_names=SESSION_NAMES,
             shank_id=wildcards.shank_id,

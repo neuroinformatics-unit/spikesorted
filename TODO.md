@@ -36,3 +36,6 @@
   from_metadata` by resolving the threshold from recording/probe metadata before
   calling SpikeInterface. Until implemented, users must supply a numeric
   threshold in microvolts.
+- Add a test that compares `PIPELINE_STEP_NAMES` in `rule_name_validation.py`
+  with the rule names declared in `src/spikesorted/workflow/*.smk` and flags
+  missing, extra or duplicate names.

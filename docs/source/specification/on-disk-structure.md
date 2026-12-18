@@ -35,8 +35,9 @@ sub-001/
 │   └── ephys/
 │       ├── shank-0/
 │       │   ├── bad_channel_detection/
-│       │   │   ├── bad_channel_ids.csv
-│       │   │   └── bad_channel_labels.csv
+│       │   │   ├── bad_channels.csv
+│       │   │   ├── all_channels.csv
+│       │   │   └── bad_channels.png
 │       │   └── artifact_detection/
 │       │       ├── event_periods.csv
 │       │       └── artifact_detection_plots/
@@ -56,7 +57,7 @@ sub-001/
 
 ## Files within a step
 
-Bad-channel detection writes `bad_channel_ids.csv` and `bad_channel_labels.csv`.
+Bad-channel detection writes `bad_channels.csv`, `all_channels.csv` and `bad_channels.png`.
 Artifact detection writes `event_periods.csv`; when artifacts are found, it also
 writes `artifact_detection_plots/artifact_periods.png`.
 
@@ -66,7 +67,7 @@ including planned outputs for later steps.
 ## Bad-channel unions
 
 When bad channels are combined across sessions, each shank's union folder contains
-`bad_channel_ids.csv` and `sessions.yaml` recording its contributing sessions,
+`bad_channels.csv` and `sessions.yaml` recording its contributing sessions,
 at `bad-channels-union/shank-<id>/` below `output_path`.
 
 Local runs and SLURM coordinators use the same layout.
