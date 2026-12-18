@@ -25,7 +25,6 @@ concatenated_rec.dump_to_json(concatenated_rec_path)
 
 # This guard is for multiprocessing on windows
 if __name__ == "__main__":
-
     spikesorted.run_spikesorted(
         recordings=concatenated_rec_path,
         config_path=config_path,
