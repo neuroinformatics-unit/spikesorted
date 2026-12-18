@@ -20,13 +20,53 @@ def get_sorter_installation_path(
     return pathlib.Path.home() / ".spikesorted" / "sorters" / sorter_name
 
 
+def _find_matlab() -> str:
+    """Find MATLAB, trying the cluster module on Linux when needed."""
+    matlab = shutil.which("matlab")
+    if matlab:
+        return matlab
+
+    if sys.platform == "linux" and shutil.which("bash"):
+        print("MATLAB not found on PATH. Trying `module load matlab`...", flush=True)
+        # A login shell initialises modules but may replace the virtualenv PATH.
+        result = subprocess.run(
+            [
+                "bash",
+                "-lc",
+                'export PATH="$1"; env -0 && printf "\\0" && '
+                "module load matlab >&2 && command -v matlab >/dev/null && env -0",
+                "spikesorted",
+                os.environ["PATH"],
+            ],
+            stdout=subprocess.PIPE,
+            check=False,
+        )
+        if result.returncode == 0:
+            # Only propagate changes made by the module, not login shell settings.
+            before, after = result.stdout.split(b"\0\0", 1)
+            original = set(before.split(b"\0"))
+            for entry in after.rstrip(b"\0").split(b"\0"):
+                if entry not in original:
+                    key, value = entry.split(b"=", 1)
+                    os.environ[os.fsdecode(key)] = os.fsdecode(value)
+            matlab = shutil.which("matlab")
+            if matlab:
+                return matlab
+
+    raise FileNotFoundError(
+        "MATLAB is not installed or is not available on PATH. "
+        "If your cluster uses environment modules, check `module avail matlab` "
+        "and load the appropriate version before starting SpikeSorted."
+    )
+
+
 def install_kilosort(
     sorter_name: typing.Literal["kilosort2_5", "kilosort3"],
 ) -> pathlib.Path:
     """Download a pinned commit, build its MEX files, and register its path.
 
-    MATLAB must be on PATH. MATLAB needs a configured CUDA/C++ compiler
-    and the toolboxes required by Kilosort. Incomplete installations are retried
+    MATLAB needs a configured CUDA/C++ compiler and the toolboxes required
+    by Kilosort. Incomplete installations are retried
     in the same folder. Registration applies to this process and its subprocesses.
     """
     # Latest MouseLand/Kilosort branch commits retrieved on 2026-11-19.
@@ -37,14 +77,7 @@ def install_kilosort(
     commit = commits[sorter_name]
     display_name = _KILOSORT_NAMES[sorter_name]
 
-    matlab = shutil.which("matlab")
-    if matlab is None:
-        raise FileNotFoundError(
-            f"Cannot install {sorter_name}. "
-            "MATLAB is not installed or is not available on PATH."
-        )
-
-    matlab_command = [matlab]
+    matlab_command = [_find_matlab()]
     if sys.platform == "win32":
         matlab_command.append("-wait")
 
@@ -150,6 +183,8 @@ def register_installed_kilosort(
     sorter_name
         The MATLAB Kilosort version to register.
     """
+    if sys.platform == "linux":
+        _find_matlab()
     if _register_kilosort_from_environment(sorter_name):
         return
 
