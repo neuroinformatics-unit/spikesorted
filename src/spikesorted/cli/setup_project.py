@@ -114,18 +114,33 @@ def _copy_default_configs(
     )
     setup_options = setup_parser.parse_args(setup_arguments)
 
-    project_path = pathlib.Path.cwd()
+    return copy_default_configs(
+        project_path=None,
+        slurm_config_name=slurm_config_name if setup_options.slurm else None,
+        overwrite=setup_options.overwrite,
+    )
+
+
+def copy_default_configs(
+    project_path: str | pathlib.Path | None,
+    slurm_config_name: str | None,
+    overwrite: bool,
+) -> int:
+    """Copy the selected defaults for both CLI and Python project setup."""
+    project_path = (
+        pathlib.Path.cwd() if project_path is None else pathlib.Path(project_path)
+    )
     default_config_paths = [DEFAULT_CONFIGS_PATH / DEFAULT_PIPELINE_CONFIG_NAME]
-    if setup_options.slurm:
+    if slurm_config_name is not None:
         default_config_paths.append(DEFAULT_CONFIGS_PATH / slurm_config_name)
 
     for default_config_path in default_config_paths:
         project_config_path = project_path / default_config_path.name
 
-        if project_config_path.exists() and not setup_options.overwrite:
+        if project_config_path.exists() and not overwrite:
             warnings.warn(
                 f"{default_config_path.name} already exists in {project_path} "
-                "and was not copied. Pass --overwrite to replace it.",
+                "and was not copied. Use --overwrite or overwrite=True to replace it.",
                 stacklevel=2,
             )
             continue

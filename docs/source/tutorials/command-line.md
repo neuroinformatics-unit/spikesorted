@@ -1,64 +1,61 @@
-# Run spikesorted through the command line
+# Command line
 
-Spikesorted can be run using the command line interface through 
-your system terminal. This is particularly useful when working on an HPC cluster.
-
-Alternativey, spikesorted can be run directly in Python.
+Run `spikesorted` from your terminal, either locally or on a Slurm cluster.
+You can also use the [Python API](python-api.md).
 
 ## Prepare a project
 
-Each `spikesorted` run processes a single subject (with, optionally, multiple sessions)
-through the pipeline.
+Each run processes one subject. You can include one or more recording
+sessions in the same run.
 
-`spikesorted` requires:
+- **Recording sessions** (`--sessions`): one path per session, in the order you want to process them.
+- **Output folder** (`--output-path`): where to save results for this subject.
+- **Pipeline config** (`--config-path`): a YAML file that specifies the steps and sorter.
+- **Slurm profile** (`--slurm`): a YAML file that sets cluster resources for Slurm runs only.
 
-- the paths to your recoridng sessions (`--sessions`)
-- The path to a pipeline configuration file ("--config-path")
-- an output folder path (`--output-path`),
-- The path to a pipeline config ("--config-path")
-- for Slurm runs, the path to a Slurm configuration file (`--slurm`)
+With absolute paths, you can run the pipeline locally from any directory.
 
-For example, to run the full pipeline locally:
-
-```
+```bash
 spikesorted \
---sessions /ceph/my-lab/project/my-project/rawdata/sub-001/ses-001 \
-/ceph/my-lab/project/my-project/rawdata/sub-001/ses-002 \
---output-path /ceph/project/my-project/derivatives/sub-001 \
---config-path /ceph/project/my-project/np-standard-kilosort4.yaml \
---slurm
+    --sessions /ceph/project/my-project/rawdata/sub-001/ses-001/ephys \
+               /ceph/project/my-project/rawdata/sub-001/ses-002/ephys \
+    --output-path /ceph/project/my-project/derivatives/sub-001 \
+    --config-path /ceph/project/my-project/np-standard-kilosort4.yaml
 ```
 
-This is quite verbose, and so a convenient
-way to work is to run commands from your project root.
+This command is quite verbose. A convenient way to keep commands shorter
+is to run them from your project root.
 
-This allows using paths relavtive to the current directory,
-and `spikesorted` will automatically find config and slurm files
-in the current working directory, allowing you to skip these commands.
+You can then use paths relative to the current directory, and `spikesorted`
+will automatically find the pipeline config and Slurm profile there.
 
-For example:
+For example, in a project like this:
 
 ```text
 my-project/
 └── rawdata/
     └── sub-001/
-        ├── ses-001/
-        └── ses-002/
+        ├── ses-001/ephys/
+        └── ses-002/ephys/
 ```
 
-Change into that folder, e.g.
+Change into the project root, `my-project/`.
 
 ```bash
 cd /ceph/project/my-project
 ```
 
-To get started at SWC, copy the supplied configs into your project:
+Run `spikesorted setup-project` to copy the default pipeline config.
+Add `--slurm` to also copy the default Slurm profile.
+
+At SWC, use the following command to copy both the pipeline config and
+the SWC Slurm profile.
 
 ```bash
 spikesorted setup-project-swc --slurm
 ```
 
-Your project will then look like this:
+You can now edit the two YAML files to suit your recordings and cluster resources.
 
 ```text
 my-project/
@@ -66,54 +63,44 @@ my-project/
 ├── default-slurm-swc.yaml
 └── rawdata/
     └── sub-001/
-        ├── ses-001/
-        └── ses-002/
+        ├── ses-001/ephys/
+        └── ses-002/ephys/
 ```
 
-You may edit these files for your recordings, sorter and cluster resources.
-The `-swc` suffix to the `setup-project` command includes a Slurm profile
-tailored for the SWC cluster.
+```{admonition} Automatic config discovery
+:class: note
 
-To run locally, the command is then simply:
+`spikesorted` will automatically find your pipeline config and, with `--slurm`,
+your Slurm profile if there’s only one of each in the current directory.
+```
+
+From the project root, use relative paths to run both sessions on Slurm.
 
 ```bash
 spikesorted \
---sessions rawdata/sub-001/ses-001/ephys/ rawdata/sub-001/ses-002/ephys/
---output-path derivatives/sub-001 \
---slurm
+    --sessions rawdata/sub-001/ses-001/ephys \
+               rawdata/sub-001/ses-002/ephys \
+    --output-path derivatives/sub-001 \
+    --slurm
 ```
 
-## Run with Slurm
+Omit `--slurm` to run locally.
 
-From the project root, use relative paths and discover the configs automatically:
+**Session names**
 
-```bash
-spikesorted \
---sessions rawdata/sub-001/ses-001/ephys/ rawdata/sub-001/ses-002/ephys/
---output-path derivatives/sub-001 \
-```
-
-and adding the `--slurm` tag if you want to run with Slurm.
-
-A Slurm profile in the current folder does not enable Slurm by itself,
-you must still pass `--slurm`.
-
-### Session names
-
-When a path contains a session name starting with `ses-`, that session
-name is used in the output folder. Otherwise, specify a name
+If a path contains exactly one [NeuroBlueprint](https://neuroblueprint.neuroinformatics.dev/latest/specification.html)-formatted session name (`ses-<id>`),
+`spikesorted` uses it to name the output folder for that session.
+Otherwise, specify a name
 explicitly with `NAME=PATH`:
 
 ```bash
 spikesorted \
---sessions my_session_name=/path/to/recording \
---output-path derivatives/sub-001 \
---slurm
+    --sessions my_session_name=/path/to/recording \
+    --output-path derivatives/sub-001 \
+    --slurm
 ```
 
-
-
-
+## Running with Slurm
 
 ### Inspect Slurm progress and logs
 
@@ -121,7 +108,7 @@ When running with Slurm, the pipeline will spawn multiple jobs,
 which can be hard to keep track of. `spikesorted` provides a number of
 convenience commands for checking on your job.
 
-To keep track of the latest run, use:
+To see the progress of the latest run, use:
 
 ```bash
 spikesorted status derivatives/sub-001

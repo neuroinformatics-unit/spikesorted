@@ -19,7 +19,7 @@ preprocessing:
     operator: median
 
 sorting:
-  sorter: kilosort2_5
+  sorter: lupin
 
 postprocessing:
   random_spikes:

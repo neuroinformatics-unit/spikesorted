@@ -209,10 +209,14 @@ def _run_pipeline(arguments: list[str]) -> int:
     if not cli_arguments.dry_run:
         print("Running spikesorted...")
 
-        # Check or install the sorter on this machine, before any job runs.
-        sorter_installation.ensure_sorter_installed(
-            pipeline_config["sorting"]["sorter"]
-        )
+        sorting_index = rules.PIPELINE_STEP_NAMES.index("sorting")
+        if not cli_arguments.until or any(
+            rules.PIPELINE_STEP_NAMES.index(name) >= sorting_index
+            for name in cli_arguments.until
+        ):
+            sorter_installation.ensure_sorter_installed(
+                pipeline_config["sorting"]["sorter"]
+            )
 
     snakemake_command = _build_snakemake_command(
         cli_arguments,

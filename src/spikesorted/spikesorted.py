@@ -148,6 +148,80 @@ def run_spikesorted(
     return cli.main(arguments)
 
 
+def setup_project(
+    project_path: str | pathlib.Path | None = None,
+    *,
+    slurm: bool = False,
+    overwrite: bool = False,
+) -> int:
+    """Copy the default pipeline config into a project folder.
+
+    Parameters
+    ----------
+    project_path
+        Existing project folder. Defaults to the current working directory.
+    slurm
+        Also copy the general Slurm profile.
+    overwrite
+        Replace existing config files. By default, keep local edits.
+
+    Returns
+    -------
+    exit_code
+        Zero when setup completes.
+
+    Examples
+    --------
+    >>> import spikesorted
+
+    >>> spikesorted.setup_project(project_path="/path/to/my-project")
+    """
+    from spikesorted.cli import setup_project as project_setup
+
+    return project_setup.copy_default_configs(
+        project_path,
+        project_setup.DEFAULT_SLURM_CONFIG_NAME if slurm else None,
+        overwrite,
+    )
+
+
+def setup_project_swc(
+    project_path: str | pathlib.Path | None = None,
+    *,
+    slurm: bool = False,
+    overwrite: bool = False,
+) -> int:
+    """Copy the default pipeline config and optionally the SWC Slurm profile.
+
+    Parameters
+    ----------
+    project_path
+        Existing project folder. Defaults to the current working directory.
+    slurm
+        Also copy the SWC Slurm profile.
+    overwrite
+        Replace existing config files. By default, keep local edits.
+
+    Returns
+    -------
+    exit_code
+        Zero when setup completes.
+
+    Examples
+    --------
+    >>> import spikesorted
+
+    >>> spikesorted.setup_project_swc(project_path="/ceph/my-project", slurm=True)
+    """
+    from spikesorted.cli import setup_project as project_setup
+
+    return project_setup.copy_default_configs(
+        project_path,
+        project_setup.DEFAULT_SWC_SLURM_CONFIG_NAME if slurm else None,
+        overwrite,
+    )
+
+
 def status(output_path: str | pathlib.Path) -> int:
     """Print the status of the latest pipeline run in a subject output folder.
 

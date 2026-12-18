@@ -1,102 +1,143 @@
-# Run spikesorted through the Python API
+# Python API
 
-`spikesorted` can be run directly in Python (as well as 
-through the [command line]().
+You can use the Python API to run the full pipeline, submit Slurm jobs
+and check their progress. You can also run `spikesorted` from the
+[command line](command-line.md).
 
-You can use it to run the full pipeline, dispatch SLURM jobs and
-check the pipeline progress.
+When running in Python, you can use [SpikeInterface](https://spikeinterface.readthedocs.io/)
+to prepare recordings before passing them to `spikesorted`. For example,
+you can concatenate individual runs, visualise your recording or attach
+a custom probe.
 
-A benefit of working directly in Python is `SpikeInterface` recordings
-can be edited before passing them to the `spikesorted` pipeline..
-For example, you may want to concatente indivudal runs, or visualise
-and attach a custom probe.
+## Set up a project
 
-## Use the Python API to run a recording on disk
-
-To run the pipeline through the Python API, you can pass the
-path to your recording(s), the pipeline config file and
-the output path
-
-When the NeuroBlueprint-formatted `ses-<id>` is used in the
-path, the output session name will be automatically inferred.
-Otherwise, pass the recording path along with the output session
-name as a tuple e.g. `recordings=(path, "my-session-name")`.
+Pass the path to your existing project folder to copy the default pipeline config.
 
 ```python
-import pathlib
 import spikesorted
 
-if __name__ == "__main__":
-    exit_code = spikesorted.run_spikesorted(
-        recordings="my-project/data/sub-001/ses-001/ephys",
-        config_path="my-project/np-standard-kilosort4.yaml",
-        output_path="my-project/data/derivatives/sub-001",
-        n_jobs_local=4,
-    )
+spikesorted.setup_project(project_path="/path/to/my-project")
 ```
 
-## Work with a SpikeInterface recording and pass it to `spikesorted`
+Add `slurm=True` to also copy the default Slurm profile. At SWC, use
+the following instead.
 
-Often, you may want to work with the recordings before passing them
-to the `spikesorted` pipeline. 
+```python
+spikesorted.setup_project_swc(
+    project_path="/ceph/project/my-project",
+    slurm=True,
+)
+```
 
-To do this, you can load and work with SpikeInterface recordings in the usual way.
-Once you are finished, you simply need to write the spikeinterface recording
-metadata to disk, and pass this to `spikesorted` (writing only the metadata
-is fast and takes minimal space on disk).
+If you omit `project_path`, setup uses the current working directory.
+You can edit the YAML files freely. Setup keeps existing files by default.
+
+You can also [set up your project from the command line](command-line.md#prepare-a-project).
+
+## Run recordings from disk
+
+For a recording on disk, supply these arguments to `spikesorted.run_spikesorted`.
+
+- **Recording** (`recordings`): the path to your recording, or a list of paths for multiple sessions.
+- **Pipeline config** (`config_path`): the YAML file that specifies the steps and sorter.
+- **Output folder** (`output_path`): where to save results for this subject.
+
+If a path contains exactly one [NeuroBlueprint](https://neuroblueprint.neuroinformatics.dev/latest/specification.html)-formatted session name (`ses-<id>`),
+`spikesorted` uses it to name the output folder for that session.
+
+Otherwise, pass a list of `(path, session_name)` pairs.
+
+For a single recording,
+use `recordings=[(path, "my-session-name")]`.
+
+```python
+import spikesorted
+
+exit_code = spikesorted.run_spikesorted(
+    recordings="/path/to/my-project/rawdata/sub-001/ses-001/ephys",
+    config_path="/path/to/my-project/np-standard-kilosort4.yaml",
+    output_path="/path/to/my-project/derivatives/sub-001",
+    n_jobs_local=4,
+)
+```
+
+:::{warning}
+When running on Windows with multiple jobs, place the `run_spikesorted` call inside:
+
+```python
+if __name__ == "__main__":
+    spikesorted.run_spikesorted(...)
+```
+:::
+
+## Prepare recordings with SpikeInterface
+
+If a session spans several runs, you can concatenate them in SpikeInterface
+and pass the recording metadata to `spikesorted`.
+
+This example joins two SpikeGLX runs and saves the metadata to a small JSON
+file. The raw data stays in place, so the pipeline still needs access to
+the original files.
 
 ```python
 import pathlib
+
 import spikeinterface as si
 import spikeinterface.extractors as se
 import spikesorted
 
-session_path = pathlib.Path("/data/sub-001/ses-001")
+project_path = pathlib.Path("/path/to/my-project")
+session_path = project_path / "rawdata/sub-001/ses-001"
 
 run_1 = se.read_spikeglx(session_path / "ephys" / "run1", stream_name="imec0.ap")
 run_2 = se.read_spikeglx(session_path / "ephys" / "run2", stream_name="imec0.ap")
 
-recording = si.concatenate_recordings([run_1, run_2])
+concat_recording = si.concatenate_recordings([run_1, run_2])
 
 metadata_path = session_path / "concatenated-recording.json"
-recording.dump_to_json(metadata_path, include_properties=True)
+concat_recording.dump_to_json(metadata_path, include_properties=True)
 
-if __name__ == "__main__":
-    exit_code = spikesorted.run_spikesorted(
-        recordings=[(metadata_path, "ses-001")],
-        config_path="np-standard-kilosort4.yaml",
-        output_path="/data/derivatives/sub-001",
-    )
+exit_code = spikesorted.run_spikesorted(
+    recordings=[(metadata_path, "ses-001")],
+    config_path=project_path / "np-standard-kilosort4.yaml",
+    output_path=project_path / "derivatives/sub-001",
+)
 ```
 
+## Run with Slurm
 
-## Running SLURM and checking jobs through the Python API
-
-The Python API can also be used to start and track SLURM jobs.
-
-To run with SLURM, pass a SLURM-file configuration to `run_spikesorted`.
+To run on Slurm, pass the path to your Slurm profile using the `slurm`
+argument. This example uses the SWC profile.
 
 ```python
 import pathlib
+
 import spikesorted
 
-output_path = pathlib.Path("/ceph/project/derivatives/sub-001")
+project_path = pathlib.Path("/ceph/project/my-project")
+output_path = project_path / "derivatives/sub-001"
 
-if __name__ == "__main__":
-    exit_code = spikesorted.run_spikesorted(
-        recordings=[("/ceph/project/rawdata/sub-001/ses-001/ephys", "ses-001")],
-        config_path="np-standard-kilosort4.yaml",
-        output_path=output_path,
-        slurm="default-slurm-swc.yaml",
-    )
+exit_code = spikesorted.run_spikesorted(
+    recordings=project_path / "rawdata/sub-001/ses-001/ephys",
+    config_path=project_path / "np-standard-kilosort4.yaml",
+    output_path=output_path,
+    slurm=project_path / "default-slurm-swc.yaml",
+)
 ```
 
-You can then use the status and checking functions to track the progress of the runs.
+## Inspect Slurm progress and logs
+
+To check progress while the pipeline runs, open a second Python session.
+Use `status()` to find job IDs and `show_last_run()` to inspect a step’s logs.
+
+For an individual Slurm job, use `show_log()` to read the log or `show_error()`
+to extract the error if the job failed. These functions mirror the
+[CLI commands](command-line.md#inspect-slurm-progress-and-logs) `show-log` and `show-error`.
 
 ```python
 import spikesorted
 
-output_path = "/ceph/project/derivatives/sub-001"
+output_path = "/ceph/project/my-project/derivatives/sub-001"
 
 spikesorted.status(output_path)
 spikesorted.show_last_run("sorting", output_path=output_path)
