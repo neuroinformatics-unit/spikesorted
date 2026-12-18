@@ -21,43 +21,16 @@ def get_sorter_installation_path(
 
 
 def _find_matlab() -> str:
-    """Find MATLAB, trying the cluster module on Linux when needed."""
+    """Find MATLAB on PATH."""
     matlab = shutil.which("matlab")
-    if matlab:
-        return matlab
-
-    if sys.platform == "linux" and shutil.which("bash"):
-        print("MATLAB not found on PATH. Trying `module load matlab`...", flush=True)
-        # A login shell initialises modules but may replace the virtualenv PATH.
-        result = subprocess.run(
-            [
-                "bash",
-                "-lc",
-                'export PATH="$1"; env -0 && printf "\\0" && '
-                "module load matlab >&2 && command -v matlab >/dev/null && env -0",
-                "spikesorted",
-                os.environ["PATH"],
-            ],
-            stdout=subprocess.PIPE,
-            check=False,
+    if matlab is None:
+        raise FileNotFoundError(
+            "MATLAB was not found on PATH. "
+            "If running on an HPC cluster, try running "
+            "`module load matlab` before starting spikesorted."
         )
-        if result.returncode == 0:
-            # Only propagate changes made by the module, not login shell settings.
-            before, after = result.stdout.split(b"\0\0", 1)
-            original = set(before.split(b"\0"))
-            for entry in after.rstrip(b"\0").split(b"\0"):
-                if entry not in original:
-                    key, value = entry.split(b"=", 1)
-                    os.environ[os.fsdecode(key)] = os.fsdecode(value)
-            matlab = shutil.which("matlab")
-            if matlab:
-                return matlab
 
-    raise FileNotFoundError(
-        "MATLAB is not installed or is not available on PATH. "
-        "If your cluster uses environment modules, check `module avail matlab` "
-        "and load the appropriate version before starting SpikeSorted."
-    )
+    return matlab
 
 
 def install_kilosort(
@@ -108,6 +81,7 @@ def install_kilosort(
     if not _has_kilosort_mex_files(sorter_name, sorter_path):
         raise FileNotFoundError(f"Kilosort MEX build is incomplete at {sorter_path}.")
 
+    (sorter_path / "commit.txt").write_text(f"{commit}\n", encoding="utf-8")
     _set_kilosort_path(sorter_name, sorter_path)
     print(f"{display_name} installed successfully.", flush=True)
 
@@ -260,3 +234,8 @@ def _set_kilosort_path(sorter_name, sorter_path) -> None:
         "kilosort3": ss.Kilosort3Sorter.set_kilosort3_path,
     }[sorter_name]
     set_sorter_path(sorter_path)
+
+    commit_path = sorter_path / "commit.txt"
+    if commit_path.is_file():
+        commit = commit_path.read_text(encoding="utf-8").strip()
+        print(f"{_KILOSORT_NAMES[sorter_name]} commit: {commit}", flush=True)

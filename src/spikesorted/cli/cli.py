@@ -12,11 +12,13 @@ import datetime
 import json
 import os
 import pathlib
-import shlex
 import subprocess
 import sys
 
 from spikesorted.cli import (
+    parse_snakemake_logs,
+    print_step_names,
+    sbatch,
     setup_project,
     show_error,
     show_last_run,
@@ -36,52 +38,13 @@ SLURM_CONFIG_KEYS = (
     "set-threads",
 )
 
-PRINT_STEP_NAMES_NAME = "print-step-names"
-PRINT_STEP_NAMES_HELP = f"""\
-  spikesorted {PRINT_STEP_NAMES_NAME}
-      List the step names --until accepts."""
-
-
-def _print_step_names(print_arguments: list[str]) -> int:
-    """Print the pipeline's step names, in the order the steps run.
-
-    These are the names ``--until`` accepts.
-
-    Parameters
-    ----------
-    print_arguments
-        The command-line arguments after ``print-step-names``.
-
-    Returns
-    -------
-    exit_code
-        Zero once the names are printed.
-
-    Examples
-    --------
-    .. code-block:: console
-
-        spikesorted print-step-names
-    """
-    print_parser = argparse.ArgumentParser(
-        prog=f"spikesorted {PRINT_STEP_NAMES_NAME}",
-        description="Print the pipeline's step names, in the order the steps run.",
-    )
-    print_parser.parse_args(print_arguments)
-
-    for step_name in rules.PIPELINE_STEP_NAMES:
-        print(step_name)
-
-    return 0
-
-
 COMMAND_GROUPS = (
     (
         "other commands",
         (
             (setup_project.NAME, setup_project.HELP, setup_project.run),
             (setup_project.SWC_NAME, setup_project.SWC_HELP, setup_project.run_swc),
-            (PRINT_STEP_NAMES_NAME, PRINT_STEP_NAMES_HELP, _print_step_names),
+            (print_step_names.NAME, print_step_names.HELP, print_step_names.run),
         ),
     ),
     (
@@ -204,7 +167,7 @@ def _run_pipeline(arguments: list[str]) -> int:
     )
     run_folder = output_path / "logs" / run_id
     if cli_arguments.sbatch and slurm_path is not None:
-        return _submit_with_sbatch(arguments, run_folder, slurm_path)
+        return sbatch.submit_coordinator(arguments, run_folder, slurm_path)
 
     if not cli_arguments.dry_run:
         print("Running spikesorted...")
@@ -636,8 +599,6 @@ def _build_snakemake_command(
     snakemake_command
         The command and its arguments.
     """
-    execution_config = _get_execution_config(cli_arguments, slurm_path)
-
     snakemake_command = [
         sys.executable,
         "-m",
@@ -648,7 +609,7 @@ def _build_snakemake_command(
         f"output_path={output_path.as_posix()}",
         f"config_path={config_path.as_posix()}",
         f"sessions={json.dumps(recording_paths)}",
-        *execution_config,
+        *_build_optional_snakemake_config_args(cli_arguments, slurm_path),
         "--directory",
         str(output_path),
         # The default file backend names a metadata file after each output's
@@ -677,41 +638,27 @@ def _build_snakemake_command(
 
 
 def _run_snakemake(snakemake_command: list[str], output_path: pathlib.Path) -> int:
-    """Run Snakemake, removing a leftover lock and retrying when one blocks it.
-
-    A run that is killed leaves the output folder locked, and Snakemake then
-    refuses to start. When the run's log records this, the folder is unlocked
-    and the command is run once more. A lock held by a run that is still
-    active is removed too, so users must not start two runs on one output
-    folder.
-
-    Parameters
-    ----------
-    snakemake_command
-        The Snakemake command and its arguments.
-    output_path
-        The subject folder, absolute.
-
-    Returns
-    -------
-    exit_code
-        Snakemake's exit code, from the second run when the command was
-        retried.
-    """
-    log_folder = output_path / ".snakemake" / "log"
-    previous_logs = set(log_folder.glob("*.snakemake.log"))
+    """Run the workflow and retry once if Snakemake reports a lock error."""
+    previous_logs = parse_snakemake_logs.run_log_paths(output_path)
     exit_code = subprocess.run(snakemake_command, check=False).returncode
     if exit_code == 0:
         return exit_code
 
-    new_logs = set(log_folder.glob("*.snakemake.log")) - previous_logs
-    if len(new_logs) != 1:
+    new_logs = parse_snakemake_logs.run_log_paths(output_path) - previous_logs
+    if not parse_snakemake_logs.has_lock_error(new_logs):
         return exit_code
 
-    with new_logs.pop().open(encoding="utf-8", errors="replace") as log_file:
-        if not any(line.strip() == "LockException:" for line in log_file):
-            return exit_code
+    return _unlock_and_retry_snakemake(snakemake_command, output_path, exit_code)
 
+
+def _unlock_and_retry_snakemake(
+    snakemake_command: list[str], output_path: pathlib.Path, original_exit_code: int
+) -> int:
+    """Unlock the output folder and retry once if unlocking succeeds.
+
+    Snakemake's lock error cannot distinguish an interrupted run from an
+    active one. This can also remove a lock held by another running workflow.
+    """
     message = (
         f"spikesorted caught a LockException for {output_path}.\n"
         "Attempting to unlock the folder and retry the pipeline..."
@@ -723,7 +670,7 @@ def _run_snakemake(snakemake_command: list[str], output_path: pathlib.Path) -> i
     unlock_command = [*snakemake_command, "--unlock"]
     unlock_exit_code = subprocess.run(unlock_command, check=False).returncode
     if unlock_exit_code != 0:
-        return exit_code
+        return original_exit_code
 
     print("Folder unlocked. Retrying the pipeline...", file=sys.stderr, flush=True)
     return subprocess.run(snakemake_command, check=False).returncode
@@ -791,144 +738,31 @@ def _include_raw_data_quality_metrics(
     return until_steps
 
 
-def _get_execution_config(
+def _build_optional_snakemake_config_args(
     cli_arguments: argparse.Namespace, slurm_path: str | None
 ) -> list[str]:
-    """Return the optional ``NAME=VALUE`` entries of the workflow's config.
+    """Translate CLI options into ``key=value`` arguments for Snakemake's ``--config``.
 
-    Parameters
-    ----------
-    cli_arguments
-        The parsed command-line arguments.
-    slurm_path
-        The Slurm config, or None to run locally.
+    The Snakefile reads these values from ``config`` to load the selected stream
+    and probe, set local worker counts and limit input validation to the last
+    requested step. Slurm jobs get their CPU allocation from the profile.
 
-    Returns
-    -------
-    execution_config
-        The stream name and probe file when given, the local worker count
-        for local runs, and the latest ``--until`` step, which limits the
-        recording checks to the steps that will run.
+    For example, ``--until preprocessing`` adds ``last_step=preprocessing`` so
+    input validation skips requirements specific to sorting and later steps.
     """
-    execution_config = []
+    config_args = []
     if cli_arguments.stream_name is not None:
-        execution_config.append(f"stream_name={cli_arguments.stream_name}")
+        config_args.append(f"stream_name={cli_arguments.stream_name}")
     if cli_arguments.probe_path is not None:
         probe_path = cli_arguments.probe_path.absolute()
-        execution_config.append(f"probe_path={probe_path.as_posix()}")
+        config_args.append(f"probe_path={probe_path.as_posix()}")
     if slurm_path is None:
-        execution_config.append(f"n_jobs_local={cli_arguments.n_jobs_local}")
+        config_args.append(f"n_jobs_local={cli_arguments.n_jobs_local}")
 
     if cli_arguments.until:
         last_step_index = max(
             rules.PIPELINE_STEP_NAMES.index(name) for name in cli_arguments.until
         )
-        execution_config.append(
-            f"last_step={rules.PIPELINE_STEP_NAMES[last_step_index]}"
-        )
+        config_args.append(f"last_step={rules.PIPELINE_STEP_NAMES[last_step_index]}")
 
-    return execution_config
-
-
-def _submit_with_sbatch(
-    arguments: list[str], run_folder: pathlib.Path, slurm_path: str
-) -> int:
-    """Submit the spikesorted command as a Slurm batch job.
-
-    The job runs the same command without ``--sbatch``, using this Python
-    environment and starting in the current folder. Its log is written with
-    the logs of the jobs it submits, where ``show-log`` and ``show-error``
-    find it by the job's Slurm ID.
-
-    Parameters
-    ----------
-    arguments
-        The command-line arguments, including ``--sbatch``.
-    run_folder
-        Log folder shared by the coordinator and its jobs.
-    slurm_path
-        The Slurm config, whose default partition and runtime the job
-        requests.
-
-    Returns
-    -------
-    exit_code
-        The exit code of ``sbatch``.
-    """
-    job_arguments = []
-    for argument in arguments:
-        # argparse also accepts abbreviations such as --sb. One left in the
-        # job's command would make the job submit itself again.
-        is_sbatch_flag = len(argument) >= 4 and "--sbatch".startswith(argument)
-        if not is_sbatch_flag:
-            job_arguments.append(argument)
-
-    job_command = shlex.join(
-        [
-            "env",
-            f"SPIKESORTED_RUN_ID={run_folder.name}",
-            sys.executable,
-            "-m",
-            "spikesorted.cli",
-            *job_arguments,
-        ]
-    )
-
-    # Slurm does not create the log's folder, and the job fails without it.
-    coordinator_logs_path = run_folder / "slurm" / "coordinator"
-    coordinator_logs_path.mkdir(parents=True, exist_ok=True)
-
-    sbatch_command = [
-        "sbatch",
-        "--output",
-        str(coordinator_logs_path / "%j.log"),
-        *_get_coordinator_sbatch_options(slurm_path),
-        "--wrap",
-        job_command,
-    ]
-
-    return subprocess.run(sbatch_command, check=False).returncode
-
-
-def _get_coordinator_sbatch_options(slurm_path: str) -> list[str]:
-    """Return the ``sbatch`` options for the coordinator job from a Slurm config.
-
-    The coordinator only submits and watches jobs, so it takes the partition
-    and runtime of the config's ``default-resources`` and not their GPU,
-    CPU or memory requests.
-
-    Parameters
-    ----------
-    slurm_path
-        The Slurm config. Only a YAML file with a ``default-resources``
-        mapping is read, a profile given by name gives no options.
-
-    Returns
-    -------
-    sbatch_options
-        ``--partition`` and ``--time`` with their values, each included
-        only when set in the config.
-    """
-    import yaml
-
-    if not pathlib.Path(slurm_path).is_file():
-        return []
-
-    with pathlib.Path(slurm_path).open(encoding="utf-8") as file:
-        default_resources = yaml.safe_load(file).get("default-resources", {})
-
-    if not isinstance(default_resources, dict):
-        return []
-
-    sbatch_options = []
-
-    if "slurm_partition" in default_resources:
-        slurm_partition = default_resources["slurm_partition"]
-        sbatch_options.extend(["--partition", str(slurm_partition)])
-
-    # Snakemake also accepts a runtime such as "1d", which sbatch does not.
-    runtime_minutes = default_resources.get("runtime")
-    if isinstance(runtime_minutes, int):
-        sbatch_options.extend(["--time", str(runtime_minutes)])
-
-    return sbatch_options
+    return config_args

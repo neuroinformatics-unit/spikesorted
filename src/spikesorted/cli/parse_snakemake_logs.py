@@ -1,5 +1,6 @@
 """Locate Snakemake workflow logs and parse run and job events."""
 
+import collections.abc
 import dataclasses
 import os
 import pathlib
@@ -196,6 +197,21 @@ def _read_job_event(run: RunStatus, stripped_line: str) -> None:
         run.outcome = CANCELLATION_OUTCOME
 
 
+def run_log_paths(output_path: pathlib.Path) -> set[pathlib.Path]:
+    """List the Snakemake logs for one subject output folder."""
+    return set((output_path / ".snakemake" / "log").glob("*.snakemake.log"))
+
+
+def has_lock_error(new_logs: set[pathlib.Path]) -> bool:
+    """Check for a lock error only when one log identifies the failed run."""
+    if len(new_logs) != 1:
+        return False
+
+    (log_path,) = new_logs
+    with log_path.open(encoding="utf-8", errors="replace") as log_file:
+        return any(line.strip() == "LockException:" for line in log_file)
+
+
 def latest_run_log(output_path: pathlib.Path) -> pathlib.Path | None:
     """Find the latest pipeline log in one subject folder.
 
@@ -209,8 +225,29 @@ def latest_run_log(output_path: pathlib.Path) -> pathlib.Path | None:
     log_path
         The newest Snakemake workflow log, or None if no run was found.
     """
-    log_folder = output_path / ".snakemake" / "log"
-    return max(log_folder.glob("*.snakemake.log"), default=None)
+    return max(run_log_paths(output_path), default=None)
+
+
+def find_output_folders(
+    search_path: pathlib.Path, log_folder: str
+) -> collections.abc.Iterator[pathlib.Path]:
+    """Yield folders containing the requested log directory.
+
+    Parameters
+    ----------
+    search_path
+        Subject output folder or a project folder containing subjects.
+    log_folder
+        Directory to look for, either ``logs`` or ``.snakemake``.
+    """
+    for folder, subfolders, _ in os.walk(search_path):
+        if log_folder in subfolders:
+            yield pathlib.Path(folder)
+
+        # Skip log contents and potentially large per-shank outputs.
+        for name in list(subfolders):
+            if name == "logs" or name.startswith((".", "shank-")):
+                subfolders.remove(name)
 
 
 def find_last_run_log(search_path: pathlib.Path) -> pathlib.Path | None:
@@ -227,13 +264,9 @@ def find_last_run_log(search_path: pathlib.Path) -> pathlib.Path | None:
         The most recent pipeline log, or None if none was found.
     """
     logs: list[pathlib.Path] = []
-    for folder, subfolders, _ in os.walk(search_path):
-        if ".snakemake" in subfolders:
-            log_path = latest_run_log(pathlib.Path(folder))
-            if log_path is not None:
-                logs.append(log_path)
-        for name in list(subfolders):
-            if name == "logs" or name.startswith((".", "shank-")):
-                subfolders.remove(name)
+    for folder in find_output_folders(search_path, ".snakemake"):
+        log_path = latest_run_log(folder)
+        if log_path is not None:
+            logs.append(log_path)
 
     return max(logs, key=lambda path: path.name) if logs else None

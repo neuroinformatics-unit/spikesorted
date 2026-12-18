@@ -48,6 +48,12 @@ def check_recording_requirements(
     """
     check_num_segments(recording, session_name)
 
+    if recording.has_probe() and len(recording.get_probes()) > 1:
+        raise ValueError(
+            f"The recording for session {session_name} contains multiple probes. "
+            "SpikeSorted supports only one probe per recording."
+        )
+
     step_names = _get_step_names_to_run(pipeline_config, last_step_name)
 
     problems = []

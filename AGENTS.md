@@ -15,6 +15,8 @@
 
 ## Keep scope explicit
 
+- Only add backward compatibility when explicitly requested or when a change
+  would otherwise break an existing, versioned release.
 - Only add behaviour specifically requested by the user. Do not add execution
   policies, defaults, configuration handling, or refactoring on your own.
 - Make the smallest necessary change and preserve the user's design decisions.

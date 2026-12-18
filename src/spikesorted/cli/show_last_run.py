@@ -61,35 +61,14 @@ def run(arguments: list[str]) -> int:
         slurm_logs.print_job_log(log_path)
         return 0
 
-    submitted_logs = _submitted_step_logs(run, options.step)
+    job_ids: list[str] = []
+    for job in jobs:
+        job_ids.extend(job.slurm_ids)
+
+    output_path = log_path.parents[2]
+    submitted_logs = slurm_logs.find_slurm_logs(output_path, job_ids)
     if not submitted_logs:
         parser.error(f"No {options.step} log available yet. Check {log_path}.")
     for job_log in submitted_logs:
         slurm_logs.print_job_log(job_log)
     return 0
-
-
-def _submitted_step_logs(run: logs.RunStatus, step: str) -> list[pathlib.Path]:
-    """Find the step logs using job IDs recorded in the Snakemake workflow log.
-
-    Parameters
-    ----------
-    run
-        Parsed Snakemake run.
-    step
-        Rule whose logs to retrieve.
-
-    Returns
-    -------
-    paths
-        Available job logs for the requested step.
-    """
-    output_path = run.log_path.parents[2]
-    paths: list[pathlib.Path] = []
-    for job in run.jobs.values():
-        if job.rule == step:
-            for job_id in job.slurm_ids:
-                log_path = slurm_logs.find_slurm_log(output_path, job_id)
-                if log_path is not None:
-                    paths.append(log_path)
-    return paths

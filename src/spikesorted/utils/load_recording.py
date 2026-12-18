@@ -26,8 +26,8 @@ def load_recording(
     - SpikeGLX: an ``*.imec<N>.ap.bin`` file, or a folder containing one. The
       AP stream is used.
     - Open Ephys: a folder containing a ``Record Node`` folder or a
-      ``structure.oebin`` file. A unique stream ending in ``-AP`` is used;
-      other stream names must be supplied explicitly.
+      ``structure.oebin`` file. A unique stream ending in ``-AP`` is used by default.
+      Other stream names must be supplied explicitly.
 
     Folders are searched recursively and must contain exactly one recording.
     A saved SpikeInterface folder or an Open Ephys folder containing
@@ -81,35 +81,34 @@ def load_recording(
         )
 
     if probe_path is not None:
-        recording = _attach_probe(recording, pathlib.Path(probe_path))
+        _attach_probe(recording, pathlib.Path(probe_path))
 
     return recording
 
 
-def _attach_probe(
-    recording: sic.BaseRecording, probe_path: pathlib.Path
-) -> sic.BaseRecording:
-    """Attach the probes in a probe file to a recording.
+def _attach_probe(recording: sic.BaseRecording, probe_path: pathlib.Path) -> None:
+    """Attach a single probe in place, keeping all recording channels.
 
     Parameters
     ----------
     recording
-        The recording to attach the probes to.
+        The recording to attach the probe to.
     probe_path
         A ``.prb`` file, or otherwise a probeinterface ``.json`` file.
-
-    Returns
-    -------
-    recording
-        The recording's channels that the probes are wired to, with their
-        locations and one ``group`` per probe shank.
     """
+    # TODO: Test channel mapping and shank grouping with .prb and .json probes.
     if probe_path.suffix == ".prb":
         probegroup = probeinterface.read_prb(probe_path)
     else:
         probegroup = probeinterface.read_probeinterface(probe_path)
 
-    return recording.select_channels_with_probegroup(probegroup)
+    if len(probegroup.probes) != 1:
+        raise ValueError(
+            f"Expected exactly one probe in {probe_path}, "
+            f"but found {len(probegroup.probes)}."
+        )
+
+    recording.set_probe(probegroup.probes[0])
 
 
 def _find_recording_paths(folder_path: pathlib.Path) -> list[pathlib.Path]:

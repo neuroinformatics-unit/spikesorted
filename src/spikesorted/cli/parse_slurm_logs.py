@@ -2,11 +2,12 @@
 
 import argparse
 import dataclasses
-import os
 import pathlib
 import re
 import shutil
 import sys
+
+from spikesorted.cli import parse_snakemake_logs as logs
 
 NUM_FALLBACK_LINES = 20
 
@@ -115,9 +116,6 @@ def print_job_log(log_path: pathlib.Path) -> None:
 def find_slurm_log(search_path: pathlib.Path, slurm_job_id: str) -> pathlib.Path | None:
     """Find a Slurm job's log in the output folders at or below a folder.
 
-    Search timestamped run folders and the older ``.snakemake/slurm_logs``
-    location for worker and coordinator logs.
-
     Parameters
     ----------
     search_path
@@ -131,30 +129,45 @@ def find_slurm_log(search_path: pathlib.Path, slurm_job_id: str) -> pathlib.Path
     log_path
         The job's log, or None when there is no log for the ID.
     """
-    for folder_path, subfolder_names, _ in os.walk(search_path):
-        # Step outputs are below ``shank-<id>`` folders. They can hold many
-        # files and no Slurm logs, so they are not searched.
-        for subfolder_name in list(subfolder_names):
-            if subfolder_name.startswith("shank-"):
-                subfolder_names.remove(subfolder_name)
-
-        if "logs" in subfolder_names:
-            log_paths = sorted(
-                (pathlib.Path(folder_path) / "logs").glob(
-                    f"*/slurm/**/{slurm_job_id}.log"
-                )
-            )
-            if log_paths:
-                return log_paths[-1]
-
-        if ".snakemake" in subfolder_names:
-            subfolder_names.remove(".snakemake")
-            legacy_folder = pathlib.Path(folder_path) / ".snakemake" / "slurm_logs"
-            log_paths = sorted(legacy_folder.rglob(f"{slurm_job_id}.log"))
-            if log_paths:
-                return log_paths[0]
+    for output_path in logs.find_output_folders(search_path, "logs"):
+        paths = find_slurm_logs(output_path, [slurm_job_id])
+        if paths:
+            return paths[0]
 
     return None
+
+
+def find_slurm_logs(
+    output_path: pathlib.Path, job_ids: list[str]
+) -> list[pathlib.Path]:
+    """Find worker and coordinator logs in one subject's timestamped runs.
+
+    Parameters
+    ----------
+    output_path
+        Subject output folder.
+    job_ids
+        Slurm job IDs in submission order.
+
+    Returns
+    -------
+    paths
+        Available logs in submission order, preferring the newest run per ID.
+    """
+    missing = set(job_ids)
+    found: dict[str, pathlib.Path] = {}
+    for folder in sorted((output_path / "logs").glob("*/slurm"), reverse=True):
+        if not missing:
+            break
+
+        for path in folder.rglob("*.log"):
+            if path.stem in missing and path.is_file():
+                found[path.stem] = path
+                missing.remove(path.stem)
+                if not missing:
+                    break
+
+    return [found[job_id] for job_id in job_ids if job_id in found]
 
 
 def read_job_error(log_path: pathlib.Path) -> JobError:
