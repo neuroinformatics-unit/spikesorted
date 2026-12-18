@@ -1,12 +1,18 @@
 bad_channel_detection:
   method: coherence+psd
+  chunk_duration_s: 0.1
+  num_random_chunks: 4
+  seed: 0
 
 raw_data_quality_metrics:
-  # Short windows for the 0.5-second example recording.
   chunk_size_s: 0.1
   num_chunks: 4
   rolling_rms_window_size_s: 0.1
   compute_raw_rolling_rms: true
+
+artifact_detection:
+  saturation:
+    saturation_threshold_uV: 10000.0
 
 preprocessing:
   remove_bad_channels: {}
@@ -17,34 +23,27 @@ preprocessing:
   common_reference:
     reference: global
     operator: median
+  silence_periods: {}
+
+combine_sessions:
+  method: concatenate
 
 sorting:
   sorter: mountainsort5
   params:
-    scheme: "1"  # Avoid classifier training on the 0.5-second example.
-    filter: false  # The pipeline has already filtered the recording.
+    scheme: "1"  # Avoid classifier training on the short fixture.
+    filter: false
 
 postprocessing:
   random_spikes:
-    max_spikes_per_unit: 2500
+    max_spikes_per_unit: 100
   waveforms:
     ms_before: 1.0
     ms_after: 2.0
   templates: {}
-  principal_components:
-    n_components: 5
-    mode: by_channel_local
-    whiten: true
   noise_levels: {}
-  spike_amplitudes: {}
-  spike_locations: {}
-  unit_locations: {}
-  template_similarity: {}
-  correlograms: {}
-  isi_histograms: {}
-  template_metrics: {}
   quality_metrics:
-    metric_names: all
+    metric_names: [num_spikes, firing_rate, snr]
   compute_sparsity:
     method: radius
     radius_um: 100

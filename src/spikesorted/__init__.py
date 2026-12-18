@@ -6,7 +6,7 @@ from spikesorted.spikesorted import (
     run_spikesorted,
     show_last_run,
     show_log,
-    show_status,
+    status,
 )
 
 try:

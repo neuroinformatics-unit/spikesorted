@@ -50,7 +50,7 @@ PIPELINE_CONFIG = utils.load_pipeline_config(
 )
 
 SESSION_RECORDING_PATHS = config["sessions"]
-SESSION_NAMES = tuple(sorted(SESSION_RECORDING_PATHS.keys()))
+SESSION_NAMES = tuple(SESSION_RECORDING_PATHS.keys())
 
 if workflow.is_main_process:
     input_data_step.InputDataStep.validate_inputs(

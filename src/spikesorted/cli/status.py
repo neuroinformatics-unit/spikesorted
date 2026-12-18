@@ -361,7 +361,13 @@ def format_run_status(report: RunStatusReport) -> str:
         return "\n".join(lines)
 
     if latest_run.outcome == logs.NOT_RECORDED_OUTCOME:
-        lines.append("The run is still going, or it was killed before it could finish.")
+        if latest_run.last_completed is not None:
+            last_step = latest_run.jobs[latest_run.last_completed].rule
+            lines.append(f"Last recorded completed step: {last_step}.")
+        lines.append(
+            "The run is either still going, was killed, or was requested to stop "
+            "at an intermediate step with --until."
+        )
 
     if report.is_slurm_run:
         lines.append("Run on: Slurm")

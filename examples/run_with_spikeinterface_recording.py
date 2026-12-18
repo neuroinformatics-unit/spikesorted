@@ -7,7 +7,7 @@ import spikesorted
 
 root_path = Path(__file__).parent
 rawdata_path = root_path / "data" / "neuropixels-2010-spikeglx" / "rawdata"
-config_path = root_path / "example_pipeline.yaml"
+config_path = root_path / "tiny_recording_pipeline.yaml"
 derivatives_path = root_path / "derivatives"
 
 # At this stage, you can edit the recordings,
@@ -23,15 +23,12 @@ concatenated_rec = si.concatenate_recordings([run1_rec, run2_rec])
 concatenated_rec_path = session_path / "cocat-rec.json"
 concatenated_rec.dump_to_json(concatenated_rec_path)
 
-# just show saving the file for now.
+# This guard is for multiprocessing on windows
+if __name__ == "__main__":
 
-# TODO
-# 1) finish this example with the saving approach
-# 2) add a page to the website on using the CLI (and API)
-
-spikesorted.run_spikesorted(
-    recordings=concatenated_rec_path,
-    config_path=config_path,
-    output_path=derivatives_path / "sub-001",
-    n_jobs_local=1,
-)
+    spikesorted.run_spikesorted(
+        recordings=concatenated_rec_path,
+        config_path=config_path,
+        output_path=derivatives_path / "sub-001",
+        n_jobs_local=4,
+    )

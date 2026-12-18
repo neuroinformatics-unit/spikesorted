@@ -148,7 +148,7 @@ def run_spikesorted(
     return cli.main(arguments)
 
 
-def show_status(output_path: str | pathlib.Path) -> int:
+def status(output_path: str | pathlib.Path) -> int:
     """Print the status of the latest pipeline run in a subject output folder.
 
     Works for local and Slurm runs. For unfinished Slurm runs, the report
@@ -167,9 +167,9 @@ def show_status(output_path: str | pathlib.Path) -> int:
 
     Examples
     --------
-    >>> from spikesorted import show_status
+    >>> import spikesorted
 
-    >>> show_status("/ceph/project/derivatives/sub-001")
+    >>> spikesorted.status("/ceph/project/derivatives/sub-001")
     """
     from spikesorted import cli
 
@@ -187,7 +187,7 @@ def show_error(
     Parameters
     ----------
     slurm_job_id
-        The Slurm job ID of the failed job, as shown by ``show_status`` or in
+        The Slurm job ID of the failed job, as shown by ``status`` or in
         Snakemake's ``submitted with SLURM jobid`` message.
     output_path
         The subject folder the job was run for, or any folder above it.
@@ -234,8 +234,8 @@ def show_last_run(step_name: str, output_path: str | pathlib.Path | None = None)
 
     Examples
     --------
-    >>> from spikesorted import show_last_run
-    >>> show_last_run("sorting", output_path="derivatives/sub-001")
+    >>> import spikesorted
+    >>> spikesorted.show_last_run("sorting", output_path="derivatives/sub-001")
     """
     from spikesorted import cli
 
@@ -255,7 +255,7 @@ def show_log(
     Parameters
     ----------
     slurm_job_id
-        The Slurm job ID, as shown by ``show_status`` or in Snakemake's
+        The Slurm job ID, as shown by ``status`` or in Snakemake's
         ``submitted with SLURM jobid`` message.
     output_path
         The subject folder the job was run for, or any folder above it.

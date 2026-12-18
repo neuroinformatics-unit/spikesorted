@@ -18,7 +18,7 @@ dependencies = [
     "submitit",
     # Support individual YAML files as execution profiles.
     "snakemake>=9.27.2",
-    "snakemake-executor-plugin-slurm",
+    "snakemake-executor-plugin-slurm; sys_platform == 'linux'",
     # SpykingCircus2 and Lupin are implemented in SpikeInterface.
     "numba",
     "hdbscan",
@@ -47,7 +47,7 @@ classifiers = [
 spikesorted = "spikesorted.cli:main"
 
 [project.optional-dependencies]
-slurm = ["snakemake-executor-plugin-slurm"]
+slurm = ["snakemake-executor-plugin-slurm; sys_platform == 'linux'"]
 dev = [
   "pytest",
   "pytest-cov",

@@ -174,6 +174,11 @@ def _run_pipeline(arguments: list[str]) -> int:
     """
     parser = _build_pipeline_parser()
     cli_arguments = parser.parse_args(arguments)
+    if cli_arguments.sbatch and cli_arguments.dry_run:
+        parser.error(
+            "Cannot do a dry run with --sbatch. Remove --sbatch to see the dry run."
+        )
+
     if cli_arguments.sbatch and cli_arguments.slurm is None:
         cli_arguments.slurm = True
         arguments = [*arguments, "--slurm"]

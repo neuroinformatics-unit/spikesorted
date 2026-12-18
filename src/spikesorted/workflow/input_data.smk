@@ -34,6 +34,7 @@ def get_input_data_targets():
 rule input_data:
     input:
         lambda wildcards: SESSION_RECORDING_PATHS[wildcards.session_name],
+        probe_file=[config["probe_path"]] if config.get("probe_path") else [],
     output:
         input_data_step.InputDataStep.get_output_filepaths(
             OUTPUT_PATH, "{session_name}", "{shank_id}"

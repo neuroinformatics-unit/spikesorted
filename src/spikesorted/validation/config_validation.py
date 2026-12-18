@@ -9,8 +9,10 @@ from spikesorted.validation import (
     artifact_detection_validation,
     bad_channel_detection_validation,
     combine_sessions_validation,
+    postprocessing_validation,
     preprocessing_validation,
     raw_data_quality_metrics_validation,
+    sorting_validation,
 )
 
 
@@ -49,8 +51,13 @@ class Config(typing_extensions.TypedDict, total=False):
         ),
     ]
     combine_sessions: combine_sessions_validation.CombineSessionsConfig
-    sorting: typing.Any
-    postprocessing: typing.Any
+    sorting: sorting_validation.SortingConfig
+    postprocessing: typing.Annotated[
+        dict[str, dict[str, typing.Any]],
+        pydantic.AfterValidator(
+            postprocessing_validation._validate_postprocessing_config
+        ),
+    ]
     curation: typing.Any
 
 

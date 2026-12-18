@@ -162,8 +162,10 @@ class SortingStep(base.BasePipelineStep):
         self._check_preprocessing_config()
 
         sorter_name = self.config["sorting"]["sorter"]
-        if sorter_name in ("kilosort2_5", "kilosort3"):
-            sorter_installation.register_installed_kilosort(sorter_name)
+        if sorter_name == "kilosort2_5":
+            sorter_installation.register_installed_kilosort("kilosort2_5")
+        elif sorter_name == "kilosort3":
+            sorter_installation.register_installed_kilosort("kilosort3")
         elif sorter_name == "kilosort4":
             import torch
 

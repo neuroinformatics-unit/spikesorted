@@ -2,9 +2,9 @@ bad_channel_detection:
   method: 'coherence+psd'
 
 raw_data_quality_metrics:
-  chunk_size_s: 0.01
-  num_chunks: 1
-  rolling_rms_window_size_s: 0.01
+  chunk_size_s: 1.0
+  num_chunks: 30
+  rolling_rms_window_size_s: 3.0
   quick_metrics_only: false
 
 preprocessing:
